@@ -318,6 +318,10 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
         <div><b>Auto-pay within rules</b><div class="sub">Opt-in only, off by default. Even when on, every rule above still applies and every payment is logged with its reason.</div></div>
         <label class="switch"><input type="checkbox" id="ruleAutoPay" aria-label="Auto-pay within rules"><i></i></label>
       </div>
+      <div class="switchrow"><div><b>Admin token for rule changes</b><div class="sub">The backend refuses rule changes without its admin token. Paste it here only when you need to change rules; it is kept in this browser session only, never saved to the page or sent anywhere except the backend.</div></div></div>
+      <label for="adminToken">Backend admin token (session only)</label>
+      <div class="row"><input id="adminToken" type="password" autocomplete="off" placeholder="Paste ADMIN_TOKEN to change rules" style="flex:1;min-width:220px">
+      <button class="btn ghost small-btn" id="adminTokenClear" type="button">Clear token</button></div>
       <div class="switchrow"><div><b>Backend connection</b><div class="sub" id="backendDetail">Checking for the AgentPay backend…</div></div></div>
       <label for="apiBase">Backend API address (leave empty when this page is served by the backend itself)</label>
       <div class="row"><input id="apiBase" type="url" placeholder="https://your-backend.example" style="flex:1;min-width:220px">
@@ -327,8 +331,8 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
 
     <div class="card" style="margin-top:14px">
       <h2>See a rule stop a payment</h2>
-      <p class="sub">This demo tries to approve a <b>$5.00</b> payment while your per-transaction maximum is <b id="demoRuleAmt">$2.00</b>. Watch it get blocked, with the exact rule named. Then raise the maximum above $5 and try again — the same request will reach the approval screen instead.</p>
-      <button class="btn ghost" id="blockedDemoBtn" type="button">Try to approve a $5.00 payment</button>
+      <p class="sub">This demo tries to approve the <b>$6.00</b> ReelCraft sample payment while your per-transaction maximum is <b id="demoRuleAmt">$2.00</b>. Watch the backend block it, with the exact rule named. The amount and recipient are checked against the server catalogue first, so editing them in the browser cannot talk past the rule.</p>
+      <button class="btn ghost" id="blockedDemoBtn" type="button">Try to approve a $6.00 payment</button>
       <div id="blockedOut"></div>
     </div>
   </section>
@@ -441,7 +445,7 @@ const PROVIDERS = [
     strength:"Best quality and security scores in the sample set, thanks to the human review pass.",
     weakness:"Uses almost your whole $2 budget, is the slowest option, and is not on your approved-provider list.",
     risk:"Sample record only: with “approved providers only” switched on, AgentPay would block this payment outright." },
-  { id:"pixelforge", name:"PixelForge (sample)", category:"image", service:"Image generation, commercial licence", price:1.20, unit:"per image set", quality:90, reliability:92, availability:95, compatibility:88, security:86, value:87, turnaround:"about 1 minute", approved:true,
+  { id:"pixelforge-market", name:"PixelForge (sample)", category:"image", service:"Image generation, commercial licence", price:1.20, unit:"per image set", quality:90, reliability:92, availability:95, compatibility:88, security:86, value:87, turnaround:"about 1 minute", approved:true,
     strength:"Strong all-round sample scores with a commercial licence included.", weakness:"Style range is narrower than premium image tools.", risk:"Sample record only." },
   { id:"draftcanvas", name:"DraftCanvas (sample)", category:"image", service:"Image generation, drafts and mock-ups", price:0.60, unit:"per image set", quality:72, reliability:85, availability:97, compatibility:80, security:74, value:93, turnaround:"under a minute", approved:true,
     strength:"Very cheap for early drafts.", weakness:"Output quality suits mock-ups, not final artwork.", risk:"Sample record only." },
@@ -480,7 +484,8 @@ const state = {
   wallet: { detected:false, connected:false, address:null, network:null },
   lastRecommendation: null,
   marketCategory: "all",
-  backend: { connected:false, base:"", aiConfigured:false },
+  backend: { connected:false, base:"", aiConfigured:false, adminConfigured:false },
+  approvalKey: null, reservationId: null, reservationSubmitted: false,
   pendingRequest: null,
   lastTurn: null,
   mode: "demo" /* "demo" | "live" — two separate environments */
@@ -546,11 +551,17 @@ function resolveApiBase(){
   try { return (localStorage.getItem("agentpayApiBase") || "").replace(/\/+$/,""); } catch(e){ return ""; }
 }
 state.backend.base = resolveApiBase();
+function adminToken(){
+  try { return sessionStorage.getItem("agentpayAdminToken") || ""; } catch(e){ return ""; }
+}
+function newIdempotencyKey(){
+  try { return crypto.randomUUID(); }
+  catch(e){ return "ap-" + Date.now() + "-" + Math.random().toString(36).slice(2, 14); }
+}
 async function api(path, options){
-  const res = await fetch(state.backend.base + path, {
-    headers: { "Content-Type":"application/json" },
-    ...(options || {})
-  });
+  options = options || {};
+  const headers = { "Content-Type":"application/json", ...(options.headers || {}) };
+  const res = await fetch(state.backend.base + path, { ...options, headers });
   let body = null;
   try { body = await res.json(); } catch(e){ /* non-JSON = not our backend */ }
   if (!res.ok){
@@ -578,6 +589,7 @@ function renderBackend(){
 }
 const BACKEND_APPROVED = ["ClearScript Sample","BudgetWords Sample","PixelForge Sample","ClipCraft Sample","Draftly Sample","SheetWise Sample","APIBridge Sample"];
 function applyBackendRules(body){
+  if (typeof body.adminConfigured === "boolean") state.backend.adminConfigured = body.adminConfigured;
   const r = body.rules;
   state.rules.perTx = r.maxPerTransaction;
   state.rules.daily = r.dailyLimit;
@@ -614,7 +626,10 @@ async function saveRules(){
     autoPayEnabled: state.rules.autoPay
   };
   try {
-    const body = await api("/api/rules", { method:"PUT", body: JSON.stringify(payload) });
+    const token = adminToken();
+    const body = await api("/api/rules", { method:"PUT",
+      headers: token ? { "Authorization":"Bearer " + token } : {},
+      body: JSON.stringify(payload) });
     state.backend.connected = true;
     applyBackendRules(body);
     notice($("rulesNotice"), "good", "<b>Rules saved on the backend.</b> Per-transaction maximum " + money(state.rules.perTx) +
@@ -623,10 +638,20 @@ async function saveRules(){
       ", auto-pay " + (state.rules.autoPay ? "on (you opted in)" : "off") + ". The server now enforces these on every payment approval.");
     logActivity("Spending rules saved", "Backend confirmed per-transaction " + money(state.rules.perTx) + ", daily " + money(state.rules.daily) + ".");
   } catch(e){
-    state.backend.connected = false;
-    notice($("rulesNotice"), "bad", "<b>Rules were not saved on the backend.</b> " + esc(e.message) +
-      " The values on this page are local demo values only until the backend answers.");
-    logActivity("Rules save failed", e.message);
+    if (e.status){
+      // The backend answered and refused (for example no admin token).
+      // That is a governed refusal, not a connection failure: reload the
+      // server rules so the page never shows unsaved values as saved.
+      state.backend.connected = true;
+      notice($("rulesNotice"), "bad", "<b>Rules were not changed.</b> " + esc(e.message));
+      logActivity("Rules change refused by backend", e.message);
+      await loadRules();
+    } else {
+      state.backend.connected = false;
+      notice($("rulesNotice"), "bad", "<b>Rules were not saved on the backend.</b> " + esc(e.message) +
+        " The values on this page are local demo values only until the backend answers.");
+      logActivity("Rules save failed", e.message);
+    }
   }
   renderBackend();
 }
@@ -787,6 +812,20 @@ $("apiBaseSave").addEventListener("click", async () => {
     : "<b>Still no backend answer</b> at that address. Local demo only; the backend did not govern.");
 });
 
+$("adminToken").value = adminToken();
+$("adminToken").addEventListener("input", () => {
+  try {
+    const v = $("adminToken").value.trim();
+    if (v) sessionStorage.setItem("agentpayAdminToken", v);
+    else sessionStorage.removeItem("agentpayAdminToken");
+  } catch(e){}
+});
+$("adminTokenClear").addEventListener("click", () => {
+  $("adminToken").value = "";
+  try { sessionStorage.removeItem("agentpayAdminToken"); } catch(e){}
+  notice($("rulesNotice"), "info", "<b>Admin token cleared</b> from this browser session. Rule changes will be refused until it is entered again.");
+});
+
 /* The rule check every payment must pass. Returns null if allowed,
    or {rule, message} naming the exact rule that fired. */
 function checkRules(provider, amount){
@@ -806,32 +845,46 @@ function checkRules(provider, amount){
   return null;
 }
 $("blockedDemoBtn").addEventListener("click", async () => {
-  const demo = { id:"demo-provider", name:"Demo Provider (sample)", service:"Blocked-payment demonstration", price:5, approved:true };
+  const demo = PROVIDERS.find(p => p.id === "reelcraft") ||
+    { id:"reelcraft", name:"ReelCraft (sample)", service:"Short video generation, 10-second clip", price:6, approved:true };
   try {
     const decision = await api("/api/payments/approve", { method:"POST",
-      body: JSON.stringify({ amount:5, provider:demo.name, providerId:demo.id, userApproved:true }) });
+      headers: { "Idempotency-Key": newIdempotencyKey() },
+      body: JSON.stringify({ amount:demo.price, provider:demo.name, providerId:demo.id,
+        recipient: PROVIDER_ACCT, mode:"demo", currency:"USDC",
+        network:"stellar-testnet", assetCode:"USDC", assetIssuer:USDC_ISSUER,
+        userApproved:true }) });
     state.backend.connected = true; renderBackend();
-    notice($("blockedOut"), "info", "<b>Not blocked this time — the backend allowed it.</b> Your server-side per-transaction maximum is " +
-      money(state.rules.perTx) + ", so a $5.00 payment passed and is now " + esc(decision.status) +
-      " (not settled). Opening the approval screen so you can reject it there; note the backend has reserved this amount against today's limit.");
     if (typeof decision.reservedToday === "number"){ state.spentToday = decision.reservedToday; renderAllowance(); }
-    logActivity("Backend allowed demo payment", "$5.00 passed server rules; status " + decision.status + ", not settled.");
-    openApproval(demo, "You asked to see what happens when a $5.00 payment is allowed by your backend rules.");
+    state.reservationId = decision.reservation ? decision.reservation.id : null;
+    state.reservationSubmitted = false;
+    notice($("blockedOut"), "info", "<b>Not blocked this time — the backend allowed it.</b> Your server-side rules pass a " +
+      money(demo.price) + " payment, so it is now " + esc(decision.status) +
+      " (not settled) and reserved against today's limit. The receipt is open; Done releases the reservation if you walk away.");
+    logActivity("Backend allowed demo payment", money(demo.price) + " passed server rules; status " + decision.status + ", not settled.");
+    showReceipt(demo, demo.price, {
+      state:"approved-awaiting-signature",
+      statusLabel:"Approved by backend — awaiting wallet signature. Not settled.",
+      headline:"Approved. Not settled yet.",
+      body:"The backend checked the server catalogue and your spending rules and passed this payment. <b>No new transaction has been submitted or settled.</b> Sign in Freighter to proceed, or press Done to release the reservation.",
+      remaining: decision.remainingTodayAfter,
+      signable: true
+    });
   } catch(e){
     if (e.body && e.body.status === "blocked"){
       state.backend.connected = true; renderBackend();
       notice($("blockedOut"), "bad", "<b>Blocked by the backend.</b> " + esc(e.body.reason) +
-        '<br><span class="small">Rule fired: <b>' + esc(e.body.ruleLabel || e.body.rule) + "</b> · amount attempted $5.00 · server limit " + money(state.rules.perTx) + ". No transaction was created and nothing was signed.</span>");
-      logActivity("Payment blocked by backend", "A $5.00 demo payment was stopped server-side by the " + (e.body.ruleLabel || e.body.rule) + " rule.");
+        '<br><span class="small">Rule fired: <b>' + esc(e.body.ruleLabel || e.body.rule) + "</b> · amount attempted " + money(demo.price) + " · server limit " + money(state.rules.perTx) + ". No transaction was created and nothing was signed.</span>");
+      logActivity("Payment blocked by backend", "A " + money(demo.price) + " demo payment was stopped server-side by the " + (e.body.ruleLabel || e.body.rule) + " rule.");
       return;
     }
     state.backend.connected = false; renderBackend();
-    const blocked = checkRules(demo, 5);
+    const blocked = checkRules(demo, demo.price);
     if (blocked){
       notice($("blockedOut"), "bad", "<b>Backend unreachable — local demo check only.</b> " + blocked.message +
         '<br><span class="small">Rule fired locally: <b>' + esc(blocked.rule) + "</b>. The backend did not govern this.</span>");
     } else {
-      notice($("blockedOut"), "warn", "<b>Backend unreachable.</b> Local demo rules would allow $5.00, but the backend did not govern this decision, so AgentPay will not present it as approved.");
+      notice($("blockedOut"), "warn", "<b>Backend unreachable.</b> Local demo rules would allow " + money(demo.price) + ", but the backend did not govern this decision, so AgentPay will not present it as approved.");
     }
   }
 });
@@ -1124,6 +1177,7 @@ function requestPayment(provider, reason){
   openApproval(provider, reason);
 }
 function openApproval(provider, reason){
+  state.approvalKey = newIdempotencyKey();
   const amount = provider.price;
   const recipient = provider.recipient || PROVIDER_ACCT;
   $("modalBody").innerHTML =
@@ -1159,10 +1213,15 @@ async function approvePayment(provider, amount, reason){
   if (btn) btn.disabled = true;
   try {
     const decision = await api("/api/payments/approve", { method:"POST",
-      body: JSON.stringify({ amount, provider:provider.name, providerId:provider.id || "", userApproved:true }) });
+      headers: { "Idempotency-Key": state.approvalKey || newIdempotencyKey() },
+      body: JSON.stringify({ amount, provider:provider.name, providerId:provider.id || "",
+        recipient: provider.recipient || PROVIDER_ACCT, mode: state.mode,
+        currency:"USDC", network:"stellar-testnet", assetCode:"USDC",
+        assetIssuer:USDC_ISSUER, userApproved:true }) });
     state.backend.connected = true; renderBackend();
     if (typeof decision.reservedToday === "number") state.spentToday = decision.reservedToday;
-    else state.spentToday += amount;
+    state.reservationId = decision.reservation ? decision.reservation.id : null;
+    state.reservationSubmitted = false;
     renderAllowance();
     showReceipt(provider, amount, {
       state:"approved-awaiting-signature",
@@ -1220,7 +1279,18 @@ function showReceipt(provider, amount, r){
     '<div class="actions">' +
       (r.signable ? '<button class="btn" id="signBtn" type="button">Sign with Freighter — ' + money(amount) + " USDC (demo · testnet)</button>" : "") +
       '<button class="btn ghost" id="doneBtn" type="button">Done</button></div>';
-  $("doneBtn").addEventListener("click", closeModal);
+  $("doneBtn").addEventListener("click", async () => {
+    if (state.reservationId && !state.reservationSubmitted){
+      const id = state.reservationId; state.reservationId = null;
+      try {
+        const rel = await api("/api/payments/release", { method:"POST",
+          body: JSON.stringify({ reservationId: id }) });
+        if (typeof rel.reservedToday === "number"){ state.spentToday = rel.reservedToday; renderAllowance(); }
+        logActivity("Reservation released", "Walked away before signing; the reserved amount no longer counts against today's limit.");
+      } catch(e){ /* expiry will free it; never trap the user in the modal */ }
+    }
+    closeModal();
+  });
   if (r.signable){
     $("signBtn").addEventListener("click", () => signAndSubmit(provider, amount, recipient));
   }
@@ -1276,6 +1346,7 @@ async function signAndSubmit(provider, amount, recipient){
 
     setReceiptState("Submitted to Stellar testnet — awaiting confirmation");
     notice($("signOut"), "info", "<b>Signed. Submitting to Horizon testnet…</b> Submitted is not settled; AgentPay waits for Horizon's confirmation.");
+    state.reservationSubmitted = true;
     const submitted = await pay.submitSignedXdr(HORIZON, signedXdr);
     const verified = await pay.verifyTransaction(HORIZON, submitted.hash);
     if (!verified.successful){
@@ -1322,6 +1393,8 @@ loadNetwork();
 loadBalances();
 loadRecent();
 runAssistant();
+const startView = (location.hash || "").replace("#", "");
+if (["dash","assistant","market","rules","history"].includes(startView)) goto(startView);
 </script>
 </body>
 </html>

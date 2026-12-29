@@ -132,6 +132,27 @@ const SAMPLE_PROVIDERS = [
   },
 ];
 
+/**
+ * Marketplace sample listings, mirrored server-side so payment approval can
+ * validate amount/provider/recipient against a catalogue the browser cannot
+ * edit (step 4). Same sample recipient; prices must match docs/index.html.
+ * These are not scored by recommend() — the Assistant catalogue above is.
+ */
+const MARKETPLACE_PROVIDERS = [
+  { id: 'verbatim', name: 'Verbatim Audio (sample)', category: 'AI transcription', price: 1.4, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
+  { id: 'quickscript', name: 'QuickScript (sample)', category: 'AI transcription', price: 0.85, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
+  { id: 'clearvoice', name: 'ClearVoice Studio (sample)', category: 'AI transcription', price: 1.95, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
+  { id: 'pixelforge-market', name: 'PixelForge (sample)', category: 'Image generation', price: 1.2, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
+  { id: 'draftcanvas', name: 'DraftCanvas (sample)', category: 'Image generation', price: 0.6, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
+  { id: 'reelcraft', name: 'ReelCraft (sample)', category: 'Video generation', price: 6, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
+  { id: 'inkwell', name: 'Inkwell Copy (sample)', category: 'AI writing', price: 1.8, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
+  { id: 'snippetscribe', name: 'SnippetScribe (sample)', category: 'AI writing', price: 0.45, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
+  { id: 'datalens', name: 'DataLens (sample)', category: 'Data processing', price: 1.1, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
+  { id: 'scoutapi', name: 'ScoutAPI (sample)', category: 'Data processing', price: 0.3, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
+  { id: 'codecompass', name: 'CodeCompass (sample)', category: 'Developer APIs', price: 1.6, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
+  { id: 'deploydesk', name: 'DeployDesk (sample)', category: 'Developer APIs', price: 0.9, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
+];
+
 const CATEGORY_HINTS = [
   ['AI transcription', /\b(transcri\w*|audio|speech|voice note)\b/i],
   ['Image generation', /\b(image|picture|art|illustration|logo)\b/i],
@@ -395,6 +416,7 @@ function recommend({ request = '', budget = null, category = null, constraints =
 
 module.exports = {
   SAMPLE_PROVIDERS,
+  MARKETPLACE_PROVIDERS,
   SCORE_WEIGHTS,
   inferCategory,
   parseBudget,

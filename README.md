@@ -74,9 +74,10 @@ The suite covers decision scoring inside budget, each spending rule blocking wit
 | --- | --- |
 | `GET /api/health` | Service status, network, pinned asset, whether the AI proxy is configured |
 | `POST /api/recommend` | Scored sample providers for `{ request, budget, category }`, with why, disadvantages, risk and evidence for each |
-| `POST /api/payments/approve` | Checks `{ amount, provider, userApproved }` against your rules; returns `blocked` with the exact rule, or `approved-pending-wallet-signature` |
+| `POST /api/payments/approve` | Validates `{ amount, providerId, recipient, mode, userApproved }` against the **server catalogue** (edited prices/recipients are refused), then checks your rules. Requires an `Idempotency-Key` header; returns `blocked` with the exact rule, or `approved-pending-wallet-signature` with a reservation |
+| `POST /api/payments/release` | Releases an unused approval reservation by id, freeing today's allowance. Idempotent; settles nothing |
 | `GET /api/rules` | Current rules, today's reserved total and remaining allowance |
-| `PUT /api/rules` | Validated partial update of the rules |
+| `PUT /api/rules` | Validated partial update of the rules. Requires `Authorization: Bearer <ADMIN_TOKEN>`; without a configured token, rule changes are disabled (fail closed) |
 | `POST /api/ai` | Assistant turn: parses category, budget and constraints, asks clarifying questions instead of guessing, returns the decision-engine recommendation with why/disadvantages/risk/evidence. With `AI_API_KEY` set, a model phrases the reply from that evidence; without it, the reply is the transparent local engine and is labelled “AI model not configured” |
 
 A recommendation request:
@@ -92,7 +93,8 @@ An approval request that breaks a rule, and the answer it gets:
 ```bash
 curl -X POST http://localhost:8787/api/payments/approve \
   -H 'Content-Type: application/json' \
-  -d '{"amount":6,"provider":"ClearScript Sample","userApproved":true}'
+  -H 'Idempotency-Key: demo-approval-1' \
+  -d '{"amount":6,"provider":"ReelCraft (sample)","providerId":"reelcraft","mode":"demo","userApproved":true}'
 ```
 
 ```json
@@ -101,12 +103,12 @@ curl -X POST http://localhost:8787/api/payments/approve \
   "allowed": false,
   "settled": false,
   "rule": "per_transaction_max",
-  "ruleLabel": "Per-payment maximum $5.00",
-  "reason": "$5.00 is over your per-payment maximum of $2.00."
+  "ruleLabel": "Per-payment maximum $2.00",
+  "reason": "$6.00 is over your per-payment maximum of $2.00."
 }
 ```
 
-Default rules are deliberately conservative: $5 maximum per payment, $10 daily limit, approval required for every payment, automatic payment off. Auto-pay is opt-in, and it never overrides approval-required — if you asked to approve everything, you approve everything. Amounts approved and awaiting a wallet signature are reserved against the daily limit, so two individually legal payments cannot jointly break the day while both wait to be signed.
+Default rules are deliberately conservative: $2 maximum per payment, $10 daily limit, approval required for every payment, automatic payment off. Auto-pay is opt-in, and it never overrides approval-required — if you asked to approve everything, you approve everything. Amounts approved and awaiting a wallet signature are reserved against the daily limit, so two individually legal payments cannot jointly break the day while both wait to be signed.
 
 ## Configuration
 
@@ -139,7 +141,10 @@ if it fails the engine's own words are shown and labelled.
 | --- | --- | --- |
 | `PORT` | Port the backend listens on | `8787` |
 | `HOST` | Interface to bind | `0.0.0.0` |
-| `CORS_ORIGIN` | Browser origin allowed to call the API; set your frontend's exact origin in production | `*` |
+| `CORS_ORIGIN` | Comma-separated browser origins allowed to call the API; set your frontend's exact origin in production | GitHub Pages deployment + localhost |
+| `ADMIN_TOKEN` | Protects `PUT /api/rules`. Minimum 16 characters; unset/short disables rule changes entirely. Backend environment only — the page holds it in the browser session only when you paste it in | unset (rule changes disabled) |
+| `RATE_LIMIT_API_PER_MINUTE` / `RATE_LIMIT_APPROVE_PER_MINUTE` / `RATE_LIMIT_RULES_PER_MINUTE` | Per-address rate limits | `120` / `30` / `20` |
+| `TRUST_PROXY` | Set to `1` only behind a proxy you control, so rate limiting reads `X-Forwarded-For` | unset |
 | `AI_API_KEY` | Optional. Enables model-phrased assistant replies; without it `/api/ai` uses the labelled local decision engine. Backend environment only — never put a key in the frontend or repo | unset |
 | `AI_API_URL` | OpenAI-compatible chat-completions endpoint for the proxy | `https://api.openai.com/v1/chat/completions` |
 | `AI_MODEL` | Model name sent to that endpoint | `gpt-4o-mini` |
@@ -195,16 +200,24 @@ The two halves deploy separately, which is the point: a static page anyone can o
 node backend/server.js
 ```
 
-Set `PORT` if your host does not provide one, and set `CORS_ORIGIN` to your GitHub Pages origin (for example `https://your-username.github.io`) instead of the local-testing default. Add `AI_API_KEY` only if you want model-phrased assistant replies; everything works without it through the labelled local decision engine.
+Set `PORT` if your host does not provide one, set `CORS_ORIGIN` to your GitHub Pages origin (for example `https://your-username.github.io`), and set a long random `ADMIN_TOKEN` so rule changes work and stay protected. Add `AI_API_KEY` only if you want model-phrased assistant replies; everything works without it through the labelled local decision engine.
 
-One warning that matters: the backend has **no authentication** in this build, which is acceptable for a local or demo deployment and not acceptable for a public one. Anyone who can reach `PUT /api/rules` can change the limits. Add authentication before exposing a rules endpoint you care about.
+### Backend security (Assignment 2, step 4)
+
+The browser is not trusted, and the backend is written that way:
+
+- **Catalogue-authoritative approval.** `POST /api/payments/approve` re-checks provider, amount, recipient, mode and asset against the server catalogue in `backend/decision.js`. An edited price, a swapped recipient, a lookalike USDC issuer, an unknown provider or a Live-mode payment against sample data is refused by name. A client-reported `spentToday` is ignored; the server's reservation total governs the daily limit.
+- **Rule changes need the admin token.** `PUT /api/rules` requires `Authorization: Bearer <ADMIN_TOKEN>`, compared in constant time. No token configured (or under 16 characters) means rule changes are disabled entirely — fail closed, never silently open. `GET /api/rules` stays readable and reports whether an admin token is configured, never the token. In the page, the token is pasted into Spending Rules and kept in `sessionStorage` only.
+- **Idempotent approvals.** Every approval carries an `Idempotency-Key`. A retry or double-tap returns the original decision (`idempotentReplay: true`) without reserving allowance twice; the same key with a different payload is a `409` conflict.
+- **Reservations hold the day.** An approved amount is reserved against the daily limit for 15 minutes while it awaits a wallet signature. Check-and-reserve is one synchronous step, so parallel approvals cannot jointly break the limit. Walking away releases the reservation (`POST /api/payments/release`, itself idempotent); expiry frees it automatically.
+- **Surface hardening.** 64 KB body limit, JSON content-type required, unknown fields rejected, per-address rate limits (`429` with `Retry-After`), CORS restricted to an allowlist, and security headers (CSP, `nosniff`, frame denial, no-store on API responses) on every response. Errors are plain and useful; stack traces never reach the client. No API keys or wallet keys are exposed — there are no wallet keys on the server at all.
 
 ## Honest limits
 
 - **Sample providers.** The catalogue in `backend/decision.js` is illustrative demo data — prices, quality and reliability scores, availability. They are labelled as samples in every response. Live provider integrations are the next step, not a hidden feature.
 - **Testnet only.** No mainnet and no real money. The proof payments above are genuine Stellar testnet transactions, which means they prove the flow and carry no monetary value.
-- **In-memory state.** Rules and the daily reservation total live in the backend process and reset on restart. A production build needs a real store and per-user rules.
-- **No authentication.** See the deployment warning above.
+- **In-memory state.** Rules, reservations, idempotency records and rate-limit counters live in the backend process and reset on restart; there is one shared rule set, not per-user accounts. The persistence path is a small database (SQLite for a single instance, Postgres beyond that) holding rules, reservations with expiry, and idempotency keys with their decisions, plus per-user identity in front of the admin token. Until then this is a testnet demo backend, and it says so.
+- **Admin token is a shared secret, not user auth.** It protects rule changes for a demo deployment. Real users need real accounts and per-user rules before real money.
 - **Approval is not settlement.** The backend can refuse a payment or clear it for signing. Only a wallet signature plus Horizon confirmation makes it real, and the API says so in every response.
 
 ## Project layout
@@ -215,7 +228,8 @@ agentpay/
   docs/stellar-pay.js    shared payment module (browser + Node tests)
   docs/vendor/           vendored Stellar SDK + Freighter API bundles
   backend/
-    server.js            HTTP API, CORS, assistant endpoint
+    server.js            HTTP API, CORS, rate limits, reservations, assistant endpoint
+    security.js          catalogue validation, admin-token check, idempotency, rate limiter
     assistant.js         Transparent local parser: category, budget, constraints, clarification, trust answer
     decision.js          sample catalogue and explained scoring
     rules.js             spending-rule validation and enforcement

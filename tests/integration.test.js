@@ -11,15 +11,18 @@ const path = require('node:path');
 const { createServer } = require('../backend/server');
 
 async function withServer(fn) {
-  const server = createServer();
+  const server = createServer(undefined, { adminToken: 'test-admin-token-123456' });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try { await fn(base); } finally {
     await new Promise((resolve) => server.close(resolve));
   }
 }
+let keyCounter = 0;
 const post = (base, p, body) => fetch(base + p, {
-  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json',
+    'Idempotency-Key': 'integration-key-' + (++keyCounter) },
   body: JSON.stringify(body),
 });
 
@@ -31,7 +34,8 @@ test('server serves the frontend same-origin with backend wiring', async () => {
     const html = await page.text();
     for (const needle of ['/api/ai', '/api/payments/approve', '/api/rules',
       'Backend unreachable', 'backend did not govern', 'awaiting wallet signature',
-      'Historical proof payment']) {
+      'Historical proof payment', 'adminToken', 'Idempotency-Key',
+      'sessionStorage', '/api/payments/release']) {
       assert.ok(html.includes(needle), `page must contain: ${needle}`);
     }
     assert.ok(!html.includes('Settled proof receipt'),
@@ -58,9 +62,10 @@ test('frontend journey: recommend -> rules -> blocked -> approved', async () => 
     const rulesBody = await rulesRes.json();
     assert.equal(rulesBody.rules.maxPerTransaction, 2);
 
-    // Blocked demo: $5 against the $2 server maximum.
+    // Blocked demo: $6 catalogue ReelCraft against the $2 server maximum.
     const blocked = await post(base, '/api/payments/approve', {
-      amount: 5, provider: 'Demo Provider (sample)', providerId: 'demo-provider', userApproved: true,
+      amount: 6, provider: 'ReelCraft (sample)', providerId: 'reelcraft',
+      mode: 'demo', userApproved: true,
     });
     assert.equal(blocked.status, 403);
     const blockedBody = await blocked.json();
@@ -71,7 +76,8 @@ test('frontend journey: recommend -> rules -> blocked -> approved', async () => 
     // Approved recommendation: pending signature, never settled.
     const ok = await post(base, '/api/payments/approve', {
       amount: recBody.recommended.price, provider: recBody.recommended.name,
-      providerId: recBody.recommended.id, userApproved: true,
+      providerId: recBody.recommended.id, recipient: recBody.recommended.recipient,
+      mode: 'demo', userApproved: true,
     });
     assert.equal(ok.status, 200);
     const okBody = await ok.json();
@@ -81,7 +87,8 @@ test('frontend journey: recommend -> rules -> blocked -> approved', async () => 
 
     // Rules save through PUT, then read back.
     const put = await fetch(base + '/api/rules', {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-admin-token-123456' },
       body: JSON.stringify({ maxPerTransaction: 3, dailyLimit: 6, approvedProviders: [],
         approvalRequired: true, autoPayEnabled: false }),
     });
@@ -92,7 +99,8 @@ test('frontend journey: recommend -> rules -> blocked -> approved', async () => 
 
     // Genuine error surface for bad rules.
     const bad = await fetch(base + '/api/rules', {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-admin-token-123456' },
       body: JSON.stringify({ maxPerTransaction: -1 }),
     });
     assert.equal(bad.status, 400);

@@ -5,100 +5,267 @@
  *
  *   GET  /api/health            service, network and pinned-asset status
  *   POST /api/recommend         scored sample providers with reasoning
- *   POST /api/payments/approve  server-side spending-rule gate
+ *   POST /api/payments/approve  catalogue + spending-rule gate (idempotent)
+ *   POST /api/payments/release  release an unused approval reservation
  *   GET  /api/rules             current rules + today's reserved total
- *   PUT  /api/rules             validated partial rule update
- *   POST /api/ai                assistant turn (local engine; model phrases reply if AI_API_KEY set)
+ *   PUT  /api/rules             rule update — ADMIN_TOKEN required
+ *   POST /api/ai                assistant turn (local engine; model phrases
+ *                               the reply only if AI_API_KEY is configured)
  *
- * Honest boundaries, by design:
- *  - Providers are labelled samples; there are no live provider integrations.
- *  - A passing payment is "approved-pending-wallet-signature", never
- *    settled. Signing happens in the user's wallet; no private keys here.
- *  - Rules and the daily reservation total live in memory and reset on
- *    restart. That is fine for a testnet demo and is not a production store.
- *  - There is no authentication. Do not expose PUT /api/rules on a public
- *    host without adding auth first (see README).
+ * Security posture (Assignment 2, step 4):
+ *  - The browser is not trusted. Payment approval re-validates provider,
+ *    amount, recipient, mode and asset against the server catalogue
+ *    (backend/security.js); edited payloads are refused by name.
+ *  - Rule changes need ADMIN_TOKEN from the backend environment,
+ *    compared in constant time. Unset/short token = rule changes disabled
+ *    (fail closed), never silently open.
+ *  - Approvals require an idempotency key; a retry returns the original
+ *    decision and never reserves the daily allowance twice.
+ *  - Approved amounts are reserved against the daily limit until they
+ *    expire or are released, so parallel approvals cannot jointly break
+ *    the day. Check-and-reserve is one synchronous step.
+ *  - Body size limits, JSON/content-type validation, per-address rate
+ *    limits, restricted CORS and security headers on every response.
+ *  - No private keys or API keys are handled here or sent to the browser.
+ *    A passing payment is "approved-pending-wallet-signature", never
+ *    settled; signing happens in the user's own wallet.
+ *
+ * Honest limits: rules, reservations, idempotency records and rate-limit
+ * counters live in memory and reset on restart, and there is one shared
+ * rule set, not per-user accounts. That suits a testnet demo. Production
+ * needs a persistent store (see README) before real money is involved.
  */
 
 const http = require('node:http');
 const fs = require('node:fs');
 const pathMod = require('node:path');
+const crypto = require('node:crypto');
 const { recommend } = require('./decision');
 const { assist, AI_ENGINE_LABEL } = require('./assistant');
 const { DEFAULT_RULES, validateRules, evaluatePayment } = require('./rules');
+const {
+  USDC_ISSUER_TESTNET,
+  adminTokenStatus,
+  checkAdminToken,
+  validIdempotencyKey,
+  payloadFingerprint,
+  validatePaymentPayload,
+  createRateLimiter,
+} = require('./security');
 
-const USDC_ISSUER_TESTNET =
-  'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 const MAX_BODY_BYTES = 64 * 1024;
+const RESERVATION_TTL_MS = 15 * 60 * 1000;
+const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_CORS_ORIGINS = [
+  'https://mimzy54.github.io',
+  'http://localhost:8787',
+  'http://127.0.0.1:8787',
+];
 
 function createState() {
   return {
     rules: { ...DEFAULT_RULES, approvedProviders: [] },
-    // Amount approved-pending-signature today (UTC). Reserving at approval
-    // time stops two individually-legal payments from jointly breaking the
-    // daily limit while both wait for a wallet signature.
-    reservedToday: 0,
-    reservedDate: new Date().toISOString().slice(0, 10),
+    // reservationId -> { id, amount, providerId, provider, mode, status,
+    //                    createdAt, expiresAt, date }
+    // status: reserved | released | expired. Only "reserved" and unexpired
+    // counts against today's daily limit.
+    reservations: new Map(),
+    // idempotencyKey -> { fingerprint, status, body, createdAt }
+    idempotency: new Map(),
   };
 }
 
-function rollDay(state) {
-  const today = new Date().toISOString().slice(0, 10);
-  if (state.reservedDate !== today) {
-    state.reservedDate = today;
-    state.reservedToday = 0;
-  }
+function todayUtc(now = Date.now()) {
+  return new Date(now).toISOString().slice(0, 10);
 }
 
-function corsHeaders(req) {
-  const configured = process.env.CORS_ORIGIN;
+/** Expire stale reservations/idempotency records; returns active reserved total. */
+function sweepState(state, now = Date.now()) {
+  for (const reservation of state.reservations.values()) {
+    if (reservation.status === 'reserved' && reservation.expiresAt <= now) {
+      reservation.status = 'expired';
+    }
+  }
+  for (const [key, record] of state.idempotency) {
+    if (now - record.createdAt > IDEMPOTENCY_TTL_MS) state.idempotency.delete(key);
+  }
+  if (state.reservations.size > 5000) {
+    for (const [id, r] of state.reservations) {
+      if (r.status !== 'reserved') state.reservations.delete(id);
+    }
+  }
+  return reservedToday(state, now);
+}
+
+function reservedToday(state, now = Date.now()) {
+  const today = todayUtc(now);
+  let total = 0;
+  for (const r of state.reservations.values()) {
+    if (r.status === 'reserved' && r.expiresAt > now && r.date === today) {
+      total += r.amount;
+    }
+  }
+  return Math.round(total * 1e7) / 1e7;
+}
+
+function reservationSummary(state, now = Date.now()) {
+  const reserved = sweepState(state, now);
   return {
-    'Access-Control-Allow-Origin': configured || '*',
+    reservedToday: reserved,
+    remainingToday: Math.max(
+      0,
+      Math.round((state.rules.dailyLimit - reserved) * 1e7) / 1e7
+    ),
+    activeReservations: [...state.reservations.values()].filter(
+      (r) => r.status === 'reserved' && r.expiresAt > now
+    ).length,
+    reservationTtlMinutes: RESERVATION_TTL_MS / 60000,
+  };
+}
+
+function corsOrigins(options) {
+  const configured = options.corsOrigin ?? process.env.CORS_ORIGIN;
+  if (!configured) return DEFAULT_CORS_ORIGINS;
+  return String(configured).split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+function corsHeaders(req, options) {
+  const origin = req.headers.origin;
+  const allowed = corsOrigins(options);
+  const headers = {
     'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Headers':
+      'Content-Type, Authorization, X-Admin-Token, Idempotency-Key',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
+  if (origin && (allowed.includes('*') || allowed.includes(origin))) {
+    headers['Access-Control-Allow-Origin'] = allowed.includes('*') ? '*' : origin;
+  }
+  return headers;
 }
 
-function sendJson(req, res, status, body) {
+function securityHeaders(isHtml) {
+  const headers = {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Cross-Origin-Resource-Policy': 'same-site',
+  };
+  if (isHtml) {
+    // The page is a single self-contained file with inline script/style
+    // and vendored wallet bundles; it talks to Horizon and, when the user
+    // configures one, a backend API over https.
+    headers['Content-Security-Policy'] =
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; " +
+      "style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
+      "connect-src 'self' https: http://localhost:* http://127.0.0.1:*; " +
+      "frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+  }
+  return headers;
+}
+
+function sendJson(req, res, status, body, options, extraHeaders = {}) {
   const payload = JSON.stringify(body, null, 2);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(payload),
-    ...corsHeaders(req),
+    'Cache-Control': 'no-store',
+    ...securityHeaders(false),
+    ...corsHeaders(req, options),
+    ...extraHeaders,
   });
   res.end(payload);
 }
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
+    const contentType = String(req.headers['content-type'] || '');
+    if (!/^application\/json\b/i.test(contentType)) {
+      reject(
+        Object.assign(
+          new Error('Send the request body as application/json.'),
+          { status: 415, error: 'unsupported_media_type' }
+        )
+      );
+      req.resume();
+      return;
+    }
+    const declared = Number(req.headers['content-length']);
+    if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+      reject(
+        Object.assign(new Error('Request body too large.'), {
+          status: 413,
+          error: 'body_too_large',
+        })
+      );
+      req.resume();
+      return;
+    }
     const chunks = [];
     let size = 0;
+    let settled = false;
     req.on('data', (chunk) => {
+      if (settled) return;
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
-        reject(Object.assign(new Error('Request body too large.'), { status: 413 }));
+        settled = true;
+        reject(
+          Object.assign(new Error('Request body too large.'), {
+            status: 413,
+            error: 'body_too_large',
+          })
+        );
         req.destroy();
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => {
+      if (settled) return;
       const raw = Buffer.concat(chunks).toString('utf8').trim();
       if (!raw) return resolve({});
+      let parsed;
       try {
-        resolve(JSON.parse(raw));
+        parsed = JSON.parse(raw);
       } catch {
-        reject(Object.assign(new Error('Request body must be valid JSON.'), { status: 400 }));
+        return reject(
+          Object.assign(new Error('Request body must be valid JSON.'), {
+            status: 400,
+            error: 'invalid_json',
+          })
+        );
       }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return reject(
+          Object.assign(new Error('Request body must be a JSON object.'), {
+            status: 400,
+            error: 'invalid_json',
+          })
+        );
+      }
+      resolve(parsed);
     });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      if (!settled) reject(err);
+    });
   });
 }
 
-function healthBody(state) {
-  rollDay(state);
+function clientKey(req, options) {
+  const trustProxy = options.trustProxy ?? process.env.TRUST_PROXY === '1';
+  if (trustProxy) {
+    const forwarded = String(req.headers['x-forwarded-for'] || '')
+      .split(',')[0]
+      .trim();
+    if (forwarded) return forwarded;
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
+
+function healthBody(state, options) {
+  const summary = reservationSummary(state);
   return {
     status: 'ok',
     service: 'AgentPay backend',
@@ -108,24 +275,24 @@ function healthBody(state) {
       process.env.STELLAR_HORIZON_URL || 'https://horizon-testnet.stellar.org',
     asset: { code: 'USDC', issuer: USDC_ISSUER_TESTNET },
     sampleProviders: true,
+    liveProvidersConfigured: false,
     aiConfigured: Boolean(process.env.AI_API_KEY),
-    reservedToday: state.reservedToday,
+    adminConfigured:
+      adminTokenStatus(options.adminToken ?? process.env.ADMIN_TOKEN) ===
+      'configured',
+    reservedToday: summary.reservedToday,
+    remainingToday: summary.remainingToday,
+    storage: 'in-memory; resets when the backend restarts',
     timestamp: new Date().toISOString(),
   };
 }
 
 /**
- * POST /api/ai — the assistant turn.
- *
- * The recommendation always comes from the local parser + decision
- * engine, so prices, scores and eligibility can never be invented by a
- * language model. If AI_API_KEY is configured (backend environment
- * only, never the browser), the model is asked to phrase the reply
- * from the engine's evidence; if it fails, the engine's own words are
- * returned and labelled. With no key, the assistant still works and
- * says plainly that no AI model is configured. Nothing is faked.
+ * POST /api/ai — the assistant turn. The recommendation always comes from
+ * the local parser + decision engine; a configured model only phrases the
+ * reply from that evidence. No key = labelled local engine, never fake AI.
  */
-async function handleAi(req, res, body) {
+async function handleAi(req, res, body, options) {
   const request =
     (typeof body.request === 'string' && body.request.trim()) ||
     (typeof body.prompt === 'string' && body.prompt.trim()) ||
@@ -135,19 +302,23 @@ async function handleAi(req, res, body) {
     return sendJson(req, res, 400, {
       error: 'invalid_request',
       message: 'Send { "request": "what you need", "mode": "demo" }.',
-    });
+    }, options);
+  }
+  if (request.length > 2000) {
+    return sendJson(req, res, 400, {
+      error: 'invalid_request',
+      message: 'Request is too long; keep it under 2000 characters.',
+    }, options);
   }
   const mode = body.mode === 'live' ? 'live' : 'demo';
   const context =
-    body.context && typeof body.context === 'object' ? body.context : null;
+    body.context && typeof body.context === 'object' && !Array.isArray(body.context)
+      ? body.context
+      : null;
   const turn = assist({ request, mode, context });
 
   if (!process.env.AI_API_KEY) {
-    return sendJson(req, res, 200, {
-      ...turn,
-      aiConfigured: false,
-      text: turn.reply,
-    });
+    return sendJson(req, res, 200, { ...turn, aiConfigured: false, text: turn.reply }, options);
   }
 
   const url = process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions';
@@ -189,13 +360,12 @@ async function handleAi(req, res, body) {
     const data = await upstream.json().catch(() => null);
     const text = data?.choices?.[0]?.message?.content ?? data?.output_text ?? null;
     if (!upstream.ok || !text) {
-      // Honest degradation: engine words, labelled, no pretend AI reply.
       return sendJson(req, res, 200, {
         ...turn,
         aiConfigured: true,
         aiError: `Configured AI provider returned HTTP ${upstream.status}; showing the decision engine reply instead.`,
         text: turn.reply,
-      });
+      }, options);
     }
     return sendJson(req, res, 200, {
       ...turn,
@@ -205,7 +375,7 @@ async function handleAi(req, res, body) {
       model,
       reply: text,
       text,
-    });
+    }, options);
   } catch (err) {
     return sendJson(req, res, 200, {
       ...turn,
@@ -215,87 +385,133 @@ async function handleAi(req, res, body) {
           ? 'Configured AI provider did not answer within 30 seconds; showing the decision engine reply instead.'
           : 'Configured AI provider could not be reached; showing the decision engine reply instead.',
       text: turn.reply,
-    });
+    }, options);
   } finally {
     clearTimeout(timeout);
   }
 }
 
-function createServer(state = createState()) {
+function serveStatic(req, res, relativePath, contentType, options) {
+  const file = pathMod.join(__dirname, '..', 'docs', relativePath);
+  try {
+    const content = fs.readFileSync(file);
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Content-Length': content.length,
+      ...securityHeaders(contentType.startsWith('text/html')),
+      ...corsHeaders(req, options),
+    });
+    return res.end(content);
+  } catch {
+    return sendJson(req, res, 500, {
+      error: 'file_missing',
+      message: `${relativePath} could not be read.`,
+    }, options);
+  }
+}
+
+function createServer(state = createState(), options = {}) {
+  const rateCheck = createRateLimiter();
+  const limits = {
+    api: options.rateLimitApi ?? Number(process.env.RATE_LIMIT_API_PER_MINUTE) ?? 120,
+    approve:
+      options.rateLimitApprove ??
+      Number(process.env.RATE_LIMIT_APPROVE_PER_MINUTE) ??
+      30,
+    rulesWrite:
+      options.rateLimitRulesWrite ??
+      Number(process.env.RATE_LIMIT_RULES_PER_MINUTE) ??
+      20,
+  };
+  for (const key of Object.keys(limits)) {
+    if (!Number.isFinite(limits[key]) || limits[key] <= 0) {
+      limits[key] = { api: 120, approve: 30, rulesWrite: 20 }[key];
+    }
+  }
+
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const path = url.pathname.replace(/\/+$/, '') || '/';
+    const isApi = path.startsWith('/api/');
 
     try {
       if (req.method === 'OPTIONS') {
-        res.writeHead(204, corsHeaders(req));
+        const headers = { ...securityHeaders(false), ...corsHeaders(req, options) };
+        if (req.headers.origin && !headers['Access-Control-Allow-Origin']) {
+          return sendJson(req, res, 403, {
+            error: 'origin_not_allowed',
+            message: 'This origin is not on the backend CORS allowlist.',
+          }, options);
+        }
+        res.writeHead(204, headers);
         return res.end();
       }
 
+      if (isApi) {
+        const key = clientKey(req, options);
+        const general = rateCheck('api', key, limits.api);
+        if (!general.allowed) {
+          return sendJson(req, res, 429, {
+            error: 'rate_limited',
+            message: 'Too many requests. Wait a moment and try again.',
+          }, options, { 'Retry-After': String(general.retryAfterSeconds) });
+        }
+      }
+
       if ((path === '/' || path === '/index.html') && req.method === 'GET') {
-        // Serve the frontend same-origin so the page can call /api/*
-        // without CORS or configuration when run locally (npm start).
-        const file = pathMod.join(__dirname, '..', 'docs', 'index.html');
-        try {
-          const html = fs.readFileSync(file);
-          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length });
-          return res.end(html);
-        } catch {
-          return sendJson(req, res, 500, { error: 'frontend_missing', message: 'docs/index.html could not be read.' });
-        }
+        return serveStatic(req, res, 'index.html', 'text/html; charset=utf-8', options);
       }
-
       if (path === '/stellar-pay.js' && req.method === 'GET') {
-        // Shared payment module imported by the page (step 2).
-        const file = pathMod.join(__dirname, '..', 'docs', 'stellar-pay.js');
-        try {
-          const js = fs.readFileSync(file);
-          res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Content-Length': js.length });
-          return res.end(js);
-        } catch {
-          return sendJson(req, res, 500, { error: 'module_missing', message: 'docs/stellar-pay.js could not be read.' });
-        }
+        return serveStatic(req, res, 'stellar-pay.js', 'text/javascript; charset=utf-8', options);
       }
-
-      if ((path === '/vendor/stellar-sdk.min.js' || path === '/vendor/freighter-api.min.js') && req.method === 'GET') {
-        // Vendored official wallet bundles (allowlist only).
-        const file = pathMod.join(__dirname, '..', 'docs', path);
-        try {
-          const js = fs.readFileSync(file);
-          res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Content-Length': js.length });
-          return res.end(js);
-        } catch {
-          return sendJson(req, res, 500, { error: 'module_missing', message: path + ' could not be read.' });
-        }
+      if (
+        (path === '/vendor/stellar-sdk.min.js' ||
+          path === '/vendor/freighter-api.min.js') &&
+        req.method === 'GET'
+      ) {
+        return serveStatic(req, res, path.slice(1), 'text/javascript; charset=utf-8', options);
       }
 
       if (path === '/api/health' && req.method === 'GET') {
-        return sendJson(req, res, 200, healthBody(state));
+        return sendJson(req, res, 200, healthBody(state, options), options);
       }
 
       if (path === '/api/rules' && req.method === 'GET') {
-        rollDay(state);
         return sendJson(req, res, 200, {
           rules: state.rules,
-          reservedToday: state.reservedToday,
-          remainingToday: Math.max(0, state.rules.dailyLimit - state.reservedToday),
+          ...reservationSummary(state),
+          adminConfigured:
+            adminTokenStatus(options.adminToken ?? process.env.ADMIN_TOKEN) ===
+            'configured',
           storage: 'in-memory; resets when the backend restarts',
-        });
+        }, options);
       }
 
       if (path === '/api/rules' && req.method === 'PUT') {
+        const limited = rateCheck('rules-write', clientKey(req, options), limits.rulesWrite);
+        if (!limited.allowed) {
+          return sendJson(req, res, 429, {
+            error: 'rate_limited',
+            message: 'Too many rule-change attempts. Wait a moment and try again.',
+          }, options, { 'Retry-After': String(limited.retryAfterSeconds) });
+        }
+        const auth = checkAdminToken(req, options.adminToken ?? process.env.ADMIN_TOKEN);
+        if (!auth.ok) {
+          return sendJson(req, res, auth.status, {
+            error: auth.error,
+            message: auth.message,
+          }, options);
+        }
         const body = await readJsonBody(req);
         const { ok, errors, rules } = validateRules(body, state.rules);
         if (!ok) {
-          return sendJson(req, res, 400, { error: 'invalid_rules', errors });
+          return sendJson(req, res, 400, { error: 'invalid_rules', errors }, options);
         }
         state.rules = rules;
-        rollDay(state);
         return sendJson(req, res, 200, {
           rules: state.rules,
-          reservedToday: state.reservedToday,
-          remainingToday: Math.max(0, state.rules.dailyLimit - state.reservedToday),
-        });
+          ...reservationSummary(state),
+        }, options);
       }
 
       if (path === '/api/recommend' && req.method === 'POST') {
@@ -305,14 +521,20 @@ function createServer(state = createState()) {
           typeof body.category === 'string' && body.category.trim()
             ? body.category.trim()
             : null;
+        if (request.length > 2000 || (category && category.length > 80)) {
+          return sendJson(req, res, 400, {
+            error: 'invalid_request',
+            message: 'request must be under 2000 characters and category under 80.',
+          }, options);
+        }
         let budget = null;
         if (body.budget !== undefined && body.budget !== null) {
           budget = Number(body.budget);
-          if (!Number.isFinite(budget) || budget <= 0) {
+          if (!Number.isFinite(budget) || budget <= 0 || budget > 100000) {
             return sendJson(req, res, 400, {
               error: 'invalid_budget',
               message: 'budget must be a number greater than 0, or omitted.',
-            });
+            }, options);
           }
         }
         if (!request && !category) {
@@ -320,29 +542,112 @@ function createServer(state = createState()) {
             error: 'invalid_request',
             message:
               'Send { "request": "what you need", "budget": 2, "category": "AI transcription" }. request or category is required.',
-          });
+          }, options);
         }
-        return sendJson(req, res, 200, recommend({ request, budget, category }));
+        if (body.mode === 'live') {
+          return sendJson(req, res, 200, {
+            mode: 'live',
+            sample: false,
+            recommended: null,
+            providers: [],
+            explanation:
+              'No live provider integrations are configured, so Live mode recommends nothing rather than dressing sample data up as real.',
+          }, options);
+        }
+        return sendJson(req, res, 200, {
+          mode: 'demo',
+          ...recommend({ request, budget, category }),
+        }, options);
       }
 
       if (path === '/api/payments/approve' && req.method === 'POST') {
+        const limited = rateCheck('approve', clientKey(req, options), limits.approve);
+        if (!limited.allowed) {
+          return sendJson(req, res, 429, {
+            error: 'rate_limited',
+            message: 'Too many approval attempts. Wait a moment and try again.',
+          }, options, { 'Retry-After': String(limited.retryAfterSeconds) });
+        }
         const body = await readJsonBody(req);
-        rollDay(state);
 
-        // The server's own reservation total is the floor. A client may
-        // report a higher spentToday (for example from its own history),
-        // but it cannot report a lower one to talk past the daily limit.
-        const clientSpent = Number(body.spentToday);
-        const spentToday = Math.max(
-          state.reservedToday,
-          Number.isFinite(clientSpent) && clientSpent > 0 ? clientSpent : 0
-        );
+        const idempotencyKey =
+          req.headers['idempotency-key'] || body.idempotencyKey || '';
+        if (!validIdempotencyKey(idempotencyKey)) {
+          return sendJson(req, res, 400, {
+            status: 'blocked',
+            allowed: false,
+            settled: false,
+            rule: 'idempotency_key_required',
+            ruleLabel: 'Idempotency key required',
+            reason:
+              'Send an Idempotency-Key header (8–128 characters) with every approval, so a retry or double-tap returns the original decision instead of reserving your daily allowance twice.',
+          }, options);
+        }
 
+        // From here to the reservation there is no await: in Node's single
+        // thread, check-and-reserve is atomic against parallel approvals.
+        sweepState(state);
+        const fingerprint = payloadFingerprint({
+          amount: body.amount ?? null,
+          providerId: body.providerId ?? null,
+          provider: body.provider ?? body.providerName ?? null,
+          recipient: body.recipient ?? null,
+          mode: body.mode ?? 'demo',
+          currency: body.currency ?? null,
+          network: body.network ?? null,
+          assetIssuer: body.assetIssuer ?? null,
+          userApproved:
+            body.userApproved === true ||
+            body.approvedByUser === true ||
+            body.approvalConfirmed === true,
+        });
+        const prior = state.idempotency.get(idempotencyKey);
+        if (prior) {
+          if (prior.fingerprint !== fingerprint) {
+            return sendJson(req, res, 409, {
+              status: 'blocked',
+              allowed: false,
+              settled: false,
+              rule: 'idempotency_conflict',
+              ruleLabel: 'Idempotency key already used',
+              reason:
+                'That idempotency key was already used for a different payment request. Use a fresh key for a new payment; reuse the same key only to retry the identical request.',
+            }, options);
+          }
+          return sendJson(req, res, prior.status, {
+            ...prior.body,
+            idempotentReplay: true,
+          }, options);
+        }
+
+        const record = (status, decision) => {
+          state.idempotency.set(idempotencyKey, {
+            fingerprint,
+            status,
+            body: decision,
+            createdAt: Date.now(),
+          });
+          return sendJson(req, res, status, decision, options);
+        };
+
+        const validated = validatePaymentPayload(body);
+        if (!validated.ok) {
+          return record(validated.status, {
+            ...validated.decision,
+            idempotencyKey,
+          });
+        }
+        const { provider, amount, mode } = validated;
+
+        // The server's reservation total is authoritative. A client-sent
+        // spentToday is ignored: the browser cannot talk the daily limit
+        // down (or up) by reporting a convenient number.
+        const spentToday = reservedToday(state);
         const decision = evaluatePayment(
           {
-            amount: body.amount,
-            provider: body.provider ?? body.providerName,
-            providerId: body.providerId,
+            amount,
+            provider: provider.name,
+            providerId: provider.id,
             userApproved:
               body.userApproved === true ||
               body.approvedByUser === true ||
@@ -351,19 +656,77 @@ function createServer(state = createState()) {
           },
           state.rules
         );
+        decision.mode = mode;
+        decision.providerId = provider.id;
+        decision.recipient = provider.recipient;
+        decision.asset = { code: 'USDC', issuer: USDC_ISSUER_TESTNET };
+        decision.idempotencyKey = idempotencyKey;
 
         if (decision.allowed) {
-          state.reservedToday =
-            Math.round((state.reservedToday + decision.amount) * 1e7) / 1e7;
-          decision.reservedToday = state.reservedToday;
+          const now = Date.now();
+          const reservation = {
+            id: crypto.randomUUID(),
+            amount,
+            providerId: provider.id,
+            provider: provider.name,
+            mode,
+            status: 'reserved',
+            createdAt: now,
+            expiresAt: now + RESERVATION_TTL_MS,
+            date: todayUtc(now),
+          };
+          state.reservations.set(reservation.id, reservation);
+          decision.reservation = {
+            id: reservation.id,
+            status: 'reserved',
+            amount,
+            expiresAt: new Date(reservation.expiresAt).toISOString(),
+            note:
+              'Reserved against today\'s daily limit while awaiting wallet signature. ' +
+              'Release it with POST /api/payments/release if you walk away; it expires on its own otherwise.',
+          };
         }
+        Object.assign(decision, reservationSummary(state));
+        return record(decision.allowed ? 200 : 403, decision);
+      }
 
-        return sendJson(req, res, decision.allowed ? 200 : 403, decision);
+      if (path === '/api/payments/release' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        sweepState(state);
+        const reservationId =
+          typeof body.reservationId === 'string' ? body.reservationId : '';
+        const reservation = state.reservations.get(reservationId);
+        if (!reservation) {
+          return sendJson(req, res, 404, {
+            error: 'reservation_not_found',
+            message:
+              'No reservation with that id. It may have expired, been released, or the backend restarted (reservations are in memory).',
+            ...reservationSummary(state),
+          }, options);
+        }
+        // Releasing is idempotent: a second release reports the same state
+        // instead of erroring or freeing allowance twice.
+        const alreadyReleased = reservation.status !== 'reserved';
+        if (!alreadyReleased) reservation.status = 'released';
+        return sendJson(req, res, 200, {
+          reservation: {
+            id: reservation.id,
+            status: reservation.status,
+            amount: reservation.amount,
+            provider: reservation.provider,
+          },
+          alreadyReleased,
+          settled: false,
+          message: alreadyReleased
+            ? 'That reservation was already released or expired; allowance is unchanged.'
+            : 'Reservation released. The amount no longer counts against today\'s daily limit. Nothing was settled by releasing it.',
+          ...reservationSummary(state),
+        }, options);
       }
 
       if (path === '/api/ai' && req.method === 'POST') {
         const body = await readJsonBody(req);
-        return await handleAi(req, res, body);
+        return await handleAi(req, res, body, options);
       }
 
       const knownPaths = [
@@ -372,23 +735,27 @@ function createServer(state = createState()) {
         '/api/rules',
         '/api/recommend',
         '/api/payments/approve',
+        '/api/payments/release',
         '/api/ai',
       ];
       if (knownPaths.includes(path)) {
         return sendJson(req, res, 405, {
           error: 'method_not_allowed',
           message: `${req.method} is not supported for ${path}.`,
-        });
+        }, options);
       }
       return sendJson(req, res, 404, {
         error: 'not_found',
         message: `No route for ${req.method} ${path}.`,
-      });
+      }, options);
     } catch (err) {
+      // Useful message, no stack traces or internals to the client.
       return sendJson(req, res, err.status || 500, {
-        error: err.status ? 'bad_request' : 'internal_error',
-        message: err.status ? err.message : 'Something failed on the server. Check the backend logs.',
-      });
+        error: err.error || (err.status ? 'bad_request' : 'internal_error'),
+        message: err.status
+          ? err.message
+          : 'Something failed on the server. Check the backend logs.',
+      }, options);
     }
   });
 }
@@ -402,7 +769,20 @@ if (require.main === module) {
     if (!process.env.AI_API_KEY) {
       console.log('AI model not configured: assistant uses the labelled local decision engine.');
     }
+    const admin = adminTokenStatus(process.env.ADMIN_TOKEN);
+    console.log(
+      admin === 'configured'
+        ? 'Rule changes protected by ADMIN_TOKEN.'
+        : 'ADMIN_TOKEN not set (or too short): rule changes are disabled until it is set in the backend environment.'
+    );
   });
 }
 
-module.exports = { createServer, createState, USDC_ISSUER_TESTNET };
+module.exports = {
+  createServer,
+  createState,
+  reservedToday,
+  sweepState,
+  USDC_ISSUER_TESTNET,
+  RESERVATION_TTL_MS,
+};

@@ -161,7 +161,7 @@ test('rule validation rejects nonsense instead of saving it', () => {
 /* ---------- HTTP surface ---------- */
 
 async function withServer(fn) {
-  const server = createServer();
+  const server = createServer(undefined, { adminToken: 'test-admin-token-123456' });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
@@ -183,7 +183,8 @@ test('HTTP: health, recommend, rules round-trip and approval gate', async () => 
       healthBody.asset.issuer,
       'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5'
     );
-    assert.ok(health.headers.get('access-control-allow-origin'));
+    assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(healthBody.adminConfigured, true);
 
     const rec = await fetch(`${base}/api/recommend`, {
       method: 'POST',
@@ -202,8 +203,8 @@ test('HTTP: health, recommend, rules round-trip and approval gate', async () => 
     // Default rules require approval: no user approval, no pass.
     const blockedRes = await fetch(`${base}/api/payments/approve`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amount: 1.25, provider: 'ClearScript Sample' }),
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'test-blocked-approval-1' },
+      body: JSON.stringify({ amount: 1.25, provider: 'ClearScript Sample', providerId: 'clearscript', mode: 'demo' }),
     });
     assert.equal(blockedRes.status, 403);
     const blockedBody = await blockedRes.json();
@@ -213,10 +214,12 @@ test('HTTP: health, recommend, rules round-trip and approval gate', async () => 
 
     const approvedRes = await fetch(`${base}/api/payments/approve`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'test-approved-approval-1' },
       body: JSON.stringify({
         amount: 1.25,
         provider: 'ClearScript Sample',
+        providerId: 'clearscript',
+        mode: 'demo',
         userApproved: true,
       }),
     });
@@ -228,14 +231,14 @@ test('HTTP: health, recommend, rules round-trip and approval gate', async () => 
 
     const putRes = await fetch(`${base}/api/rules`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-admin-token-123456' },
       body: JSON.stringify({ maxPerTransaction: 2, dailyLimit: 4 }),
     });
     assert.equal(putRes.status, 200);
 
     const badPut = await fetch(`${base}/api/rules`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-admin-token-123456' },
       body: JSON.stringify({ maxPerTransaction: -5 }),
     });
     assert.equal(badPut.status, 400);
