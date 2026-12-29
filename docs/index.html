@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentPay — Intelligent payments. Explained decisions. Complete control.</title>
+<meta name="description" content="AgentPay helps an AI agent find a service, compare providers, explain its recommendation, and stop at your spending rules before any Stellar payment is approved.">
+<style>
+:root{
+  --bg:#060a1c; --bg2:#0a1030; --card:#101736; --card2:#0c1230;
+  --line:#26305e; --line2:#33407c; --text:#eef0ff; --muted:#a6aed4; --faint:#7c86b3;
+  --violet:#7c5cff; --violet2:#9d7bff; --violet-soft:#b9a7ff;
+  --green:#3ddc97; --green-bg:#0d2b20; --red:#ff7a9c; --red-bg:#3a1020;
+  --amber:#ffd97a; --amber-bg:#2e2410; --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1100px 520px at 85% -10%,#2a1b5e 0%,transparent 55%),radial-gradient(800px 480px at -10% 30%,#12205c 0%,transparent 50%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--violet-soft)}
+button{font:inherit;cursor:pointer}
+h1,h2,h3{letter-spacing:-.02em}
+:focus-visible{outline:2px solid var(--violet2);outline-offset:2px}
+.shell{display:flex;min-height:100vh}
+aside{width:248px;flex:0 0 248px;padding:26px 18px;border-right:1px solid var(--line);background:rgba(8,12,34,.72);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:8px}
+.logo{font-size:27px;font-weight:800;letter-spacing:-.03em}
+.logo span{color:var(--violet2)}
+.tagline{color:var(--muted);font-size:12.5px;line-height:1.5;margin:2px 0 18px}
+nav{display:flex;flex-direction:column;gap:6px}
+nav button{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;color:#c9d0f2;border:1px solid transparent;padding:11px 13px;border-radius:12px;font-weight:600;font-size:14.5px}
+nav button:hover{background:var(--card);border-color:var(--line)}
+nav button.on{background:linear-gradient(135deg,#6d4bd8,#5438b8);color:#fff;border-color:#6d4bd8;box-shadow:0 8px 22px rgba(109,75,216,.35)}
+nav .ic{width:18px;text-align:center;flex:0 0 18px}
+.side-note{margin-top:auto;font-size:12px;color:var(--faint);line-height:1.6;border-top:1px solid var(--line);padding-top:14px}
+main{flex:1;min-width:0;padding:26px 30px 10px;max-width:1180px;margin:0 auto;width:100%}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;font-size:12.5px;color:#c9d0f2;background:var(--card)}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);flex:0 0 8px}
+.pill.ok{border-color:#1f7a55;color:#9df0c6}.pill.ok .dot{background:var(--green)}
+.pill.bad{border-color:#8a2b4a;color:#ffb3c6}.pill.bad .dot{background:var(--red)}
+.pill.sample{border-color:#8a6d1f;color:var(--amber);background:var(--amber-bg);font-weight:700;letter-spacing:.04em}
+.view{display:none}.view.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px;margin:14px 0}
+.card{background:linear-gradient(160deg,#131b42,var(--card2));border:1px solid var(--line);border-radius:var(--radius);padding:19px}
+.card h3{margin:0 0 8px;font-size:14px;color:#c9d0f2;font-weight:650}
+.card h2{margin:0 0 10px;font-size:20px}
+.big{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:13.5px;line-height:1.6}
+.small{font-size:12.5px;color:var(--faint);line-height:1.6}
+.hero{padding:30px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:auto -120px -160px auto;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(124,92,255,.4),transparent 65%);pointer-events:none}
+.hero h1{font-size:clamp(27px,4.6vw,43px);line-height:1.12;margin:12px 0;max-width:640px}
+.hero p{max-width:620px;position:relative;z-index:1}
+.hero .row{position:relative;z-index:1}
+.btn{background:linear-gradient(135deg,#7c5cff,#5b3fd1);color:#fff;border:0;padding:12px 19px;border-radius:13px;font-weight:700;font-size:14.5px;box-shadow:0 8px 22px rgba(109,75,216,.32)}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;border:1px solid var(--line2);color:#dfe4ff;box-shadow:none}
+.btn.ghost:hover{background:var(--card)}
+.btn.small-btn{padding:8px 13px;font-size:13px;border-radius:10px}
+.btn.danger{background:transparent;border:1px solid #8a2b4a;color:#ffb3c6;box-shadow:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.notice{border-radius:14px;padding:14px 16px;margin:14px 0;line-height:1.6;font-size:14px}
+.notice.bad{background:var(--red-bg);border:1px solid #8a2b4a}
+.notice.good{background:var(--green-bg);border:1px solid #1f7a55}
+.notice.info{background:#141b42;border:1px solid var(--line2)}
+.notice.warn{background:var(--amber-bg);border:1px solid #8a6d1f}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.kv:last-child{border-bottom:0}
+.kv b{text-align:right}
+.kv span{color:var(--muted)}
+.bar{height:9px;border-radius:99px;background:#1a2250;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--violet2));border-radius:99px;transition:width .4s ease}
+.list{margin:0;padding:0;list-style:none}
+.list li{padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.55}
+.list li:last-child{border-bottom:0}
+.list .when{color:var(--faint);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:650;white-space:nowrap}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.score{font-weight:800;color:var(--violet-soft);font-size:16px}
+.rec{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet),0 18px 44px rgba(80,50,200,.25)}
+label{font-size:13px;color:#c9d0f2;font-weight:600;display:block;margin-top:4px}
+input,select,textarea{width:100%;background:var(--bg2);border:1px solid var(--line2);color:var(--text);border-radius:12px;padding:12px;margin:7px 0 15px;font:inherit;font-size:14.5px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--violet);outline-offset:0;border-color:transparent}
+textarea{min-height:74px;resize:vertical}
+.switchrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
+.switchrow:last-child{border-bottom:0}
+.switch{position:relative;width:50px;height:28px;flex:0 0 50px}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.switch i{position:absolute;inset:0;background:#232c5c;border:1px solid var(--line2);border-radius:99px;transition:.2s}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#c9d0f2;transition:.2s}
+.switch input:checked + i{background:var(--violet);border-color:var(--violet)}
+.switch input:checked + i::after{left:25px;background:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{background:var(--card);border:1px solid var(--line2);color:#dfe4ff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600}
+.chip.on{background:var(--violet);border-color:var(--violet);color:#fff}
+.price{font-size:24px;font-weight:800}
+.price small{font-size:12px;color:var(--muted);font-weight:600}
+.weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:9px;margin:12px 0}
+.weights div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--muted)}
+.weights b{display:block;color:var(--text);font-size:17px;margin-bottom:1px}
+footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;border-top:1px solid var(--line);margin-top:26px}
+.overlay{display:none;position:fixed;inset:0;background:rgba(3,5,18,.78);backdrop-filter:blur(4px);z-index:50;padding:18px;overflow-y:auto}
+.overlay.on{display:flex;align-items:flex-start;justify-content:center}
+.modal{background:linear-gradient(165deg,#151e4a,#0b1130);border:1px solid var(--line2);border-radius:22px;max-width:560px;width:100%;padding:26px;margin:auto;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.modal h2{margin:4px 0 6px;font-size:23px}
+.amount{font-size:38px;font-weight:800;letter-spacing:-.02em;margin:8px 0 2px}
+.amount small{font-size:15px;color:var(--muted)}
+.modal .actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.modal .actions .btn{flex:1;min-width:140px;padding:14px}
+@media(max-width:860px){
+  nav::-webkit-scrollbar{display:none}
+  .shell{flex-direction:column}
+  aside{width:100%;flex:none;height:auto;position:sticky;top:0;z-index:40;padding:14px 16px 10px;border-right:0;border-bottom:1px solid var(--line);background:rgba(7,11,30,.94);backdrop-filter:blur(8px)}
+  .tagline{display:none}
+  .side-note{display:none}
+  nav{flex-direction:row;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:4px;margin-top:10px}
+  nav button{flex:0 0 auto;padding:9px 13px;font-size:13.5px}
+  main{padding:18px 16px 6px}
+  .hero{padding:22px}
+  .big{font-size:26px}
+  th,td{padding:9px 7px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<aside>
+  <div>
+    <div class="logo">Agent<span>Pay</span></div>
+    <div class="tagline">Intelligent payments. Explained decisions. Complete control.</div>
+  </div>
+  <nav id="nav" aria-label="AgentPay modules">
+    <button data-v="dash" class="on"><span class="ic">▦</span>Dashboard</button>
+    <button data-v="assistant"><span class="ic">✦</span>Assistant</button>
+    <button data-v="market"><span class="ic">⬡</span>Marketplace</button>
+    <button data-v="rules"><span class="ic">⚖</span>Spending Rules</button>
+    <button data-v="history"><span class="ic">☰</span>History</button>
+  </nav>
+  <div class="side-note">
+    Stellar testnet demo. No real money moves on this page.<br><br>
+    AgentPay is x402-ready: the policy and explanation layer that sits above x402, with a classic USDC payment proof first.
+  </div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div class="row">
+      <span class="pill" id="netPill"><span class="dot"></span><span id="netText">Stellar testnet · checking…</span></span>
+      <span class="pill" id="walletPill"><span class="dot"></span><span id="walletText">Wallet not connected</span></span>
+    </div>
+    <button class="btn ghost small-btn" id="connectBtn" type="button">Connect Freighter</button>
+  </div>
+  <div id="globalNotice"></div>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section class="view on" id="v-dash">
+    <div class="card hero">
+      <span class="pill">Testnet demo · no real money</span>
+      <h1>Welcome to AgentPay.</h1>
+      <p class="sub">Your agent finds the service. You approve the payment. AgentPay explains every choice in plain language — what it picked, what it rejected, what it costs, and where your spending rules stopped it.</p>
+      <div class="row" style="margin-top:16px">
+        <button class="btn" type="button" data-goto="assistant">Ask the Assistant</button>
+        <button class="btn ghost" type="button" data-goto="market">Browse the Marketplace</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Wallet</h3>
+        <div class="big" id="walletState" style="font-size:21px">Not connected</div>
+        <p class="sub" id="walletDetail">Checking whether the Freighter wallet extension is available in this browser…</p>
+        <button class="btn ghost small-btn" id="connectBtn2" type="button">Connect Freighter</button>
+      </div>
+      <div class="card">
+        <h3>Network</h3>
+        <div class="big" style="font-size:21px">Stellar testnet</div>
+        <p class="sub" id="netDetail">Contacting Horizon, Stellar's public API, for a live status check…</p>
+      </div>
+      <div class="card">
+        <h3>Proof payer account</h3>
+        <div id="balances"><p class="sub">Loading live balances from Horizon…</p></div>
+        <p class="small mono" id="payerAddr"></p>
+      </div>
+      <div class="card">
+        <h3>Spending allowance</h3>
+        <div class="big" id="allowBig">$10.00</div>
+        <div class="bar"><i id="allowBar" style="width:100%"></i></div>
+        <p class="sub" id="allowDetail"></p>
+        <button class="btn ghost small-btn" type="button" data-goto="rules">Adjust rules</button>
+      </div>
+    </div>
+
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="card">
+        <h2>Recent transactions</h2>
+        <p class="sub">Live from Horizon for the proof payer account. Every line links to the public explorer.</p>
+        <ul class="list" id="recentTx"><li class="sub">Loading…</li></ul>
+      </div>
+      <div class="card">
+        <h2>Agent activity</h2>
+        <ul class="list" id="activity">
+          <li><b>Proof payment settled</b> — 1.25 USDC payment confirmed on Stellar testnet.<br><span class="when">Recorded proof · see History</span></li>
+          <li><b>USDC trustlines opened</b> — both the payer and provider accounts can now hold testnet USDC.<br><span class="when">Recorded proof · see History</span></li>
+          <li><b>Waiting for your first request</b> — ask the Assistant to find a service and it will show its working here.<br><span class="when">This session</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Quick access</h2>
+        <div class="row">
+          <button class="btn ghost small-btn" type="button" data-goto="assistant">✦ Assistant</button>
+          <button class="btn ghost small-btn" type="button" data-goto="market">⬡ Marketplace</button>
+          <button class="btn ghost small-btn" type="button" data-goto="rules">⚖ Spending Rules</button>
+          <button class="btn ghost small-btn" type="button" data-goto="history">☰ History</button>
+        </div>
+        <div class="notice info" style="margin-bottom:0">
+          <b>Where x402 fits.</b> AgentPay is x402-ready. x402 handles the machine-to-machine payment request; AgentPay is the policy and explanation layer above it — comparing providers, enforcing your budget rules, and telling you why. We prove the classic USDC payment first, then the x402 route plugs into the same approval screen.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ASSISTANT ================= -->
+  <section class="view" id="v-assistant">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Assistant</h2>
+        <span class="pill sample">SAMPLE PROVIDER DATA</span>
+      </div>
+      <p class="sub">Describe what you need and your maximum budget. The Assistant reads the category and budget from your words, scores every matching provider against the same published weights, and explains the recommendation — including its weaknesses. Provider names, prices and scores on this page are illustrative sample data, not live listings or real reviews.</p>
+      <label for="askInput">Your request</label>
+      <textarea id="askInput">Find a transcription service for my audio file. My maximum budget is $2.</textarea>
+      <div class="row">
+        <button class="btn" id="askBtn" type="button">Compare providers</button>
+        <span class="small">Try also: “I need image generation, budget $1.50” or “Find a writing service under $3”.</span>
+      </div>
+      <div id="parsed"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>How the decision is weighted</h2>
+      <p class="sub">Every provider is scored out of 100 with the same weights, so you can see exactly what the Assistant values — and argue with it. Price is scored against your stated budget; the other factors come from the provider record (sample data in this demo).</p>
+      <div class="weights" id="weights"></div>
+    </div>
+
+    <div id="assistantOut"></div>
+  </section>
+
+  <!-- ================= MARKETPLACE ================= -->
+  <section class="view" id="v-market">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Marketplace</h2>
+        <span class="pill sample">SAMPLE LISTINGS</span>
+      </div>
+      <p class="sub">Services an agent can buy on your behalf. Every listing here is illustrative sample data with sample prices — it shows the shape of the marketplace, not live offers. Choosing “Review payment” runs the same spending-rule check and approval screen as the Assistant.</p>
+      <label for="marketSearch">Search services</label>
+      <input id="marketSearch" type="search" placeholder="Search by name or keyword — e.g. transcription, image, data">
+      <div class="chips" id="marketChips"></div>
+    </div>
+    <div class="grid" id="marketGrid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
+    <p class="small" id="marketEmpty" style="display:none">No sample listings match that search. Try a different keyword or category.</p>
+  </section>
+
+  <!-- ================= SPENDING RULES ================= -->
+  <section class="view" id="v-rules">
+    <div class="card">
+      <h2>Spending Rules</h2>
+      <p class="sub">These rules are checked before every payment, whichever module starts it. If a rule fires, the payment stops and AgentPay names the exact rule — no silent failures, no quiet overrides. Changes apply immediately across the Dashboard, Assistant and Marketplace.</p>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:0">
+        <div>
+          <label for="rulePerTx">Maximum per transaction (USDC)</label>
+          <input id="rulePerTx" type="number" min="0" step="0.25" value="2">
+        </div>
+        <div>
+          <label for="ruleDaily">Daily limit (USDC)</label>
+          <input id="ruleDaily" type="number" min="0" step="1" value="10">
+        </div>
+      </div>
+      <div class="switchrow">
+        <div><b>Approved providers only</b><div class="sub">Block any provider that is not on your approved list.</div></div>
+        <label class="switch"><input type="checkbox" id="ruleApproved" checked aria-label="Approved providers only"><i></i></label>
+      </div>
+      <div class="switchrow">
+        <div><b>Approval required before paying</b><div class="sub">Always show the approval screen with amount, recipient and reason first.</div></div>
+        <label class="switch"><input type="checkbox" id="ruleApproval" checked aria-label="Approval required before paying"><i></i></label>
+      </div>
+      <div class="switchrow">
+        <div><b>Auto-pay within rules</b><div class="sub">Opt-in only, off by default. Even when on, every rule above still applies and every payment is logged with its reason.</div></div>
+        <label class="switch"><input type="checkbox" id="ruleAutoPay" aria-label="Auto-pay within rules"><i></i></label>
+      </div>
+      <div id="rulesNotice"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>See a rule stop a payment</h2>
+      <p class="sub">This demo tries to approve a <b>$5.00</b> payment while your per-transaction maximum is <b id="demoRuleAmt">$2.00</b>. Watch it get blocked, with the exact rule named. Then raise the maximum above $5 and try again — the same request will reach the approval screen instead.</p>
+      <button class="btn ghost" id="blockedDemoBtn" type="button">Try to approve a $5.00 payment</button>
+      <div id="blockedOut"></div>
+    </div>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section class="view" id="v-history">
+    <div class="card">
+      <h2>History — settled proof transactions</h2>
+      <p class="sub">These are real transactions on the Stellar testnet, recorded on 29 December 2026. Open any hash in the public explorer to verify it independently. The two accounts were funded, USDC trustlines were opened on both, then 5 Circle testnet USDC was bought through the Stellar DEX, and a 1.25 USDC payment settled from payer to provider. That USDC payment is the receipt the approval screen shows.</p>
+      <div class="tblwrap">
+      <table>
+        <thead><tr><th>Step</th><th>What happened</th><th>Transaction hash</th><th>Verify</th></tr></thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+      </div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:0">
+        <div>
+          <h3>Payer account</h3>
+          <p class="mono" id="histPayer"></p>
+        </div>
+        <div>
+          <h3>Provider account</h3>
+          <p class="mono" id="histProvider"></p>
+        </div>
+        <div>
+          <h3>Testnet USDC issuer</h3>
+          <p class="mono" id="histIssuer"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    AgentPay — intelligent payments, explained decisions, complete control. Built by Miracle Chukwu.<br>
+    Stellar testnet demonstration: no real money moves on this page, provider listings are labelled sample data, and every proof transaction above can be checked in the public explorer. AgentPay is x402-ready — the policy and explanation layer above x402, with a classic USDC payment proof first.
+  </footer>
+</main>
+</div>
+
+<!-- ================= APPROVAL MODAL ================= -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   AgentPay — single-file testnet demo.
+   PROOF_TX is the settled demo payment shown on the receipt.
+   It is currently the 1.25 XLM proof payment; swap in the USDC
+   payment hash here when that settles — nothing else changes.
+   ============================================================ */
+const PROOF_TX = "98b877d82493c625ffec3a5df0c47a121d095c7c00e484461364a142f5f73bfc";
+const PROOF_LABEL = "1.25 USDC payment";
+const PAYER = "GDDWWQB5GDBRUUCW4BTQY4RILKT5BXMWSCRBHVXQ76WMUSPD7YHOW3KG";
+const PROVIDER_ACCT = "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU";
+const USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+const HORIZON = "https://horizon-testnet.stellar.org";
+const EXPLORER = "https://stellar.expert/explorer/testnet/tx/";
+
+const HISTORY = [
+  ["1 · Fund payer", "Payer account created and funded with testnet XLM.", "0111625a69c30e0eaf3365065b10a8e0e89c50b9d3d231381a7346c6acf460bf"],
+  ["2 · Fund provider", "Provider account created and funded with testnet XLM.", "d2d76df92f3bb4a1a7f1352edd8b8fd4d81e2c53f8cb8ca17fdb1aa09afad78e"],
+  ["3 · USDC trustline (payer)", "Payer opened a trustline for testnet USDC, so the account can hold and send it.", "d2b75260b582a504759e939bbc77f107969442b0c7c2074d79aee0bc77e679b5"],
+  ["4 · USDC trustline (provider)", "Provider opened a trustline for testnet USDC, so the account can receive it.", "a474a1cf1b36e2eace81bbc896b89e6343df74ddfab74193f7fb6c7f321390c0"],
+  ["5 · Earlier XLM payment", "1.25 XLM settled from payer to provider — the payment path, proven end to end.", "b44285cd80a3838f137dc79c2acfbc9e1e2ceb24c200cf97144d0dd35c2c1958"],
+  ["6 · USDC purchase", "5 Circle testnet USDC bought through the Stellar DEX path payment.", "81b60729bf0ec7af8f84eb4f8aa7f177701228ca0312740c2387a261e87d1c89"],
+  ["7 · USDC payment", "1.25 USDC settled from payer to provider, memo AgentPay demo.", PROOF_TX]
+];
+
+/* Decision weights — published on the Assistant page. Total 100. */
+const WEIGHTS = { price:25, quality:20, reliability:20, availability:10, compatibility:10, security:10, value:5 };
+const WEIGHT_LABELS = { price:"Price vs budget", quality:"Quality", reliability:"Reliability", availability:"Availability", compatibility:"Compatibility", security:"Security", value:"Value" };
+
+/* Sample provider catalogue. Illustrative data only — names, prices and
+   scores are invented for this demo and labelled SAMPLE everywhere. */
+const PROVIDERS = [
+  { id:"verbatim", name:"Verbatim Audio (sample)", category:"transcription", service:"Audio transcription, speaker labels included", price:1.40, unit:"per audio file",
+    quality:92, reliability:94, availability:96, compatibility:90, security:88, value:90, turnaround:"about 4 minutes", approved:true,
+    strength:"Highest quality and reliability scores in this sample set, with speaker labels included in the price.",
+    weakness:"Not the cheapest option — a budget provider undercuts it by $0.55 on this job.",
+    risk:"Sample record only: in production this score would come from verified delivery history, not a listing claim." },
+  { id:"quickscript", name:"QuickScript (sample)", category:"transcription", service:"Audio transcription, plain text", price:0.85, unit:"per audio file",
+    quality:74, reliability:81, availability:98, compatibility:78, security:72, value:95, turnaround:"about 2 minutes", approved:true,
+    strength:"Cheapest and fastest in the sample set; best raw value score.",
+    weakness:"Lowest quality and security scores here; no speaker labels, and accented speech is where budget transcription usually slips.",
+    risk:"Sample record only: a low price with thin security detail is exactly what the weighting is meant to surface." },
+  { id:"clearvoice", name:"ClearVoice Studio (sample)", category:"transcription", service:"Audio transcription with human review pass", price:1.95, unit:"per audio file",
+    quality:97, reliability:90, availability:70, compatibility:85, security:93, value:68, turnaround:"about 45 minutes", approved:false,
+    strength:"Best quality and security scores in the sample set, thanks to the human review pass.",
+    weakness:"Uses almost your whole $2 budget, is the slowest option, and is not on your approved-provider list.",
+    risk:"Sample record only: with “approved providers only” switched on, AgentPay would block this payment outright." },
+  { id:"pixelforge", name:"PixelForge (sample)", category:"image", service:"Image generation, commercial licence", price:1.20, unit:"per image set", quality:90, reliability:92, availability:95, compatibility:88, security:86, value:87, turnaround:"about 1 minute", approved:true,
+    strength:"Strong all-round sample scores with a commercial licence included.", weakness:"Style range is narrower than premium image tools.", risk:"Sample record only." },
+  { id:"draftcanvas", name:"DraftCanvas (sample)", category:"image", service:"Image generation, drafts and mock-ups", price:0.60, unit:"per image set", quality:72, reliability:85, availability:97, compatibility:80, security:74, value:93, turnaround:"under a minute", approved:true,
+    strength:"Very cheap for early drafts.", weakness:"Output quality suits mock-ups, not final artwork.", risk:"Sample record only." },
+  { id:"reelcraft", name:"ReelCraft (sample)", category:"video", service:"Short video generation, 10-second clip", price:6.00, unit:"per clip", quality:88, reliability:84, availability:76, compatibility:82, security:80, value:70, turnaround:"about 12 minutes", approved:true,
+    strength:"Good sample quality for short clips.", weakness:"At $6.00 it breaks the default $2 per-transaction rule — try it and watch the rule fire.", risk:"Sample record only." },
+  { id:"inkwell", name:"Inkwell Copy (sample)", category:"writing", service:"Writing and editing, up to 800 words", price:1.80, unit:"per piece", quality:91, reliability:93, availability:90, compatibility:92, security:89, value:84, turnaround:"about 20 minutes", approved:true,
+    strength:"High quality and reliability with broad format support.", weakness:"Slower than instant AI-only writing tools.", risk:"Sample record only." },
+  { id:"snippetscribe", name:"SnippetScribe (sample)", category:"writing", service:"Short-form writing, captions and hooks", price:0.45, unit:"per batch", quality:76, reliability:88, availability:98, compatibility:84, security:78, value:94, turnaround:"about 1 minute", approved:true,
+    strength:"Fast and inexpensive for short copy.", weakness:"Not suited to long or technical pieces.", risk:"Sample record only." },
+  { id:"datalens", name:"DataLens (sample)", category:"data", service:"Data cleaning and enrichment API", price:1.10, unit:"per 1,000 rows", quality:89, reliability:95, availability:94, compatibility:91, security:90, value:86, turnaround:"about 3 minutes", approved:true,
+    strength:"Most reliable sample record in the data category.", weakness:"Pricing steps up sharply beyond 10,000 rows.", risk:"Sample record only." },
+  { id:"scoutapi", name:"ScoutAPI (sample)", category:"data", service:"Web data lookup API", price:0.30, unit:"per 100 calls", quality:80, reliability:83, availability:96, compatibility:87, security:76, value:92, turnaround:"instant", approved:false,
+    strength:"Cheap per-call pricing.", weakness:"Not on your approved-provider list, so the approved-only rule blocks it.", risk:"Sample record only." },
+  { id:"codecompass", name:"CodeCompass (sample)", category:"dev", service:"Code review API, per pull request", price:1.60, unit:"per review", quality:93, reliability:91, availability:92, compatibility:94, security:92, value:82, turnaround:"about 6 minutes", approved:true,
+    strength:"Excellent sample security and compatibility scores.", weakness:"Priced per review, so busy repositories add up.", risk:"Sample record only." },
+  { id:"deploydesk", name:"DeployDesk (sample)", category:"dev", service:"Deployment checks API", price:0.90, unit:"per deployment", quality:85, reliability:90, availability:93, compatibility:89, security:88, value:88, turnaround:"about 2 minutes", approved:true,
+    strength:"Balanced scores at a fair sample price.", weakness:"Fewer integrations than larger platforms.", risk:"Sample record only." }
+];
+const CATEGORIES = [
+  ["all","All"],["transcription","Transcription"],["image","Image"],["video","Video"],
+  ["writing","Writing"],["data","Data APIs"],["dev","Dev APIs"]
+];
+const CATEGORY_WORDS = [
+  ["transcription", ["transcri","audio","speech","voice note","subtitle","caption my"]],
+  ["image", ["image","picture","photo","illustration","logo","artwork"]],
+  ["video", ["video","clip","animation","reel"]],
+  ["writing", ["writing","write","copy","essay","blog","edit my text","proofread"]],
+  ["data", ["data","dataset","spreadsheet","scrape","enrich"]],
+  ["dev", ["code","api","developer","deploy","pull request","review my code"]]
+];
+
+/* ---------------- state ---------------- */
+const state = {
+  rules: { perTx:2, daily:10, approvedOnly:true, approvalRequired:true, autoPay:false },
+  spentToday: 0,
+  wallet: { detected:false, connected:false, address:null },
+  lastRecommendation: null,
+  marketCategory: "all"
+};
+const $ = id => document.getElementById(id);
+const money = n => "$" + Number(n).toFixed(2);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shortHash = h => h.slice(0,10) + "…" + h.slice(-6);
+const shortAddr = a => a.slice(0,6) + "…" + a.slice(-4);
+
+function logActivity(title, detail){
+  const li = document.createElement("li");
+  li.innerHTML = "<b>" + esc(title) + "</b> — " + esc(detail) + '<br><span class="when">This session</span>';
+  const list = $("activity");
+  list.insertBefore(li, list.firstChild);
+}
+function notice(el, kind, html){ el.innerHTML = '<div class="notice ' + kind + '">' + html + "</div>"; }
+
+/* ---------------- navigation ---------------- */
+function goto(view){
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + view));
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
+  window.scrollTo({ top:0, behavior:"smooth" });
+}
+$("nav").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) goto(b.dataset.v); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-goto]"); if (b) goto(b.dataset.goto); });
+
+/* ---------------- wallet (Freighter) ---------------- */
+function freighter(){ return (typeof window !== "undefined" && window.freighterApi) ? window.freighterApi : null; }
+function renderWallet(){
+  const pill = $("walletPill"), text = $("walletText");
+  if (state.wallet.connected && state.wallet.address){
+    pill.className = "pill ok"; text.textContent = "Freighter · " + shortAddr(state.wallet.address);
+    $("walletState").textContent = "Connected";
+    $("walletDetail").textContent = "Freighter is connected as " + shortAddr(state.wallet.address) + ". Payments still stop at your spending rules and approval screen — connecting a wallet never authorises a payment by itself.";
+    $("connectBtn").textContent = "Wallet connected"; $("connectBtn2").textContent = "Wallet connected";
+  } else if (state.wallet.detected){
+    pill.className = "pill"; text.textContent = "Freighter detected · not connected";
+    $("walletState").textContent = "Freighter detected";
+    $("walletDetail").textContent = "The Freighter extension is available in this browser. Connect it to use the wallet signing path; until then, approvals show the settled proof receipt.";
+  } else {
+    pill.className = "pill"; text.textContent = "Wallet not connected";
+    $("walletState").textContent = "No wallet detected";
+    $("walletDetail").textContent = "No Freighter wallet was detected in this browser, so nothing here can sign a transaction. That is fine for this demo: balances and proof transactions are read live from Horizon, and approvals show the settled proof receipt instead of pretending to pay.";
+  }
+}
+async function detectWallet(){
+  const api = freighter();
+  state.wallet.detected = !!api;
+  if (api){
+    try {
+      const res = await api.isConnected();
+      const connected = (res && typeof res === "object") ? !!res.isConnected : !!res;
+      if (connected){
+        const key = await api.getPublicKey();
+        const address = (key && typeof key === "object") ? (key.publicKey || key.address) : key;
+        if (address){ state.wallet.connected = true; state.wallet.address = address; }
+      }
+    } catch(e){ /* detection only — a locked wallet is not an error here */ }
+  }
+  renderWallet();
+}
+async function connectWallet(){
+  const api = freighter();
+  if (!api){
+    notice($("globalNotice"), "warn",
+      "<b>No Freighter wallet found in this browser.</b> AgentPay cannot connect to a wallet that is not installed, and it will not pretend otherwise. Install Freighter, reload this page, and the connect button will use the real wallet path. Everything else in this demo — live balances, the Assistant, your rules and the proof history — works without it.");
+    logActivity("Wallet connect attempted", "No Freighter extension detected, so no connection was made and nothing was signed.");
+    return;
+  }
+  try {
+    let address = null;
+    if (api.requestAccess){ const r = await api.requestAccess(); address = (r && typeof r === "object") ? (r.publicKey || r.address) : r; }
+    if (!address && api.getPublicKey){ const r = await api.getPublicKey(); address = (r && typeof r === "object") ? (r.publicKey || r.address) : r; }
+    if (address){
+      state.wallet.detected = true; state.wallet.connected = true; state.wallet.address = address;
+      notice($("globalNotice"), "good", "<b>Freighter connected</b> as <span class='mono'>" + esc(address) + "</span>. Connecting never authorises a payment — your rules and approval screen still apply to every transaction.");
+      logActivity("Wallet connected", "Freighter connected as " + shortAddr(address) + ". No payment authorised.");
+    } else {
+      notice($("globalNotice"), "warn", "Freighter is installed but did not return an account. Unlock the extension and try again — AgentPay has not connected to anything.");
+    }
+  } catch(e){
+    notice($("globalNotice"), "bad", "<b>Connection not completed.</b> Freighter reported: " + esc(e && e.message ? e.message : "request declined") + ". Nothing was connected and nothing was signed.");
+  }
+  renderWallet();
+}
+$("connectBtn").addEventListener("click", connectWallet);
+$("connectBtn2").addEventListener("click", connectWallet);
+
+/* ---------------- live network, balances, recent tx ---------------- */
+async function loadNetwork(){
+  try {
+    const r = await fetch(HORIZON + "/ledgers?order=desc&limit=1");
+    if (!r.ok) throw new Error("Horizon returned " + r.status);
+    const data = await r.json();
+    const ledger = data && data._embedded && data._embedded.records && data._embedded.records[0];
+    $("netPill").className = "pill ok";
+    $("netText").textContent = "Stellar testnet · live";
+    $("netDetail").innerHTML = "Connected to Horizon just now" +
+      (ledger ? " — latest ledger <b>#" + esc(ledger.sequence) + "</b>, closed " + esc(new Date(ledger.closed_at).toLocaleString()) + "." : ".") +
+      " Testnet only: these funds have no real-world value.";
+  } catch(e){
+    $("netPill").className = "pill bad";
+    $("netText").textContent = "Stellar testnet · unreachable";
+    $("netDetail").textContent = "Horizon could not be reached from this browser (" + (e.message || "network error") + "), so live figures below may be missing. The recorded proof transactions in History are unaffected.";
+  }
+}
+async function loadBalances(){
+  $("payerAddr").textContent = PAYER;
+  try {
+    const r = await fetch(HORIZON + "/accounts/" + PAYER);
+    if (!r.ok) throw new Error("Horizon returned " + r.status);
+    const acct = await r.json();
+    const rows = (acct.balances || []).map(b => {
+      const asset = b.asset_type === "native" ? "XLM" : b.asset_code;
+      const note = b.asset_type === "native" ? "" : ' <span class="small">(trustline open)</span>';
+      return '<div class="kv"><span>' + esc(asset) + note + "</span><b>" + esc(Number(b.balance).toLocaleString(undefined,{maximumFractionDigits:7})) + "</b></div>";
+    }).join("");
+    $("balances").innerHTML = rows || '<p class="sub">No balances returned for this account.</p>';
+  } catch(e){
+    $("balances").innerHTML = '<p class="sub">Live balances unavailable right now (' + esc(e.message || "network error") + '). The account itself is on record in History.</p>';
+  }
+}
+async function loadRecent(){
+  try {
+    const r = await fetch(HORIZON + "/accounts/" + PAYER + "/transactions?order=desc&limit=5");
+    if (!r.ok) throw new Error("Horizon returned " + r.status);
+    const data = await r.json();
+    const records = (data && data._embedded && data._embedded.records) || [];
+    if (!records.length){ $("recentTx").innerHTML = '<li class="sub">No transactions returned for this account yet.</li>'; return; }
+    $("recentTx").innerHTML = records.map(tx =>
+      "<li><b>" + (tx.successful ? "Settled" : "Failed") + "</b> · " + esc(tx.operation_count) + " operation" + (tx.operation_count === 1 ? "" : "s") +
+      ' · <a href="' + EXPLORER + esc(tx.hash) + '" target="_blank" rel="noopener" class="mono">' + esc(shortHash(tx.hash)) + "</a>" +
+      '<br><span class="when">' + esc(new Date(tx.created_at).toLocaleString()) + " · Stellar testnet</span></li>"
+    ).join("");
+  } catch(e){
+    $("recentTx").innerHTML = '<li class="sub">Live transactions unavailable right now (' + esc(e.message || "network error") + '). See History for the recorded proof set.</li>';
+  }
+}
+
+/* ---------------- rules & allowance ---------------- */
+function remainingAllowance(){ return Math.max(0, state.rules.daily - state.spentToday); }
+function renderAllowance(){
+  const left = remainingAllowance();
+  $("allowBig").textContent = money(left) + " left today";
+  $("allowBar").style.width = (state.rules.daily > 0 ? Math.min(100, left / state.rules.daily * 100) : 0) + "%";
+  $("allowDetail").textContent =
+    money(state.spentToday) + " approved this session of your " + money(state.rules.daily) +
+    " daily limit. Per-transaction maximum " + money(state.rules.perTx) + ". " +
+    (state.rules.approvedOnly ? "Approved providers only. " : "Any provider allowed. ") +
+    (state.rules.autoPay ? "Auto-pay is on (opted in)." : "Auto-pay is off — you approve every payment.");
+  $("demoRuleAmt").textContent = money(state.rules.perTx);
+}
+function syncRules(fromUI){
+  if (fromUI){
+    state.rules.perTx = Math.max(0, parseFloat($("rulePerTx").value) || 0);
+    state.rules.daily = Math.max(0, parseFloat($("ruleDaily").value) || 0);
+    state.rules.approvedOnly = $("ruleApproved").checked;
+    state.rules.approvalRequired = $("ruleApproval").checked;
+    state.rules.autoPay = $("ruleAutoPay").checked;
+  }
+  renderAllowance();
+}
+["rulePerTx","ruleDaily","ruleApproved","ruleApproval","ruleAutoPay"].forEach(id =>
+  $(id).addEventListener("change", () => {
+    syncRules(true);
+    notice($("rulesNotice"), "good", "<b>Rules updated.</b> Per-transaction maximum " + money(state.rules.perTx) +
+      ", daily limit " + money(state.rules.daily) + ", approved providers only " + (state.rules.approvedOnly ? "on" : "off") +
+      ", approval required " + (state.rules.approvalRequired ? "on" : "off") +
+      ", auto-pay " + (state.rules.autoPay ? "on (you opted in)" : "off") + ". These apply immediately in every module.");
+    logActivity("Spending rules updated", "Per-transaction " + money(state.rules.perTx) + ", daily " + money(state.rules.daily) + ", auto-pay " + (state.rules.autoPay ? "on" : "off") + ".");
+  }));
+
+/* The rule check every payment must pass. Returns null if allowed,
+   or {rule, message} naming the exact rule that fired. */
+function checkRules(provider, amount){
+  if (amount > state.rules.perTx)
+    return { rule:"Per-transaction maximum",
+      message:"<b>Blocked by your per-transaction maximum rule.</b> This payment is " + money(amount) +
+        " and your maximum is " + money(state.rules.perTx) + ". AgentPay stopped before the approval screen — no transaction was created and nothing was signed. Raise the maximum in Spending Rules if you want this payment to proceed." };
+  if (state.spentToday + amount > state.rules.daily)
+    return { rule:"Daily limit",
+      message:"<b>Blocked by your daily limit rule.</b> You have approved " + money(state.spentToday) +
+        " this session and this " + money(amount) + " payment would pass your " + money(state.rules.daily) +
+        " daily limit, leaving " + money(remainingAllowance()) + " of allowance. No transaction was created." };
+  if (state.rules.approvedOnly && provider && !provider.approved)
+    return { rule:"Approved providers only",
+      message:"<b>Blocked by your approved-providers-only rule.</b> " + esc(provider.name) +
+        " is not on your approved list, so AgentPay stopped before the approval screen. Add the provider to your approved list, or switch the rule off in Spending Rules, if you want to proceed." };
+  return null;
+}
+$("blockedDemoBtn").addEventListener("click", () => {
+  const demo = { name:"Demo Provider (sample)", service:"Blocked-payment demonstration", approved:true };
+  const blocked = checkRules(demo, 5);
+  if (blocked){
+    notice($("blockedOut"), "bad", blocked.message + '<br><span class="small">Rule fired: <b>' + esc(blocked.rule) + "</b> · amount attempted $5.00 · your limit " + money(state.rules.perTx) + ".</span>");
+    logActivity("Payment blocked", "A $5.00 demo payment was stopped by the " + blocked.rule.toLowerCase() + " rule (" + money(state.rules.perTx) + ").");
+  } else {
+    notice($("blockedOut"), "info", "<b>Not blocked this time.</b> Your per-transaction maximum is now " + money(state.rules.perTx) +
+      ", so a $5.00 payment passes the rule check and reaches the approval screen. Opening it now — you can reject it there.");
+    openApproval({ name:"Demo Provider (sample)", service:"Blocked-payment demonstration", price:5, approved:true },
+      "You asked to see what happens when a $5.00 payment is allowed by your rules.");
+  }
+});
+
+/* ---------------- decision engine ---------------- */
+function priceScore(price, budget){
+  if (!budget || budget <= 0) return 50;
+  return Math.max(0, Math.min(100, Math.round(100 - (price / budget) * 55)));
+}
+function scoreProvider(p, budget){
+  const parts = {
+    price: priceScore(p.price, budget), quality:p.quality, reliability:p.reliability,
+    availability:p.availability, compatibility:p.compatibility, security:p.security, value:p.value
+  };
+  let total = 0;
+  for (const k in WEIGHTS) total += parts[k] * WEIGHTS[k] / 100;
+  return { total: Math.round(total * 10) / 10, parts };
+}
+function parseRequest(text){
+  const lower = text.toLowerCase();
+  let category = null;
+  for (const [cat, words] of CATEGORY_WORDS)
+    if (words.some(w => lower.includes(w))){ category = cat; break; }
+  const m = text.match(/\$\s?(\d+(?:\.\d+)?)/) || text.match(/(?:budget|max(?:imum)?|under|up to)\D{0,12}(\d+(?:\.\d+)?)/i);
+  return { category, budget: m ? parseFloat(m[1]) : null };
+}
+function renderWeights(){
+  $("weights").innerHTML = Object.keys(WEIGHTS).map(k =>
+    "<div><b>" + WEIGHTS[k] + "%</b>" + WEIGHT_LABELS[k] + "</div>").join("");
+}
+
+function runAssistant(){
+  const text = $("askInput").value.trim();
+  const { category, budget } = parseRequest(text);
+  const catLabel = category ? (CATEGORIES.find(c => c[0] === category) || [])[1] : null;
+  notice($("parsed"), "info",
+    "<b>What I understood:</b> " +
+    (category ? "you need a <b>" + esc(catLabel.toLowerCase()) + "</b> service" : "I could not identify a service category, so I compared the full sample catalogue") +
+    (budget ? " with a maximum budget of <b>" + money(budget) + "</b>." : ", and no budget was stated, so price was scored neutrally.") +
+    ' <span class="small">All providers below are labelled sample data.</span>');
+
+  const pool = category ? PROVIDERS.filter(p => p.category === category) : PROVIDERS.slice();
+  const scored = pool.map(p => ({ p, s: scoreProvider(p, budget) }))
+                     .sort((a, b) => b.s.total - a.s.total);
+  if (!scored.length){
+    $("assistantOut").innerHTML = '<div class="notice warn" style="margin-top:14px">No sample providers exist in that category yet. Try transcription, image, video, writing, data or dev services.</div>';
+    return;
+  }
+  const best = scored[0], runner = scored[1];
+  state.lastRecommendation = { provider: best.p, budget, category };
+  const withinBudget = budget === null || best.p.price <= budget;
+  const overBudgetNote = budget !== null && best.p.price > budget
+    ? '<div class="notice warn"><b>Honest warning:</b> even the best-scoring option costs ' + money(best.p.price) +
+      ", above your " + money(budget) + " budget. AgentPay will not quietly overspend — raise the budget or choose a cheaper provider below.</div>" : "";
+
+  const rows = scored.map(({ p, s }, i) =>
+    "<tr" + (i === 0 ? ' style="background:rgba(124,92,255,.10)"' : "") + ">" +
+    "<td><b>" + esc(p.name) + '</b> <span class="pill sample" style="padding:2px 8px;font-size:10px">SAMPLE</span><br><span class="small">' + esc(p.service) + " · " + esc(p.turnaround) + (p.approved ? " · approved list" : " · not on approved list") + "</span></td>" +
+    "<td><b>" + money(p.price) + '</b><br><span class="small">' + esc(p.unit) + "</span></td>" +
+    "<td>" + s.parts.price + "</td><td>" + s.parts.quality + "</td><td>" + s.parts.reliability + "</td>" +
+    "<td>" + s.parts.availability + "</td><td>" + s.parts.compatibility + "</td><td>" + s.parts.security + "</td><td>" + s.parts.value + "</td>" +
+    '<td class="score">' + s.total + "</td></tr>").join("");
+
+  const margin = runner ? Math.round((best.s.total - runner.s.total) * 10) / 10 : 0;
+  const better = runner
+    ? "It beats " + esc(runner.p.name) + " by " + margin + " points overall (" + best.s.total + " vs " + runner.s.total + "). " +
+      (best.p.price > runner.p.price
+        ? "It costs " + money(best.p.price - runner.p.price) + " more, and the score says the quality (" + best.p.quality + " vs " + runner.p.quality + "), reliability (" + best.p.reliability + " vs " + runner.p.reliability + ") and security (" + best.p.security + " vs " + runner.p.security + ") gains are worth that difference inside your budget."
+        : "It is also " + money(runner.p.price - best.p.price) + " cheaper, so there is no price trade-off to accept.")
+    : "It is the only sample provider in this category, so there is no runner-up to compare against — treat the recommendation with extra caution.";
+  const valueLine = budget
+    ? "At " + money(best.p.price) + " it uses " + Math.round(best.p.price / budget * 100) + "% of your " + money(budget) + " budget, leaving " + money(Math.max(0, budget - best.p.price)) + " unspent."
+    : "At " + money(best.p.price) + " (" + esc(best.p.unit) + ") it is priced against the other sample options above.";
+
+  $("assistantOut").innerHTML =
+    overBudgetNote +
+    '<div class="card" style="margin-top:14px"><h2>Comparison — sample providers, same weights for all</h2>' +
+    '<p class="sub">Scores are out of 100 per factor. Price is scored against your stated budget; the rest come from the sample provider records. Nothing here is a real review.</p>' +
+    '<div class="tblwrap"><table><thead><tr><th>Provider (sample)</th><th>Price</th><th>Price score</th><th>Quality</th><th>Reliability</th><th>Availability</th><th>Compatibility</th><th>Security</th><th>Value</th><th>Total</th></tr></thead><tbody>' +
+    rows + "</tbody></table></div></div>" +
+
+    '<div class="card rec" style="margin-top:14px">' +
+    '<div class="row" style="justify-content:space-between"><span class="pill">Recommendation</span><span class="pill sample">SAMPLE DATA</span></div>' +
+    "<h2 style='margin-top:12px'>" + esc(best.p.name) + " — " + money(best.p.price) + ' <span class="small">' + esc(best.p.unit) + "</span></h2>" +
+    '<p class="sub">' + esc(best.p.service) + " · turnaround " + esc(best.p.turnaround) + " · total score <b class='score'>" + best.s.total + " / 100</b></p>" +
+    '<div class="kv"><span>Why this one</span><b style="max-width:70%">' + esc(best.p.strength) + "</b></div>" +
+    '<div class="kv"><span>Why it beats the alternative</span><b style="max-width:70%">' + better + "</b></div>" +
+    '<div class="kv"><span>Disadvantages</span><b style="max-width:70%">' + esc(best.p.weakness) + "</b></div>" +
+    '<div class="kv"><span>Value for money</span><b style="max-width:70%">' + valueLine + "</b></div>" +
+    '<div class="kv"><span>Risk</span><b style="max-width:70%">' + esc(best.p.risk) + "</b></div>" +
+    '<div class="kv"><span>Evidence</span><b style="max-width:70%">The factor scores in the table above, weighted price 25%, quality 20%, reliability 20%, availability 10%, compatibility 10%, security 10%, value 5%. Sample records in this demo; verified delivery history in production.</b></div>' +
+    '<div class="row" style="margin-top:16px">' +
+      '<button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.p.price) + "</button>" +
+      '<button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' +
+    "</div>" +
+    '<div id="trustOut"></div>' +
+    (withinBudget ? "" : '<p class="small" style="margin-top:10px">This recommendation is over your stated budget, so review carefully before approving anything.</p>') +
+    "</div>";
+
+  $("reviewBtn").addEventListener("click", () => requestPayment(best.p,
+    "The Assistant recommended " + best.p.name + " for your " + (catLabel ? catLabel.toLowerCase() : "service") +
+    " request" + (budget ? " within your " + money(budget) + " budget" : "") + ", scoring " + best.s.total + " / 100 against the published weights."));
+  $("trustBtn").addEventListener("click", () => {
+    notice($("trustOut"), "info",
+      "<b>Because you can check the working.</b> The weights are published on this page (price 25%, quality 20%, reliability 20%, availability 10%, compatibility 10%, security 10%, value 5%) and applied identically to every provider — the table shows each factor score, so you can recompute the total yourself. The recommendation names its own disadvantages and risks instead of only selling the winner. Your spending rules are checked before any approval screen appears, auto-pay is off unless you switch it on, and nothing is paid without your explicit approval. " +
+      "<b>And the honest limit:</b> in this demo the provider records are labelled sample data, so the scores demonstrate the method rather than prove a real provider's quality. In production those scores must come from verified delivery and payment history — and the settled Stellar proof transactions in History are real and independently checkable today.");
+    logActivity("Trust explanation opened", "The Assistant explained its weights, evidence and limits for " + best.p.name + ".");
+  });
+  logActivity("Providers compared", scored.length + " sample " + (catLabel ? catLabel.toLowerCase() : "") +
+    " providers scored" + (budget ? " against a " + money(budget) + " budget" : "") +
+    "; " + best.p.name + " recommended at " + money(best.p.price) + " (" + best.s.total + " / 100).");
+}
+$("askBtn").addEventListener("click", runAssistant);
+
+/* ---------------- marketplace ---------------- */
+function renderMarket(){
+  $("marketChips").innerHTML = CATEGORIES.map(([id, label]) =>
+    '<button type="button" class="chip' + (state.marketCategory === id ? " on" : "") + '" data-cat="' + id + '">' + label + "</button>").join("");
+  const q = $("marketSearch").value.trim().toLowerCase();
+  const items = PROVIDERS.filter(p =>
+    (state.marketCategory === "all" || p.category === state.marketCategory) &&
+    (!q || (p.name + " " + p.service + " " + p.category).toLowerCase().includes(q)));
+  $("marketEmpty").style.display = items.length ? "none" : "block";
+  $("marketGrid").innerHTML = items.map(p => {
+    const catLabel = (CATEGORIES.find(c => c[0] === p.category) || [])[1] || p.category;
+    return '<div class="card"><div class="row" style="justify-content:space-between"><span class="pill">' + esc(catLabel) +
+      '</span><span class="pill sample">SAMPLE</span></div>' +
+      "<h2 style='margin-top:12px;font-size:18px'>" + esc(p.name) + "</h2>" +
+      '<p class="sub">' + esc(p.service) + ". Turnaround " + esc(p.turnaround) + ". " +
+      (p.approved ? "On your approved list." : "<b>Not on your approved list</b> — the approved-only rule will block payment.") + "</p>" +
+      '<div class="price">' + money(p.price) + ' <small>USDC · ' + esc(p.unit) + " · sample price</small></div>" +
+      '<p class="small">Quality ' + p.quality + " · Reliability " + p.reliability + " · Security " + p.security + " (sample scores)</p>" +
+      '<button class="btn ghost small-btn" type="button" data-buy="' + p.id + '">Review payment</button></div>';
+  }).join("");
+}
+$("marketChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-cat]"); if (!b) return;
+  state.marketCategory = b.dataset.cat; renderMarket();
+});
+$("marketSearch").addEventListener("input", renderMarket);
+$("marketGrid").addEventListener("click", e => {
+  const b = e.target.closest("[data-buy]"); if (!b) return;
+  const p = PROVIDERS.find(x => x.id === b.dataset.buy);
+  if (p) requestPayment(p, "You selected " + p.name + " from the Marketplace (sample listing).");
+});
+
+/* ---------------- approval flow ---------------- */
+function requestPayment(provider, reason){
+  const blocked = checkRules(provider, provider.price);
+  if (blocked){
+    notice($("globalNotice"), "bad", blocked.message +
+      '<br><span class="small">Rule fired: <b>' + esc(blocked.rule) + "</b> · " + esc(provider.name) + " · " + money(provider.price) + ".</span>");
+    logActivity("Payment blocked", provider.name + " at " + money(provider.price) + " was stopped by the " + blocked.rule.toLowerCase() + " rule.");
+    window.scrollTo({ top:0, behavior:"smooth" });
+    return;
+  }
+  if (!state.rules.approvalRequired && state.rules.autoPay){
+    notice($("globalNotice"), "info", "<b>Auto-pay is on and approval is not required</b>, so in production this payment would proceed inside your rules and be logged with its reason. In this testnet demo AgentPay still shows you the approval screen — no payment is ever submitted silently here.");
+  }
+  openApproval(provider, reason);
+}
+function openApproval(provider, reason){
+  const amount = provider.price;
+  $("modalBody").innerHTML =
+    '<span class="pill">Approval required</span>' +
+    '<h2 id="modalTitle">Approve this payment?</h2>' +
+    '<p class="sub">Nothing has been paid yet. Check the details — this is the exact payment your approval would authorise.</p>' +
+    '<div class="amount">' + money(amount) + ' <small>USDC</small></div>' +
+    '<div class="kv"><span>Provider</span><b>' + esc(provider.name) + "</b></div>" +
+    '<div class="kv"><span>Service</span><b>' + esc(provider.service || "Service") + "</b></div>" +
+    '<div class="kv"><span>Recipient</span><b class="mono">' + PROVIDER_ACCT + "</b></div>" +
+    '<div class="kv"><span>Network</span><b>Stellar testnet</b></div>' +
+    '<div class="kv"><span>Network fee</span><b>About 0.00001 XLM, paid by the sender — the provider receives the full ' + money(amount) + "</b></div>" +
+    '<div class="kv"><span>Why</span><b style="max-width:70%">' + esc(reason) + "</b></div>" +
+    '<div class="kv"><span>Rules check</span><b>Passed — within your ' + money(state.rules.perTx) + " per-transaction maximum</b></div>" +
+    '<div class="kv"><span>Allowance after payment</span><b>' + money(Math.max(0, remainingAllowance() - amount)) + " of " + money(state.rules.daily) + " daily limit remaining</b></div>" +
+    (state.wallet.connected
+      ? '<div class="notice info"><b>Wallet path ready.</b> Freighter is connected as ' + esc(shortAddr(state.wallet.address)) + '. In production, approving here builds the Stellar transaction and hands it to Freighter for your signature — AgentPay never holds your keys. In this demo, approving shows the settled proof receipt instead of submitting a new transaction.</div>'
+      : '<div class="notice warn"><b>No wallet connected.</b> Approving in this demo will not submit a new transaction. You will see the settled proof receipt (' + PROOF_LABEL + ") so you can verify the real payment path in the explorer.</div>") +
+    '<div class="actions">' +
+      '<button class="btn danger" id="rejectBtn" type="button">Reject</button>' +
+      '<button class="btn" id="approveBtn" type="button">Approve ' + money(amount) + "</button>" +
+    "</div>";
+  $("overlay").classList.add("on");
+  $("rejectBtn").addEventListener("click", () => {
+    closeModal();
+    notice($("globalNotice"), "info", "<b>Payment rejected.</b> " + esc(provider.name) + " was not paid " + money(amount) + ", no transaction was created, and your allowance is unchanged at " + money(remainingAllowance()) + " remaining today.");
+    logActivity("Payment rejected", "You rejected " + money(amount) + " to " + provider.name + ". Nothing was paid.");
+  });
+  $("approveBtn").addEventListener("click", () => approvePayment(provider, amount, reason));
+}
+function approvePayment(provider, amount, reason){
+  state.spentToday += amount;
+  renderAllowance();
+  $("modalBody").innerHTML =
+    '<span class="pill ok"><span class="dot"></span>Settled proof receipt</span>' +
+    '<h2 id="modalTitle">Approved — here is the proof</h2>' +
+    '<p class="sub">You approved <b>' + money(amount) + " USDC</b> to " + esc(provider.name) + " on Stellar testnet. " +
+    (state.wallet.connected
+      ? "With Freighter connected, the production path builds this transaction and asks Freighter for your signature. "
+      : "With no wallet connected, this demo cannot sign or submit a new transaction — and it does not claim to. ") +
+    "Below is the real, settled demo payment that proves this exact path end to end. <b>No new transaction was submitted just now.</b></p>" +
+    '<div class="kv"><span>Proof payment</span><b>' + PROOF_LABEL + ", payer → provider</b></div>" +
+    '<div class="kv"><span>Transaction hash</span><b class="mono">' + PROOF_TX + "</b></div>" +
+    '<div class="kv"><span>Recipient</span><b class="mono">' + PROVIDER_ACCT + "</b></div>" +
+    '<div class="kv"><span>Network</span><b>Stellar testnet</b></div>' +
+    '<div class="kv"><span>Allowance remaining</span><b>' + money(remainingAllowance()) + " of " + money(state.rules.daily) + " today</b></div>" +
+    '<div class="notice good">Verify it yourself: <a href="' + EXPLORER + PROOF_TX + '" target="_blank" rel="noopener">open this transaction in the Stellar explorer</a>. Real Circle testnet USDC, bought through the Stellar DEX and paid to the provider.</div>' +
+    '<div class="actions"><button class="btn" id="doneBtn" type="button">Done</button></div>';
+  $("doneBtn").addEventListener("click", closeModal);
+  logActivity("Payment approved", money(amount) + " to " + provider.name + " approved inside your rules; settled proof receipt shown (" + PROOF_LABEL + "). No new transaction submitted in this demo.");
+}
+function closeModal(){ $("overlay").classList.remove("on"); }
+$("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+/* ---------------- history ---------------- */
+function renderHistory(){
+  $("historyBody").innerHTML = HISTORY.map(([step, what, hash]) =>
+    "<tr><td><b>" + esc(step) + "</b></td><td>" + esc(what) + '</td><td class="mono">' + esc(hash) +
+    '</td><td><a href="' + EXPLORER + hash + '" target="_blank" rel="noopener">Explorer ↗</a></td></tr>').join("");
+  $("histPayer").textContent = PAYER;
+  $("histProvider").textContent = PROVIDER_ACCT;
+  $("histIssuer").textContent = USDC_ISSUER;
+}
+
+/* ---------------- init ---------------- */
+renderWeights();
+renderMarket();
+renderHistory();
+syncRules(false);
+detectWallet();
+loadNetwork();
+loadBalances();
+loadRecent();
+runAssistant();
+</script>
+</body>
+</html>

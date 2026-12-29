@@ -1,0 +1,335 @@
+'use strict';
+
+/**
+ * AgentPay backend — Node.js built-ins only (node:http), no dependencies.
+ *
+ *   GET  /api/health            service, network and pinned-asset status
+ *   POST /api/recommend         scored sample providers with reasoning
+ *   POST /api/payments/approve  server-side spending-rule gate
+ *   GET  /api/rules             current rules + today's reserved total
+ *   PUT  /api/rules             validated partial rule update
+ *   POST /api/ai                optional AI proxy (501 unless AI_API_KEY set)
+ *
+ * Honest boundaries, by design:
+ *  - Providers are labelled samples; there are no live provider integrations.
+ *  - A passing payment is "approved-pending-wallet-signature", never
+ *    settled. Signing happens in the user's wallet; no private keys here.
+ *  - Rules and the daily reservation total live in memory and reset on
+ *    restart. That is fine for a testnet demo and is not a production store.
+ *  - There is no authentication. Do not expose PUT /api/rules on a public
+ *    host without adding auth first (see README).
+ */
+
+const http = require('node:http');
+const { recommend } = require('./decision');
+const { DEFAULT_RULES, validateRules, evaluatePayment } = require('./rules');
+
+const USDC_ISSUER_TESTNET =
+  'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
+const MAX_BODY_BYTES = 64 * 1024;
+
+function createState() {
+  return {
+    rules: { ...DEFAULT_RULES, approvedProviders: [] },
+    // Amount approved-pending-signature today (UTC). Reserving at approval
+    // time stops two individually-legal payments from jointly breaking the
+    // daily limit while both wait for a wallet signature.
+    reservedToday: 0,
+    reservedDate: new Date().toISOString().slice(0, 10),
+  };
+}
+
+function rollDay(state) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (state.reservedDate !== today) {
+    state.reservedDate = today;
+    state.reservedToday = 0;
+  }
+}
+
+function corsHeaders(req) {
+  const configured = process.env.CORS_ORIGIN;
+  return {
+    'Access-Control-Allow-Origin': configured || '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
+function sendJson(req, res, status, body) {
+  const payload = JSON.stringify(body, null, 2);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(payload),
+    ...corsHeaders(req),
+  });
+  res.end(payload);
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        reject(Object.assign(new Error('Request body too large.'), { status: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8').trim();
+      if (!raw) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch {
+        reject(Object.assign(new Error('Request body must be valid JSON.'), { status: 400 }));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function healthBody(state) {
+  rollDay(state);
+  return {
+    status: 'ok',
+    service: 'AgentPay backend',
+    version: '1.0.0',
+    network: 'stellar-testnet',
+    horizonUrl:
+      process.env.STELLAR_HORIZON_URL || 'https://horizon-testnet.stellar.org',
+    asset: { code: 'USDC', issuer: USDC_ISSUER_TESTNET },
+    sampleProviders: true,
+    aiConfigured: Boolean(process.env.AI_API_KEY),
+    reservedToday: state.reservedToday,
+    timestamp: new Date().toISOString(),
+  };
+}
+
+async function handleAi(req, res, body) {
+  if (!process.env.AI_API_KEY) {
+    return sendJson(req, res, 501, {
+      error: 'ai_not_configured',
+      message:
+        'The AI proxy is not configured on this server. Set AI_API_KEY (and optionally AI_API_URL and AI_MODEL) in the backend environment to enable POST /api/ai. Recommendations and spending rules work without it.',
+    });
+  }
+
+  const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+  const messages = Array.isArray(body.messages) ? body.messages : null;
+  if (!prompt && !messages) {
+    return sendJson(req, res, 400, {
+      error: 'invalid_request',
+      message: 'Send { "prompt": "..." } or { "messages": [...] }.',
+    });
+  }
+
+  const url = process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions';
+  const model = process.env.AI_MODEL || 'gpt-4o-mini';
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30_000);
+
+  try {
+    const upstream = await fetch(url, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.AI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: messages || [{ role: 'user', content: prompt }],
+      }),
+    });
+    const data = await upstream.json().catch(() => null);
+    if (!upstream.ok) {
+      return sendJson(req, res, 502, {
+        error: 'ai_upstream_error',
+        message: `The configured AI provider returned HTTP ${upstream.status}. Check AI_API_URL, AI_MODEL and the key, then try again.`,
+      });
+    }
+    const text =
+      data?.choices?.[0]?.message?.content ?? data?.output_text ?? null;
+    return sendJson(req, res, 200, { model, text, raw: text ? undefined : data });
+  } catch (err) {
+    return sendJson(req, res, 502, {
+      error: 'ai_upstream_unreachable',
+      message:
+        err.name === 'AbortError'
+          ? 'The configured AI provider did not answer within 30 seconds.'
+          : 'The configured AI provider could not be reached from this server.',
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function createServer(state = createState()) {
+  return http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+
+    try {
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204, corsHeaders(req));
+        return res.end();
+      }
+
+      if (path === '/' && req.method === 'GET') {
+        return sendJson(req, res, 200, {
+          service: 'AgentPay backend',
+          endpoints: [
+            'GET /api/health',
+            'POST /api/recommend',
+            'POST /api/payments/approve',
+            'GET /api/rules',
+            'PUT /api/rules',
+            'POST /api/ai',
+          ],
+          note: 'Sample providers, Stellar testnet. Approved means pending wallet signature, never settled.',
+        });
+      }
+
+      if (path === '/api/health' && req.method === 'GET') {
+        return sendJson(req, res, 200, healthBody(state));
+      }
+
+      if (path === '/api/rules' && req.method === 'GET') {
+        rollDay(state);
+        return sendJson(req, res, 200, {
+          rules: state.rules,
+          reservedToday: state.reservedToday,
+          remainingToday: Math.max(0, state.rules.dailyLimit - state.reservedToday),
+          storage: 'in-memory; resets when the backend restarts',
+        });
+      }
+
+      if (path === '/api/rules' && req.method === 'PUT') {
+        const body = await readJsonBody(req);
+        const { ok, errors, rules } = validateRules(body, state.rules);
+        if (!ok) {
+          return sendJson(req, res, 400, { error: 'invalid_rules', errors });
+        }
+        state.rules = rules;
+        rollDay(state);
+        return sendJson(req, res, 200, {
+          rules: state.rules,
+          reservedToday: state.reservedToday,
+          remainingToday: Math.max(0, state.rules.dailyLimit - state.reservedToday),
+        });
+      }
+
+      if (path === '/api/recommend' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const request = typeof body.request === 'string' ? body.request : '';
+        const category =
+          typeof body.category === 'string' && body.category.trim()
+            ? body.category.trim()
+            : null;
+        let budget = null;
+        if (body.budget !== undefined && body.budget !== null) {
+          budget = Number(body.budget);
+          if (!Number.isFinite(budget) || budget <= 0) {
+            return sendJson(req, res, 400, {
+              error: 'invalid_budget',
+              message: 'budget must be a number greater than 0, or omitted.',
+            });
+          }
+        }
+        if (!request && !category) {
+          return sendJson(req, res, 400, {
+            error: 'invalid_request',
+            message:
+              'Send { "request": "what you need", "budget": 2, "category": "AI transcription" }. request or category is required.',
+          });
+        }
+        return sendJson(req, res, 200, recommend({ request, budget, category }));
+      }
+
+      if (path === '/api/payments/approve' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        rollDay(state);
+
+        // The server's own reservation total is the floor. A client may
+        // report a higher spentToday (for example from its own history),
+        // but it cannot report a lower one to talk past the daily limit.
+        const clientSpent = Number(body.spentToday);
+        const spentToday = Math.max(
+          state.reservedToday,
+          Number.isFinite(clientSpent) && clientSpent > 0 ? clientSpent : 0
+        );
+
+        const decision = evaluatePayment(
+          {
+            amount: body.amount,
+            provider: body.provider ?? body.providerName,
+            providerId: body.providerId,
+            userApproved:
+              body.userApproved === true ||
+              body.approvedByUser === true ||
+              body.approvalConfirmed === true,
+            spentToday,
+          },
+          state.rules
+        );
+
+        if (decision.allowed) {
+          state.reservedToday =
+            Math.round((state.reservedToday + decision.amount) * 1e7) / 1e7;
+          decision.reservedToday = state.reservedToday;
+        }
+
+        return sendJson(req, res, decision.allowed ? 200 : 403, decision);
+      }
+
+      if (path === '/api/ai' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        return await handleAi(req, res, body);
+      }
+
+      const knownPaths = [
+        '/',
+        '/api/health',
+        '/api/rules',
+        '/api/recommend',
+        '/api/payments/approve',
+        '/api/ai',
+      ];
+      if (knownPaths.includes(path)) {
+        return sendJson(req, res, 405, {
+          error: 'method_not_allowed',
+          message: `${req.method} is not supported for ${path}.`,
+        });
+      }
+      return sendJson(req, res, 404, {
+        error: 'not_found',
+        message: `No route for ${req.method} ${path}.`,
+      });
+    } catch (err) {
+      return sendJson(req, res, err.status || 500, {
+        error: err.status ? 'bad_request' : 'internal_error',
+        message: err.status ? err.message : 'Something failed on the server. Check the backend logs.',
+      });
+    }
+  });
+}
+
+if (require.main === module) {
+  const port = Number(process.env.PORT) || 8787;
+  const host = process.env.HOST || '0.0.0.0';
+  createServer().listen(port, host, () => {
+    console.log(`AgentPay backend listening on http://${host}:${port}`);
+    console.log('Stellar testnet · sample providers · approved = pending wallet signature, never settled');
+    if (!process.env.AI_API_KEY) {
+      console.log('AI proxy disabled: AI_API_KEY is not set (POST /api/ai returns 501).');
+    }
+  });
+}
+
+module.exports = { createServer, createState, USDC_ISSUER_TESTNET };

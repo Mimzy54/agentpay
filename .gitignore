@@ -1,0 +1,22 @@
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+.secrets.json
+*.secret
+*.key
+*.pem
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Logs and local noise
+*.log
+npm-debug.log*
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+preview-*.png

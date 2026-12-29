@@ -1,0 +1,187 @@
+# AgentPay
+
+**Intelligent payments. Explained decisions. Complete control.**
+
+Your agent finds the service. You approve the payment. AgentPay explains every choice.
+
+AgentPay is a payment layer for people who want an AI agent to do the legwork — finding a transcription service, an image tool, an API — without handing that agent an open wallet. You state what you need and what you will spend. AgentPay compares providers in the open, shows why the winner won and what you give up by choosing it, checks the payment against spending rules you set, and then stops. The final signature is always yours, in your own wallet.
+
+This is a Stellar **testnet** build with **sample providers**. No real money moves, and nothing in this repository pretends otherwise.
+
+## The painful moment this exists for
+
+Agents are getting good at finding and using paid services. The missing piece is trust at the moment of payment. Today the choice is usually one of two bad options: approve every small purchase by hand and lose the convenience, or give an agent spending power and hope its judgement matches yours. And when an agent does choose for you, it rarely shows its working — you see a charge, not a reason.
+
+AgentPay is built for the middle ground. The agent does the searching and the comparing. The rules — per-payment maximum, daily limit, approved providers, approval required, automatic payment only if you opt in — are yours, enforced on the server rather than merely displayed in a browser. Every recommendation carries its disadvantages and its risk in plain words, so disagreeing with it is easy. A payment that breaks a rule is blocked with the exact rule named, not a vague error.
+
+That separation is the whole design:
+
+- **The decision layer** scores providers on published weights and explains itself.
+- **The policy layer** enforces your spending rules server-side, where a page edit or a persuasive agent cannot talk past them.
+- **The wallet layer** stays with you. AgentPay never holds private keys and never reports a payment as settled. The strongest statement it can make is *approved — pending your wallet signature*. A payment counts as settled only after Horizon confirms it on-chain.
+
+## The journey
+
+1. **Ask.** "Find a transcription service for my audio file. My maximum budget is $2."
+2. **Compare.** Providers are scored on price value (30%), quality (25%), reliability (20%), availability (15%) and fit (10%). The weights are published in the response itself, so the score can be inspected rather than trusted.
+3. **Read the trade-offs.** Each provider lists why it scored as it did, its disadvantages, and a risk note. A provider over budget stays visible — hiding it would hide the trade-off — but it can never become the recommendation.
+4. **Approve.** The payment is checked against your rules on the server. If a rule fires, you are told which one and why, in numbers: "$6.00 is over your per-payment maximum of $5.00."
+5. **Sign.** If every rule passes, you sign in Freighter on Stellar testnet, reviewing the amount, the pinned USDC asset and the recipient there. Rejecting in the wallet is always an option, and nothing has moved until you sign.
+6. **Verify.** The transaction hash is the receipt. History shows a payment as settled only once Horizon confirms it.
+
+## Running it
+
+You need Node.js 18 or newer for the backend. There are no dependencies to install — the backend uses only `node:http` — and the frontend is a single static page.
+
+Start the backend:
+
+```bash
+node backend/server.js
+# AgentPay backend listening on http://0.0.0.0:8787
+```
+
+Serve the frontend in a second terminal:
+
+```bash
+python3 -m http.server 8000 --directory docs
+# then open http://localhost:8000
+```
+
+The static page works on its own for the demo journey, and the backend provides the same decision and rules logic as an API for any client that wants server-side enforcement. CORS is enabled so the page and the API can live on different origins.
+
+Run the tests:
+
+```bash
+node --test
+```
+
+The suite covers decision scoring inside budget, each spending rule blocking with its name attached, approval and auto-pay behaviour, rule validation, and the HTTP surface end to end.
+
+## API
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/health` | Service status, network, pinned asset, whether the AI proxy is configured |
+| `POST /api/recommend` | Scored sample providers for `{ request, budget, category }`, with why, disadvantages, risk and evidence for each |
+| `POST /api/payments/approve` | Checks `{ amount, provider, userApproved }` against your rules; returns `blocked` with the exact rule, or `approved-pending-wallet-signature` |
+| `GET /api/rules` | Current rules, today's reserved total and remaining allowance |
+| `PUT /api/rules` | Validated partial update of the rules |
+| `POST /api/ai` | Optional AI proxy; answers `501` with setup instructions unless `AI_API_KEY` is set |
+
+A recommendation request:
+
+```bash
+curl -X POST http://localhost:8787/api/recommend \
+  -H 'Content-Type: application/json' \
+  -d '{"request":"Find a transcription service for my audio file","budget":2,"category":"AI transcription"}'
+```
+
+An approval request that breaks a rule, and the answer it gets:
+
+```bash
+curl -X POST http://localhost:8787/api/payments/approve \
+  -H 'Content-Type: application/json' \
+  -d '{"amount":6,"provider":"ClearScript Sample","userApproved":true}'
+```
+
+```json
+{
+  "status": "blocked",
+  "allowed": false,
+  "settled": false,
+  "rule": "per_transaction_max",
+  "ruleLabel": "Per-payment maximum $5.00",
+  "reason": "$6.00 is over your per-payment maximum of $5.00."
+}
+```
+
+Default rules are deliberately conservative: $5 maximum per payment, $10 daily limit, approval required for every payment, automatic payment off. Auto-pay is opt-in, and it never overrides approval-required — if you asked to approve everything, you approve everything. Amounts approved and awaiting a wallet signature are reserved against the daily limit, so two individually legal payments cannot jointly break the day while both wait to be signed.
+
+## Configuration
+
+Copy `.env.example` to `.env` and adjust what you need. The backend reads the process environment and, having no dependencies, does not load `.env` by itself; Node 20 and newer can load it for you:
+
+```bash
+node --env-file=.env backend/server.js
+```
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `PORT` | Port the backend listens on | `8787` |
+| `HOST` | Interface to bind | `0.0.0.0` |
+| `CORS_ORIGIN` | Browser origin allowed to call the API; set your frontend's exact origin in production | `*` |
+| `AI_API_KEY` | Enables `POST /api/ai`; without it the endpoint returns an honest `501` | unset |
+| `AI_API_URL` | OpenAI-compatible chat-completions endpoint for the proxy | `https://api.openai.com/v1/chat/completions` |
+| `AI_MODEL` | Model name sent to that endpoint | `gpt-4o-mini` |
+| `STELLAR_HORIZON_URL` | Horizon endpoint reported by the health check | `https://horizon-testnet.stellar.org` |
+| `USDC_ASSET_CODE` / `USDC_ISSUER` | The pinned asset (see below) | `USDC` / testnet issuer |
+
+## Stellar testnet configuration
+
+- **Network:** Stellar testnet only. There is no mainnet switch in this build, and the rules validator rejects any other network value.
+- **Horizon:** `https://horizon-testnet.stellar.org`
+- **Asset, pinned by code and issuer:** `USDC` issued by `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` (Circle, testnet). The issuer matters as much as the code: anyone can mint a worthless token called "USDC", so AgentPay checks both, never the ticker alone.
+- **Wallet:** [Freighter](https://www.freighter.app/). Signing happens in the wallet, under the account holder's control. No private keys are requested, stored or handled anywhere in this codebase.
+- **Trustlines:** a Stellar account needs a trustline to the pinned USDC issuer before it can hold that asset. The demo accounts below already have theirs open.
+
+### x402 status, honestly
+
+AgentPay is **x402-ready**, not x402-powered. The policy and explanation layer is designed to sit above x402-style payment rails — an agent discovers a paid resource, the price comes back with the response, and AgentPay decides whether paying it fits your rules before any signature happens. No x402 flow has been run for real in this build, and none is claimed. When one is, it will be labelled with its transaction hash, the same standard the proof below is held to.
+
+## Proof: real testnet transactions
+
+Recorded 29 December 2026 and stored in [`proof.json`](proof.json). Payer `GDDWWQB5GDBRUUCW4BTQY4RILKT5BXMWSCRBHVXQ76WMUSPD7YHOW3KG`, provider `GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU`.
+
+| Step | Transaction |
+| --- | --- |
+| Fund payer account | [`0111625a…460bf`](https://stellar.expert/explorer/testnet/tx/0111625a69c30e0eaf3365065b10a8e0e89c50b9d3d231381a7346c6acf460bf) |
+| Fund provider account | [`d2d76df9…afad78e`](https://stellar.expert/explorer/testnet/tx/d2d76df92f3bb4a1a7f1352edd8b8fd4d81e2c53f8cb8ca17fdb1aa09afad78e) |
+| USDC trustline, payer | [`d2b75260…679b5`](https://stellar.expert/explorer/testnet/tx/d2b75260b582a504759e939bbc77f107969442b0c7c2074d79aee0bc77e679b5) |
+| USDC trustline, provider | [`a474a1cf…390c0`](https://stellar.expert/explorer/testnet/tx/a474a1cf1b36e2eace81bbc896b89e6343df74ddfab74193f7fb6c7f321390c0) |
+| Demo payment, 1.25 XLM, settled | [`b44285cd…c2c1958`](https://stellar.expert/explorer/testnet/tx/b44285cd80a3838f137dc79c2acfbc9e1e2ceb24c200cf97144d0dd35c2c1958) |
+| Testnet USDC bought via DEX path payment | [`81b60729…d1c89`](https://stellar.expert/explorer/testnet/tx/81b60729bf0ec7af8f84eb4f8aa7f177701228ca0312740c2387a261e87d1c89) |
+| Demo payment, 1.25 USDC, settled | [`98b877d8…3bfc`](https://stellar.expert/explorer/testnet/tx/98b877d82493c625ffec3a5df0c47a121d095c7c00e484461364a142f5f73bfc) |
+
+The sequence matters, so it is worth stating plainly. The first settled demo payment was 1.25 XLM, labelled as XLM. Real Circle testnet USDC — the pinned issuer above, not a lookalike token — was then bought through a DEX path payment, and 1.25 USDC was paid to the provider account. Both payments are real testnet transactions; neither is presented as the other, and neither is mainnet money.
+
+## Deployment
+
+The two halves deploy separately, which is the point: a static page anyone can open, and a small backend that holds the rules.
+
+**Frontend — GitHub Pages.** Push the repository, then in the repository settings choose *Pages → Deploy from a branch*, select your branch and the `/docs` folder. The page in `docs/index.html` is self-contained and needs no build step.
+
+**Backend — any Node host.** Render, Railway, Fly.io or a plain VPS all work; there is nothing to install. The start command is:
+
+```bash
+node backend/server.js
+```
+
+Set `PORT` if your host does not provide one, and set `CORS_ORIGIN` to your GitHub Pages origin (for example `https://your-username.github.io`) instead of the local-testing default. Add `AI_API_KEY` only if you want the AI proxy; everything else works without it.
+
+One warning that matters: the backend has **no authentication** in this build, which is acceptable for a local or demo deployment and not acceptable for a public one. Anyone who can reach `PUT /api/rules` can change the limits. Add authentication before exposing a rules endpoint you care about.
+
+## Honest limits
+
+- **Sample providers.** The catalogue in `backend/decision.js` is illustrative demo data — prices, quality and reliability scores, availability. They are labelled as samples in every response. Live provider integrations are the next step, not a hidden feature.
+- **Testnet only.** No mainnet and no real money. The proof payments above are genuine Stellar testnet transactions, which means they prove the flow and carry no monetary value.
+- **In-memory state.** Rules and the daily reservation total live in the backend process and reset on restart. A production build needs a real store and per-user rules.
+- **No authentication.** See the deployment warning above.
+- **Approval is not settlement.** The backend can refuse a payment or clear it for signing. Only a wallet signature plus Horizon confirmation makes it real, and the API says so in every response.
+
+## Project layout
+
+```
+agentpay/
+  docs/index.html        static frontend (GitHub Pages)
+  backend/
+    server.js            HTTP API, CORS, optional AI proxy
+    decision.js          sample catalogue and explained scoring
+    rules.js             spending-rule validation and enforcement
+  tests/agentpay.test.js node:test suite
+  scripts/               testnet proof tooling
+  proof.json             recorded testnet transaction hashes
+```
+
+## Licence
+
+MIT — see [LICENSE](LICENSE). Built by Miracle Chukwu.

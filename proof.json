@@ -1,0 +1,30 @@
+{
+  "network": "Stellar testnet",
+  "date": "2026-12-29T15:18:43.703531+00:00",
+  "payer": "GDDWWQB5GDBRUUCW4BTQY4RILKT5BXMWSCRBHVXQ76WMUSPD7YHOW3KG",
+  "provider": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+  "usdc_issuer_testnet": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "transactions": {
+    "fund_payer": "0111625a69c30e0eaf3365065b10a8e0e89c50b9d3d231381a7346c6acf460bf",
+    "fund_provider": "d2d76df92f3bb4a1a7f1352edd8b8fd4d81e2c53f8cb8ca17fdb1aa09afad78e",
+    "usdc_trustline_payer": "d2b75260b582a504759e939bbc77f107969442b0c7c2074d79aee0bc77e679b5",
+    "usdc_trustline_provider": "a474a1cf1b36e2eace81bbc896b89e6343df74ddfab74193f7fb6c7f321390c0",
+    "demo_payment_1_25_xlm": "b44285cd80a3838f137dc79c2acfbc9e1e2ceb24c200cf97144d0dd35c2c1958",
+    "usdc_purchase_path_payment": "81b60729bf0ec7af8f84eb4f8aa7f177701228ca0312740c2387a261e87d1c89",
+    "demo_payment_1_25_usdc": "98b877d82493c625ffec3a5df0c47a121d095c7c00e484461364a142f5f73bfc"
+  },
+  "demo_payment": {
+    "amount": "1.25",
+    "asset": "USDC",
+    "note": "Real Circle testnet USDC bought via DEX path payment then paid provider."
+  },
+  "explorer": {
+    "fund_payer": "https://stellar.expert/explorer/testnet/tx/0111625a69c30e0eaf3365065b10a8e0e89c50b9d3d231381a7346c6acf460bf",
+    "fund_provider": "https://stellar.expert/explorer/testnet/tx/d2d76df92f3bb4a1a7f1352edd8b8fd4d81e2c53f8cb8ca17fdb1aa09afad78e",
+    "usdc_trustline_payer": "https://stellar.expert/explorer/testnet/tx/d2b75260b582a504759e939bbc77f107969442b0c7c2074d79aee0bc77e679b5",
+    "usdc_trustline_provider": "https://stellar.expert/explorer/testnet/tx/a474a1cf1b36e2eace81bbc896b89e6343df74ddfab74193f7fb6c7f321390c0",
+    "demo_payment_1_25_xlm": "https://stellar.expert/explorer/testnet/tx/b44285cd80a3838f137dc79c2acfbc9e1e2ceb24c200cf97144d0dd35c2c1958",
+    "usdc_purchase_path_payment": "https://stellar.expert/explorer/testnet/tx/81b60729bf0ec7af8f84eb4f8aa7f177701228ca0312740c2387a261e87d1c89",
+    "demo_payment_1_25_usdc": "https://stellar.expert/explorer/testnet/tx/98b877d82493c625ffec3a5df0c47a121d095c7c00e484461364a142f5f73bfc"
+  }
+}

@@ -1,0 +1,1 @@
+{"author":"Miracle Chukwu","description":"AgentPay — intelligent payments, explained decisions, complete control. Stellar testnet build with sample providers.","engines":{"node":">=18"},"license":"MIT","name":"agentpay","private":true,"scripts":{"start":"node backend/server.js","test":"node --test"},"version":"1.0.0"}
