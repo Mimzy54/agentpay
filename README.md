@@ -212,6 +212,14 @@ The browser is not trusted, and the backend is written that way:
 - **Reservations hold the day.** An approved amount is reserved against the daily limit for 15 minutes while it awaits a wallet signature. Check-and-reserve is one synchronous step, so parallel approvals cannot jointly break the limit. Walking away releases the reservation (`POST /api/payments/release`, itself idempotent); expiry frees it automatically.
 - **Surface hardening.** 64 KB body limit, JSON content-type required, unknown fields rejected, per-address rate limits (`429` with `Retry-After`), CORS restricted to an allowlist, and security headers (CSP, `nosniff`, frame denial, no-store on API responses) on every response. Errors are plain and useful; stack traces never reach the client. No API keys or wallet keys are exposed — there are no wallet keys on the server at all.
 
+### Interface polish
+
+The interface keeps its dark navy and violet identity, with practical fixes for real use. On desktop the full sidebar stays; on mobile it becomes a collapsible hamburger menu so the content uses the full width. Transaction History is a table on desktop and readable cards on mobile, each with status, amount, recipient, date, a copyable hash and an explorer link. Secondary text is larger, contrast is stronger, and buttons and controls meet comfortable tap sizes with no horizontal scrolling in normal use.
+
+Demo clarity is explicit throughout: the historical proof payer and its balances are labelled **demo evidence — not your wallet**, kept separate from your live connected Freighter wallet. The recommended provider is shown prominently with its score, budget remaining, benefits, disadvantages, risk, evidence and the alternatives considered, with sample-data warnings kept visible.
+
+Each completed comparison also produces a **Decision Receipt**: a shareable, printable record of the request, budget, recommended provider, alternatives, scores, explanation, trade-offs and evidence quality. It labels sample or unverified data and claims no payment — a payment exists only when a real Stellar transaction is separately confirmed with its hash.
+
 ## Honest limits
 
 - **Sample providers.** The catalogue in `backend/decision.js` is illustrative demo data — prices, quality and reliability scores, availability. They are labelled as samples in every response. Live provider integrations are the next step, not a hidden feature.

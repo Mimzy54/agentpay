@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#060a1c; --bg2:#0a1030; --card:#101736; --card2:#0c1230;
-  --line:#26305e; --line2:#33407c; --text:#eef0ff; --muted:#a6aed4; --faint:#7c86b3;
+  --line:#26305e; --line2:#33407c; --text:#eef0ff; --muted:#bcc5ea; --faint:#a3add6;
   --violet:#7c5cff; --violet2:#9d7bff; --violet-soft:#b9a7ff;
   --green:#3ddc97; --green-bg:#0d2b20; --red:#ff7a9c; --red-bg:#3a1020;
   --amber:#ffd97a; --amber-bg:#2e2410; --radius:18px;
@@ -24,9 +24,11 @@ h1,h2,h3{letter-spacing:-.02em}
 aside{width:248px;flex:0 0 248px;padding:26px 18px;border-right:1px solid var(--line);background:rgba(8,12,34,.72);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:8px}
 .logo{font-size:27px;font-weight:800;letter-spacing:-.03em}
 .logo span{color:var(--violet2)}
-.tagline{color:var(--muted);font-size:12.5px;line-height:1.5;margin:2px 0 18px}
+.tagline{color:var(--muted);font-size:13.5px;line-height:1.5;margin:2px 0 18px}
 nav{display:flex;flex-direction:column;gap:6px}
-nav button{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;color:#c9d0f2;border:1px solid transparent;padding:11px 13px;border-radius:12px;font-weight:600;font-size:14.5px}
+nav button{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;color:#d5dbf7;border:1px solid transparent;padding:12px 13px;border-radius:12px;font-weight:600;font-size:15px;min-height:48px}
+.menu-btn{display:none;align-items:center;gap:9px;background:var(--card);color:var(--text);border:1px solid var(--line2);border-radius:12px;padding:11px 15px;font-weight:750;min-height:48px}
+.brandrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
 nav button:hover{background:var(--card);border-color:var(--line)}
 nav button.on{background:linear-gradient(135deg,#6d4bd8,#5438b8);color:#fff;border-color:#6d4bd8;box-shadow:0 8px 22px rgba(109,75,216,.35)}
 nav .ic{width:18px;text-align:center;flex:0 0 18px}
@@ -34,7 +36,7 @@ nav .ic{width:18px;text-align:center;flex:0 0 18px}
 main{flex:1;min-width:0;padding:26px 30px 10px;max-width:1180px;margin:0 auto;width:100%}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;font-size:12.5px;color:#c9d0f2;background:var(--card)}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--line2);border-radius:999px;font-size:13px;min-height:34px;color:#c9d0f2;background:var(--card)}
 .pill .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);flex:0 0 8px}
 .pill.ok{border-color:#1f7a55;color:#9df0c6}.pill.ok .dot{background:var(--green)}
 .pill.bad{border-color:#8a2b4a;color:#ffb3c6}.pill.bad .dot{background:var(--red)}
@@ -45,9 +47,9 @@ main{flex:1;min-width:0;padding:26px 30px 10px;max-width:1180px;margin:0 auto;wi
 .modebar .mode-name{font-weight:900;letter-spacing:.14em;font-size:15px}
 .modebar.demo .mode-name{color:var(--amber)}
 .modebar.live .mode-name{color:var(--green)}
-.modebar .mode-desc{color:var(--muted);font-size:13px;max-width:640px}
+.modebar .mode-desc{color:var(--muted);font-size:14px;max-width:640px}
 .mode-toggle{display:flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden;flex:0 0 auto}
-.mode-toggle button{background:transparent;border:0;color:var(--muted);font:inherit;font-weight:750;padding:9px 18px;cursor:pointer;letter-spacing:.06em}
+.mode-toggle button{background:transparent;border:0;color:var(--muted);font:inherit;font-weight:750;padding:11px 18px;min-height:48px;cursor:pointer;letter-spacing:.06em}
 .mode-toggle button.on-demo{background:#b98a1f;color:#1a1200}
 .mode-toggle button.on-live{background:#1f7a55;color:#eafff3}
 body[data-mode="live"] .logo span{color:var(--green)}
@@ -56,47 +58,47 @@ body[data-mode="live"] .rec{border-color:#1f7a55;box-shadow:0 0 0 1px #1f7a55,0 
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px;margin:14px 0}
 .card{background:linear-gradient(160deg,#131b42,var(--card2));border:1px solid var(--line);border-radius:var(--radius);padding:19px}
-.card h3{margin:0 0 8px;font-size:14px;color:#c9d0f2;font-weight:650}
+.card h3{margin:0 0 8px;font-size:15px;color:#d5dbf7;font-weight:650}
 .card h2{margin:0 0 10px;font-size:20px}
 .big{font-size:30px;font-weight:800;letter-spacing:-.02em}
-.sub{color:var(--muted);font-size:13.5px;line-height:1.6}
-.small{font-size:12.5px;color:var(--faint);line-height:1.6}
+.sub{color:var(--muted);font-size:15px;line-height:1.6}
+.small{font-size:13.5px;color:var(--faint);line-height:1.6}
 .hero{padding:30px;position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;inset:auto -120px -160px auto;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(124,92,255,.4),transparent 65%);pointer-events:none}
 .hero h1{font-size:clamp(27px,4.6vw,43px);line-height:1.12;margin:12px 0;max-width:640px}
 .hero p{max-width:620px;position:relative;z-index:1}
 .hero .row{position:relative;z-index:1}
-.btn{background:linear-gradient(135deg,#7c5cff,#5b3fd1);color:#fff;border:0;padding:12px 19px;border-radius:13px;font-weight:700;font-size:14.5px;box-shadow:0 8px 22px rgba(109,75,216,.32)}
+.btn{background:linear-gradient(135deg,#7c5cff,#5b3fd1);color:#fff;border:0;padding:13px 19px;border-radius:13px;font-weight:700;font-size:15px;min-height:48px;box-shadow:0 8px 22px rgba(109,75,216,.32)}
 .btn:hover{filter:brightness(1.1)}
 .btn.ghost{background:transparent;border:1px solid var(--line2);color:#dfe4ff;box-shadow:none}
 .btn.ghost:hover{background:var(--card)}
-.btn.small-btn{padding:8px 13px;font-size:13px;border-radius:10px}
+.btn.small-btn{padding:10px 14px;font-size:14px;min-height:44px;border-radius:10px}
 .btn.danger{background:transparent;border:1px solid #8a2b4a;color:#ffb3c6;box-shadow:none}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.notice{border-radius:14px;padding:14px 16px;margin:14px 0;line-height:1.6;font-size:14px}
+.notice{border-radius:14px;padding:14px 16px;margin:14px 0;line-height:1.65;font-size:15px}
 .notice.bad{background:var(--red-bg);border:1px solid #8a2b4a}
 .notice.good{background:var(--green-bg);border:1px solid #1f7a55}
 .notice.info{background:#141b42;border:1px solid var(--line2)}
 .notice.warn{background:var(--amber-bg);border:1px solid #8a6d1f}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
-.kv{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.55}
 .kv:last-child{border-bottom:0}
 .kv b{text-align:right}
 .kv span{color:var(--muted)}
 .bar{height:9px;border-radius:99px;background:#1a2250;overflow:hidden;margin:8px 0 4px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--violet2));border-radius:99px;transition:width .4s ease}
 .list{margin:0;padding:0;list-style:none}
-.list li{padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.55}
+.list li{padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.55}
 .list li:last-child{border-bottom:0}
 .list .when{color:var(--faint);font-size:12px}
-table{width:100%;border-collapse:collapse;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--muted);font-weight:650;white-space:nowrap}
 .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .score{font-weight:800;color:var(--violet-soft);font-size:16px}
 .rec{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet),0 18px 44px rgba(80,50,200,.25)}
-label{font-size:13px;color:#c9d0f2;font-weight:600;display:block;margin-top:4px}
-input,select,textarea{width:100%;background:var(--bg2);border:1px solid var(--line2);color:var(--text);border-radius:12px;padding:12px;margin:7px 0 15px;font:inherit;font-size:14.5px}
+label{font-size:14px;color:#d5dbf7;font-weight:600;display:block;margin-top:4px}
+input,select,textarea{width:100%;background:var(--bg2);border:1px solid var(--line2);color:var(--text);border-radius:12px;padding:13px;margin:7px 0 15px;font:inherit;font-size:15px;min-height:48px}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--violet);outline-offset:0;border-color:transparent}
 textarea{min-height:74px;resize:vertical}
 .switchrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
@@ -108,14 +110,14 @@ textarea{min-height:74px;resize:vertical}
 .switch input:checked + i{background:var(--violet);border-color:var(--violet)}
 .switch input:checked + i::after{left:25px;background:#fff}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.chip{background:var(--card);border:1px solid var(--line2);color:#dfe4ff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600}
+.chip{background:var(--card);border:1px solid var(--line2);color:#dfe4ff;border-radius:999px;padding:10px 15px;font-size:14px;min-height:44px;font-weight:600}
 .chip.on{background:var(--violet);border-color:var(--violet);color:#fff}
 .price{font-size:24px;font-weight:800}
 .price small{font-size:12px;color:var(--muted);font-weight:600}
 .weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:9px;margin:12px 0}
 .weights div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--muted)}
 .weights b{display:block;color:var(--text);font-size:17px;margin-bottom:1px}
-footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;border-top:1px solid var(--line);margin-top:26px}
+footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;border-top:1px solid var(--line);margin-top:26px}
 .overlay{display:none;position:fixed;inset:0;background:rgba(3,5,18,.78);backdrop-filter:blur(4px);z-index:50;padding:18px;overflow-y:auto}
 .overlay.on{display:flex;align-items:flex-start;justify-content:center}
 .modal{background:linear-gradient(165deg,#151e4a,#0b1130);border:1px solid var(--line2);border-radius:22px;max-width:560px;width:100%;padding:26px;margin:auto;box-shadow:0 30px 80px rgba(0,0,0,.55)}
@@ -124,14 +126,55 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
 .amount small{font-size:15px;color:var(--muted)}
 .modal .actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
 .modal .actions .btn{flex:1;min-width:140px;padding:14px}
+
+/* UI polish: history cards, recommendation, decision receipt */
+.history-cards{display:none}
+.tx-card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;background:var(--bg2)}
+.tx-card h3{color:var(--text);font-size:16px}
+.tx-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:12px 0;font-size:14px}
+.tx-meta span{display:block;color:var(--faint);font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.copy-btn{background:transparent;border:1px solid var(--line2);color:#dfe4ff;border-radius:10px;padding:9px 12px;font-weight:700;min-height:44px}
+.rec-hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap;background:linear-gradient(135deg,rgba(124,92,255,.24),rgba(20,28,72,.35));border:1px solid var(--line2);border-radius:16px;padding:18px;margin-top:12px}
+.rec-hero h2{font-size:26px;margin:4px 0}
+.score-badge{min-width:112px;text-align:center;background:rgba(6,10,28,.55);border:1px solid var(--violet2);border-radius:16px;padding:12px}
+.score-badge b{display:block;font-size:30px;color:#fff;line-height:1}
+.score-badge span{color:var(--muted);font-size:13px}
+.alt-list{display:grid;gap:10px;margin:12px 0}
+.alt-row{display:flex;justify-content:space-between;gap:14px;align-items:center;border:1px solid var(--line);border-radius:13px;padding:12px 14px;background:rgba(10,16,48,.55);font-size:14.5px}
+.decision-receipt{display:none;background:#fff;color:#111827;border-radius:18px;padding:28px;margin:18px 0;line-height:1.6}
+.decision-receipt.on{display:block}
+.decision-receipt h2{color:#111827;margin:0 0 4px}
+.decision-receipt h3{color:#312e81;margin:20px 0 6px}
+.decision-receipt .kv{border-color:#d1d5db;color:#111827}
+.decision-receipt .kv span{color:#4b5563}
+.decision-receipt table{font-size:13.5px}
+.decision-receipt th,.decision-receipt td{border-color:#d1d5db;color:#111827}
+.receipt-warning{background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:12px 14px}
+.decision-receipt .copy-btn{color:#312e81;border-color:#a5b4fc;background:#eef2ff}
+@media print{
+  body{background:#fff!important}
+  .shell,.overlay{display:none!important}
+  #decisionReceipt{display:block!important;box-shadow:none;border:0;margin:0;padding:0}
+  #decisionReceipt .no-print{display:none!important}
+}
 @media(max-width:860px){
   nav::-webkit-scrollbar{display:none}
   .shell{flex-direction:column}
-  aside{width:100%;flex:none;height:auto;position:sticky;top:0;z-index:40;padding:14px 16px 10px;border-right:0;border-bottom:1px solid var(--line);background:rgba(7,11,30,.94);backdrop-filter:blur(8px)}
+  aside{width:100%;flex:none;height:auto;position:sticky;top:0;z-index:40;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line);background:rgba(7,11,30,.96);backdrop-filter:blur(8px)}
   .tagline{display:none}
   .side-note{display:none}
-  nav{flex-direction:row;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:4px;margin-top:10px}
-  nav button{flex:0 0 auto;padding:9px 13px;font-size:13.5px}
+  .menu-btn{display:inline-flex}
+  nav{display:none;flex-direction:column;margin-top:12px}
+  nav.open{display:flex}
+  nav button{width:100%;font-size:15px}
+  .tblwrap{display:none}
+  .history-cards{display:block}
+  .kv{flex-direction:column;gap:3px}
+  .kv b{text-align:left;max-width:100%!important}
+  .mode-toggle{width:100%}
+  .mode-toggle button{flex:1}
+  .topbar .row{width:100%}
+  #connectBtn{width:100%}
   main{padding:18px 16px 6px}
   .hero{padding:22px}
   .big{font-size:26px}
@@ -143,9 +186,12 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
 <div class="shell">
 
 <aside>
-  <div>
-    <div class="logo">Agent<span>Pay</span></div>
-    <div class="tagline">Intelligent payments. Explained decisions. Complete control.</div>
+  <div class="brandrow">
+    <div>
+      <div class="logo">Agent<span>Pay</span></div>
+      <div class="tagline">Intelligent payments. Explained decisions. Complete control.</div>
+    </div>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open navigation">☰ Menu</button>
   </div>
   <nav id="nav" aria-label="AgentPay modules">
     <button data-v="dash" class="on"><span class="ic">▦</span>Dashboard</button>
@@ -195,7 +241,7 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
 
     <div class="grid">
       <div class="card">
-        <h3>Wallet</h3>
+        <h3>Your connected wallet (live)</h3>
         <div class="big" id="walletState" style="font-size:21px">Not connected</div>
         <p class="sub" id="walletDetail">Checking whether the Freighter wallet extension is available in this browser…</p>
         <button class="btn ghost small-btn" id="connectBtn2" type="button">Connect Freighter</button>
@@ -206,8 +252,8 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
         <p class="sub" id="netDetail">Contacting Horizon, Stellar's public API, for a live status check…</p>
       </div>
       <div class="card">
-        <h3>Proof payer account</h3>
-        <div id="balances"><p class="sub">Loading live balances from Horizon…</p></div>
+        <h3>Historical proof payer — demo evidence</h3>
+        <p class="sub"><b>Not your wallet.</b> These balances belong to AgentPay’s historical testnet proof account. They are demo evidence only and never belong to your connected wallet.</p><div id="balances"><p class="sub">Loading proof-account balances from Horizon…</p></div>
         <p class="small mono" id="payerAddr"></p>
       </div>
       <div class="card">
@@ -222,7 +268,7 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
       <div class="card">
         <h2>Recent transactions</h2>
-        <p class="sub">Live from Horizon for the proof payer account. Every line links to the public explorer.</p>
+        <p class="sub">Live from Horizon for the <b>historical proof payer account (demo evidence, not your wallet)</b>. Every line links to the public explorer.</p>
         <ul class="list" id="recentTx"><li class="sub">Loading…</li></ul>
       </div>
       <div class="card">
@@ -273,6 +319,7 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
     </div>
 
     <div id="assistantOut"></div>
+    <section class="decision-receipt" id="decisionReceipt" aria-label="Printable decision receipt"></section>
   </section>
 
   <!-- ================= MARKETPLACE ================= -->
@@ -340,21 +387,22 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
   <!-- ================= HISTORY ================= -->
   <section class="view" id="v-history">
     <div class="card">
-      <h2>History — settled proof transactions</h2>
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">History — settled proof transactions</h2><span class="pill sample">DEMO EVIDENCE</span></div>
       <p class="sub">These are real transactions on the Stellar testnet, recorded on 29 December 2026. Open any hash in the public explorer to verify it independently. The two accounts were funded, USDC trustlines were opened on both, then 5 Circle testnet USDC was bought through the Stellar DEX, and a 1.25 USDC payment settled from payer to provider. Those USDC payments are historical proof, shown separately from any new payment you approve and sign yourself.</p>
       <div class="tblwrap">
       <table>
-        <thead><tr><th>Step</th><th>What happened</th><th>Transaction hash</th><th>Verify</th></tr></thead>
+        <thead><tr><th>Step</th><th>What happened</th><th>Status / amount</th><th>Date</th><th>Recipient</th><th>Transaction hash</th><th>Verify</th></tr></thead>
         <tbody id="historyBody"></tbody>
       </table>
       </div>
+      <div class="history-cards" id="historyCards" aria-label="Proof transactions"></div>
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:0">
         <div>
-          <h3>Payer account</h3>
+          <h3>Historical proof payer (demo evidence)</h3>
           <p class="mono" id="histPayer"></p>
         </div>
         <div>
-          <h3>Provider account</h3>
+          <h3>Historical proof provider (demo evidence)</h3>
           <p class="mono" id="histProvider"></p>
         </div>
         <div>
@@ -413,14 +461,14 @@ const HORIZON = "https://horizon-testnet.stellar.org";
 const EXPLORER = "https://stellar.expert/explorer/testnet/tx/";
 
 const HISTORY = [
-  ["1 · Fund payer", "Payer account created and funded with testnet XLM.", "0111625a69c30e0eaf3365065b10a8e0e89c50b9d3d231381a7346c6acf460bf"],
-  ["2 · Fund provider", "Provider account created and funded with testnet XLM.", "d2d76df92f3bb4a1a7f1352edd8b8fd4d81e2c53f8cb8ca17fdb1aa09afad78e"],
-  ["3 · USDC trustline (payer)", "Payer opened a trustline for testnet USDC, so the account can hold and send it.", "d2b75260b582a504759e939bbc77f107969442b0c7c2074d79aee0bc77e679b5"],
-  ["4 · USDC trustline (provider)", "Provider opened a trustline for testnet USDC, so the account can receive it.", "a474a1cf1b36e2eace81bbc896b89e6343df74ddfab74193f7fb6c7f321390c0"],
-  ["5 · Earlier XLM payment", "1.25 XLM settled from payer to provider — the payment path, proven end to end.", "b44285cd80a3838f137dc79c2acfbc9e1e2ceb24c200cf97144d0dd35c2c1958"],
-  ["6 · USDC purchase", "5 Circle testnet USDC bought through the Stellar DEX path payment.", "81b60729bf0ec7af8f84eb4f8aa7f177701228ca0312740c2387a261e87d1c89"],
-  ["7 · USDC payment", "1.25 USDC settled from payer to provider, memo AgentPay demo.", PROOF_TX],
-  ["8 · Step-2 payment", "0.25 USDC settled through the step-2 payment module (docs/stellar-pay.js, same code path as the Freighter flow; demo keypair signed in the test environment), memo AgentPay step2.", "98fb9c7f22d87f333c43bd784a612bb9297cae9483fc1b3515bc6e3b3a030c67"]
+  ["1 · Fund payer", "Payer account created and funded with testnet XLM.", "0111625a69c30e0eaf3365065b10a8e0e89c50b9d3d231381a7346c6acf460bf", "Settled · demo evidence", "Testnet XLM funding", "29 Dec 2026", "Historical proof payer"],
+  ["2 · Fund provider", "Provider account created and funded with testnet XLM.", "d2d76df92f3bb4a1a7f1352edd8b8fd4d81e2c53f8cb8ca17fdb1aa09afad78e", "Settled · demo evidence", "Testnet XLM funding", "29 Dec 2026", "Historical proof provider"],
+  ["3 · USDC trustline (payer)", "Payer opened a trustline for testnet USDC, so the account can hold and send it.", "d2b75260b582a504759e939bbc77f107969442b0c7c2074d79aee0bc77e679b5", "Settled · demo evidence", "Trustline · no payment", "29 Dec 2026", "Historical proof payer"],
+  ["4 · USDC trustline (provider)", "Provider opened a trustline for testnet USDC, so the account can receive it.", "a474a1cf1b36e2eace81bbc896b89e6343df74ddfab74193f7fb6c7f321390c0", "Settled · demo evidence", "Trustline · no payment", "29 Dec 2026", "Historical proof provider"],
+  ["5 · Earlier XLM payment", "1.25 XLM settled from payer to provider — the payment path, proven end to end.", "b44285cd80a3838f137dc79c2acfbc9e1e2ceb24c200cf97144d0dd35c2c1958", "Settled · demo evidence", "1.25 XLM", "29 Dec 2026", "Historical proof provider"],
+  ["6 · USDC purchase", "5 Circle testnet USDC bought through the Stellar DEX path payment.", "81b60729bf0ec7af8f84eb4f8aa7f177701228ca0312740c2387a261e87d1c89", "Settled · demo evidence", "5 USDC purchased", "29 Dec 2026", "Historical proof payer"],
+  ["7 · USDC payment", "1.25 USDC settled from payer to provider, memo AgentPay demo.", PROOF_TX, "Settled · demo evidence", "1.25 USDC", "29 Dec 2026", "Historical proof provider"],
+  ["8 · Step-2 payment", "0.25 USDC settled through the step-2 payment module (docs/stellar-pay.js, same code path as the Freighter flow; demo keypair signed in the test environment), memo AgentPay step2.", "98fb9c7f22d87f333c43bd784a612bb9297cae9483fc1b3515bc6e3b3a030c67", "Settled · demo evidence", "0.25 USDC", "29 Dec 2026", "Historical proof provider"]
 ];
 
 /* Decision weights — published on the Assistant page. Total 100. */
@@ -483,6 +531,7 @@ const state = {
   spentToday: 0,
   wallet: { detected:false, connected:false, address:null, network:null },
   lastRecommendation: null,
+  lastDecision: null,
   marketCategory: "all",
   backend: { connected:false, base:"", aiConfigured:false, adminConfigured:false },
   approvalKey: null, reservationId: null, reservationSubmitted: false,
@@ -668,8 +717,16 @@ function notice(el, kind, html){ el.innerHTML = '<div class="notice ' + kind + '
 function goto(view){
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + view));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
+  $("nav").classList.remove("open");
+  $("menuBtn").setAttribute("aria-expanded", "false");
+  $("menuBtn").setAttribute("aria-label", "Open navigation");
   window.scrollTo({ top:0, behavior:"smooth" });
 }
+$("menuBtn").addEventListener("click", () => {
+  const open = $("nav").classList.toggle("open");
+  $("menuBtn").setAttribute("aria-expanded", String(open));
+  $("menuBtn").setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+});
 $("nav").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) goto(b.dataset.v); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-goto]"); if (b) goto(b.dataset.goto); });
 
@@ -943,7 +1000,7 @@ async function runAssistant(){
       state.pendingRequest = text;
       notice($("parsed"), "warn", "<b>" + esc(turn.engineLabel) + ".</b> " + esc(turn.reply) +
         ' <span class="small">Answer in the box above and press Compare providers again — your original request is kept.</span>');
-      $("assistantOut").innerHTML = "";
+      $("assistantOut").innerHTML = ""; $("decisionReceipt").className = "decision-receipt"; state.lastDecision = null;
       logActivity("Assistant asked a clarifying question", (turn.questions || []).join(" "));
       $("askInput").focus();
       return;
@@ -951,7 +1008,7 @@ async function runAssistant(){
     state.pendingRequest = null;
     if (turn.status === "live_blocked"){
       liveBlockedNotice($("parsed"));
-      $("assistantOut").innerHTML = "";
+      $("assistantOut").innerHTML = ""; $("decisionReceipt").className = "decision-receipt"; state.lastDecision = null;
       logActivity("Live recommendation blocked", "No live providers configured; sample data not shown as real.");
       return;
     }
@@ -993,17 +1050,34 @@ function renderBackendRecommendation(text, data, turn){
   if (best){
     const provider = { id:best.id, name:best.name, service:best.category + " (sample listing)", price:best.price, approved:true, recipient:best.recipient };
     state.lastRecommendation = { provider, budget:data.budget, category:data.category };
+    const backendAlts = (data.providers || []).filter(pr => pr.id !== best.id);
     html += '<div class="card rec" style="margin-top:14px">' +
-      '<div class="row" style="justify-content:space-between"><span class="pill">' + modeLabel() + ' · Backend recommendation</span><span class="pill sample">SAMPLE DATA</span></div>' +
-      "<h2 style='margin-top:12px'>" + esc(best.name) + " — " + money(best.price) + ' <span class="small">USDC · sample price</span></h2>' +
-      '<p class="sub">' + esc(best.category) + " · turnaround " + esc(best.turnaround) + " · total score <b class='score'>" + best.score + " / 100</b></p>" +
+      '<div class="row" style="justify-content:space-between"><span class="pill">' + modeLabel() + ' · Backend recommendation</span><span class="pill sample">SAMPLE DATA — NOT A LIVE QUOTE</span></div>' +
+      '<div class="rec-hero"><div><span class="pill sample">RECOMMENDED</span>' +
+      "<h2>" + esc(best.name) + " — " + money(best.price) + ' <span class="small">USDC · sample price</span></h2>' +
+      '<p class="sub" style="margin:0">' + esc(best.category) + " · turnaround " + esc(best.turnaround) + "</p></div>" +
+      '<div class="score-badge"><b>' + best.score + '</b><span>score / 100</span></div></div>' +
+      '<div class="kv"><span>Budget remaining</span><b>' + (data.budget ? money(Math.max(0, data.budget - best.price)) + " of " + money(data.budget) : "No budget stated") + "</b></div>" +
       '<div class="kv"><span>Why this one</span><b style="max-width:70%">' + esc(best.why.join(" ")) + "</b></div>" +
       '<div class="kv"><span>Disadvantages</span><b style="max-width:70%">' + esc(best.disadvantages.join(" ")) + "</b></div>" +
       '<div class="kv"><span>Risk</span><b style="max-width:70%">' + esc(best.risk) + "</b></div>" +
       '<div class="kv"><span>Evidence</span><b style="max-width:70%">' + esc(best.evidence.source + ". " + best.evidence.note) + "</b></div>" +
+      (backendAlts.length ? '<h3 style="margin-top:18px">Alternatives considered</h3><div class="alt-list">' +
+        backendAlts.map(pr => '<div class="alt-row"><span><b>' + esc(pr.name) + '</b> <span class="pill sample" style="padding:2px 8px;font-size:10px">SAMPLE</span><br><span class="small">' + esc(pr.turnaround) + " · " + esc(pr.availability) + '</span></span><span><b>' + money(pr.price) + '</b><br><span class="small">score ' + pr.score + " / 100</span></span></div>").join("") + "</div>" : "") +
       '<div class="row" style="margin-top:16px"><button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.price) + "</button>" +
-      '<button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button></div><div id="trustOut"></div></div>';
+      '<button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' + receiptButtonsHtml() + '</div><div id="trustOut"></div></div>';
     $("assistantOut").innerHTML = html;
+    setDecisionReceipt({
+      mode: modeLabel(), request: text, budget: data.budget || null,
+      recommended: { name: best.name, price: best.price, score: best.score },
+      alternatives: backendAlts.map(pr => ({ name: pr.name, price: pr.price, score: pr.score,
+        note: pr.eligible ? pr.turnaround : "Not eligible for this request" })),
+      explanation: best.why.join(" "),
+      tradeoffs: best.disadvantages.join(" "),
+      risk: best.risk,
+      evidenceQuality: "Backend decision engine with published weights (price value 30%, quality 25%, reliability 20%, availability 15%, fit 10%). " +
+        best.evidence.source + ". " + best.evidence.note + " Sample data is unverified and must not be treated as a live quote."
+    });
     $("reviewBtn").addEventListener("click", () => requestPayment(provider,
       "The backend recommended " + best.name + " scoring " + best.score + " / 100 on published weights" +
       (data.budget ? " inside your " + money(data.budget) + " budget" : "") + ". Sample listing."));
@@ -1037,7 +1111,7 @@ function runAssistantLocal(providedText){
       (!category ? "What kind of service do you need — transcription, image, video, writing, data or dev APIs? " : "") +
       (budget === null ? "What is your maximum budget in USDC? I will not guess a budget." : "") +
       ' <span class="small">Answer above and press Compare providers again.</span>');
-    $("assistantOut").innerHTML = "";
+    $("assistantOut").innerHTML = ""; $("decisionReceipt").className = "decision-receipt"; state.lastDecision = null;
     return;
   }
   state.pendingRequest = null;
@@ -1089,23 +1163,37 @@ function runAssistantLocal(providedText){
     rows + "</tbody></table></div></div>" +
 
     '<div class="card rec" style="margin-top:14px">' +
-    '<div class="row" style="justify-content:space-between"><span class="pill">' + modeLabel() + ' · Recommendation</span><span class="pill sample">SAMPLE DATA</span></div>' +
-    "<h2 style='margin-top:12px'>" + esc(best.p.name) + " — " + money(best.p.price) + ' <span class="small">' + esc(best.p.unit) + "</span></h2>" +
-    '<p class="sub">' + esc(best.p.service) + " · turnaround " + esc(best.p.turnaround) + " · total score <b class='score'>" + best.s.total + " / 100</b></p>" +
+    '<div class="row" style="justify-content:space-between"><span class="pill">' + modeLabel() + ' · Recommendation</span><span class="pill sample">SAMPLE DATA — NOT A LIVE QUOTE</span></div>' +
+    '<div class="rec-hero"><div><span class="pill sample">RECOMMENDED</span>' +
+    "<h2>" + esc(best.p.name) + " — " + money(best.p.price) + ' <span class="small">' + esc(best.p.unit) + "</span></h2>" +
+    '<p class="sub" style="margin:0">' + esc(best.p.service) + " · turnaround " + esc(best.p.turnaround) + "</p></div>" +
+    '<div class="score-badge"><b>' + best.s.total + '</b><span>score / 100</span></div></div>' +
+    '<div class="kv"><span>Budget remaining</span><b>' + (budget ? money(Math.max(0, budget - best.p.price)) + " of " + money(budget) : "No budget stated") + "</b></div>" +
     '<div class="kv"><span>Why this one</span><b style="max-width:70%">' + esc(best.p.strength) + "</b></div>" +
     '<div class="kv"><span>Why it beats the alternative</span><b style="max-width:70%">' + better + "</b></div>" +
     '<div class="kv"><span>Disadvantages</span><b style="max-width:70%">' + esc(best.p.weakness) + "</b></div>" +
     '<div class="kv"><span>Value for money</span><b style="max-width:70%">' + valueLine + "</b></div>" +
     '<div class="kv"><span>Risk</span><b style="max-width:70%">' + esc(best.p.risk) + "</b></div>" +
     '<div class="kv"><span>Evidence</span><b style="max-width:70%">The factor scores in the table above, weighted price 25%, quality 20%, reliability 20%, availability 10%, compatibility 10%, security 10%, value 5%. Sample records in this demo; verified delivery history in production.</b></div>' +
+    (scored.length > 1 ? '<h3 style="margin-top:18px">Alternatives considered</h3><div class="alt-list">' +
+      scored.slice(1).map(({p, s}) => '<div class="alt-row"><span><b>' + esc(p.name) + '</b> <span class="pill sample" style="padding:2px 8px;font-size:10px">SAMPLE</span><br><span class="small">' + esc(p.service) + " · " + esc(p.turnaround) + '</span></span><span><b>' + money(p.price) + '</b><br><span class="small">score ' + s.total + " / 100</span></span></div>").join("") + "</div>" : "") +
     '<div class="row" style="margin-top:16px">' +
       '<button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.p.price) + "</button>" +
-      '<button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' +
+      '<button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' + receiptButtonsHtml() +
     "</div>" +
     '<div id="trustOut"></div>' +
     (withinBudget ? "" : '<p class="small" style="margin-top:10px">This recommendation is over your stated budget, so review carefully before approving anything.</p>') +
     "</div>";
 
+  setDecisionReceipt({
+    mode: modeLabel(), request: text, budget: budget || null,
+    recommended: { name: best.p.name, price: best.p.price, score: best.s.total },
+    alternatives: scored.slice(1).map(({p, s}) => ({ name: p.name, price: p.price, score: s.total, note: p.service })),
+    explanation: best.p.strength + " " + better.replace(/<[^>]+>/g, ""),
+    tradeoffs: best.p.weakness + " " + valueLine,
+    risk: best.p.risk,
+    evidenceQuality: "Local decision engine (backend did not govern this comparison) with published weights: price 25%, quality 20%, reliability 20%, availability 10%, compatibility 10%, security 10%, value 5%. Provider records are labelled sample data, unverified, and not live quotes."
+  });
   $("reviewBtn").addEventListener("click", () => requestPayment(best.p,
     "The Assistant recommended " + best.p.name + " for your " + (catLabel ? catLabel.toLowerCase() : "service") +
     " request" + (budget ? " within your " + money(budget) + " budget" : "") + ", scoring " + best.s.total + " / 100 against the published weights."));
@@ -1120,6 +1208,83 @@ function runAssistantLocal(providedText){
     "; " + best.p.name + " recommended at " + money(best.p.price) + " (" + best.s.total + " / 100).");
 }
 $("askBtn").addEventListener("click", runAssistant);
+
+
+/* ---------------- decision receipt ----------------
+   Shareable/printable record of a comparison. It records a decision,
+   not a payment: payment language appears only as "no payment claimed"
+   unless a real Stellar transaction was confirmed elsewhere. */
+function setDecisionReceipt(d){
+  state.lastDecision = d;
+  const el = $("decisionReceipt");
+  const altRows = (d.alternatives || []).map(a =>
+    "<tr><td>" + esc(a.name) + "</td><td>" + money(a.price) + "</td><td>" + esc(a.score) + " / 100</td><td>" + esc(a.note || "") + "</td></tr>").join("");
+  el.innerHTML =
+    '<div class="row no-print" style="justify-content:space-between"><b>Decision Receipt</b><span>' +
+    '<button class="copy-btn" type="button" id="receiptCopyBtn">Copy receipt</button> ' +
+    '<button class="copy-btn" type="button" id="receiptShareBtn">Share</button> ' +
+    '<button class="copy-btn" type="button" id="receiptPrintBtn">Print / save PDF</button></span></div>' +
+    "<h2>AgentPay Decision Receipt</h2>" +
+    '<p><b>' + esc(d.mode) + ' MODE</b> · Generated ' + esc(new Date().toLocaleString()) + "</p>" +
+    '<div class="receipt-warning"><b>Sample / unverified data.</b> Provider names, prices and scores in this receipt are illustrative sample data, not live quotes or verified reviews. <b>No payment is claimed by this receipt.</b> A payment exists only if a real Stellar transaction is separately confirmed with its hash.</div>' +
+    '<div class="kv"><span>Your request</span><b>' + esc(d.request) + "</b></div>" +
+    '<div class="kv"><span>Budget</span><b>' + (d.budget ? money(d.budget) : "Not stated") + "</b></div>" +
+    '<div class="kv"><span>Recommended provider</span><b>' + esc(d.recommended.name) + " — " + money(d.recommended.price) + " USDC (sample price)</b></div>" +
+    '<div class="kv"><span>Score</span><b>' + esc(d.recommended.score) + " / 100</b></div>" +
+    '<div class="kv"><span>Budget remaining</span><b>' + (d.budget ? money(Math.max(0, d.budget - d.recommended.price)) : "Not applicable") + "</b></div>" +
+    "<h3>Why this provider</h3><p>" + esc(d.explanation) + "</p>" +
+    "<h3>Trade-offs and disadvantages</h3><p>" + esc(d.tradeoffs) + "</p>" +
+    "<h3>Risk</h3><p>" + esc(d.risk) + "</p>" +
+    "<h3>Evidence quality</h3><p>" + esc(d.evidenceQuality) + "</p>" +
+    "<h3>Alternatives considered</h3>" +
+    (altRows ? '<div class="tblwrap" style="display:block"><table><thead><tr><th>Provider</th><th>Sample price</th><th>Score</th><th>Note</th></tr></thead><tbody>' + altRows + "</tbody></table></div>"
+             : "<p>No alternative providers were available in this comparison.</p>") +
+    '<p class="small">AgentPay — intelligent payments, explained decisions, complete control. Demo evidence and sample data are labelled; historical proof transactions are separate from any new payment.</p>';
+  el.classList.add("on");
+  $("receiptPrintBtn").addEventListener("click", () => window.print());
+  $("receiptCopyBtn").addEventListener("click", async () => {
+    const ok = await copyText(decisionReceiptText());
+    notice($("parsed"), ok ? "good" : "warn", ok ? "<b>Decision receipt copied.</b>" : "<b>Copy was blocked by the browser.</b> Use Print / save PDF instead.");
+  });
+  $("receiptShareBtn").addEventListener("click", async () => {
+    const text = decisionReceiptText();
+    if (navigator.share){
+      try { await navigator.share({ title:"AgentPay Decision Receipt", text }); return; } catch(e){ if (e.name === "AbortError") return; }
+    }
+    const ok = await copyText(text);
+    notice($("parsed"), ok ? "good" : "warn", ok ? "<b>Sharing is not available here, so the receipt was copied instead.</b>" : "<b>Share and copy were blocked.</b> Use Print / save PDF.");
+  });
+}
+function decisionReceiptText(){
+  const d = state.lastDecision; if (!d) return "";
+  return ["AgentPay Decision Receipt", d.mode + " MODE",
+    "Sample / unverified data. No payment is claimed by this receipt.",
+    "Request: " + d.request,
+    "Budget: " + (d.budget ? money(d.budget) : "Not stated"),
+    "Recommended: " + d.recommended.name + " — " + money(d.recommended.price) + " USDC (sample price), score " + d.recommended.score + " / 100",
+    "Budget remaining: " + (d.budget ? money(Math.max(0, d.budget - d.recommended.price)) : "Not applicable"),
+    "Why: " + d.explanation, "Trade-offs: " + d.tradeoffs, "Risk: " + d.risk,
+    "Evidence quality: " + d.evidenceQuality,
+    "Alternatives: " + ((d.alternatives || []).map(a => a.name + " " + money(a.price) + " score " + a.score).join("; ") || "None")
+  ].join("\n");
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch(_){}
+    ta.remove(); return ok;
+  }
+}
+function receiptButtonsHtml(){
+  return '<button class="btn ghost" type="button" data-receipt-jump>View Decision Receipt</button>';
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-receipt-jump]"))
+    $("decisionReceipt").scrollIntoView({ behavior:"smooth", block:"start" });
+});
 
 /* ---------------- marketplace ---------------- */
 function renderMarket(){
@@ -1372,13 +1537,31 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal()
 
 /* ---------------- history ---------------- */
 function renderHistory(){
-  $("historyBody").innerHTML = HISTORY.map(([step, what, hash]) =>
-    "<tr><td><b>" + esc(step) + "</b></td><td>" + esc(what) + '</td><td class="mono">' + esc(hash) +
-    '</td><td><a href="' + EXPLORER + hash + '" target="_blank" rel="noopener">Explorer ↗</a></td></tr>').join("");
+  $("historyBody").innerHTML = HISTORY.map(([step, what, hash, status, amount, date, recipient]) =>
+    "<tr><td><b>" + esc(step) + '</b><br><span class="pill sample" style="padding:2px 8px;font-size:10px">DEMO EVIDENCE</span></td><td>' + esc(what) +
+    "</td><td><b>" + esc(status) + "</b><br>" + esc(amount) + "</td><td>" + esc(date) + "</td><td>" + esc(recipient) +
+    '</td><td class="mono">' + esc(hash) + '<br><button class="copy-btn" type="button" data-copy-hash="' + esc(hash) + '">Copy hash</button></td>' +
+    '<td><a href="' + EXPLORER + hash + '" target="_blank" rel="noopener">Explorer ↗</a></td></tr>').join("");
+  $("historyCards").innerHTML = HISTORY.map(([step, what, hash, status, amount, date, recipient]) =>
+    '<article class="tx-card"><div class="row" style="justify-content:space-between"><span class="pill sample">DEMO EVIDENCE</span><b>' + esc(amount) + "</b></div>" +
+    "<h3>" + esc(step) + '</h3><p class="sub">' + esc(what) + "</p>" +
+    '<div class="tx-meta"><div><span>Status</span>' + esc(status) + '</div><div><span>Date</span>' + esc(date) +
+    '</div><div><span>Recipient</span>' + esc(recipient) + '</div><div><span>Network</span>Stellar testnet</div></div>' +
+    '<p class="small">Transaction hash</p><p class="mono">' + esc(hash) + "</p>" +
+    '<div class="row"><button class="copy-btn" type="button" data-copy-hash="' + esc(hash) + '">Copy hash</button>' +
+    '<a class="btn ghost small-btn" href="' + EXPLORER + hash + '" target="_blank" rel="noopener">Open in explorer ↗</a></div></article>').join("");
   $("histPayer").textContent = PAYER;
   $("histProvider").textContent = PROVIDER_ACCT;
   $("histIssuer").textContent = USDC_ISSUER;
 }
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-copy-hash]"); if (!b) return;
+  const ok = await copyText(b.dataset.copyHash);
+  const old = b.textContent;
+  b.textContent = ok ? "Copied ✓" : "Copy blocked";
+  setTimeout(() => { b.textContent = old; }, 1800);
+});
 
 /* ---------------- init ---------------- */
 renderWeights();
