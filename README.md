@@ -220,6 +220,19 @@ Demo clarity is explicit throughout: the historical proof payer and its balances
 
 Each completed comparison also produces a **Decision Receipt**: a shareable, printable record of the request, budget, recommended provider, alternatives, scores, explanation, trade-offs and evidence quality. It labels sample or unverified data and claims no payment — a payment exists only when a real Stellar transaction is separately confirmed with its hash.
 
+## Design system
+
+The interface uses one shared design language across Dashboard, Assistant,
+Marketplace, Spending Rules and History: a deep-navy foundation, rich purple
+for primary actions, and gold used sparingly as a premium highlight (logo,
+score, active navigation indicator). Amber stays reserved for Demo and
+warning states, so gold is never confused with a warning. Spacing, radius,
+elevation and typography are formalised as CSS tokens; financial figures use
+tabular numbers; navigation and quick-access icons are inline SVG with a
+consistent stroke. Reduced-motion preferences are respected. This foundation
+changes presentation only — business logic, Demo/Live separation, Freighter
+signing and Stellar payments are unchanged.
+
 ## Honest limits
 
 - **Sample providers.** The catalogue in `backend/decision.js` is illustrative demo data — prices, quality and reliability scores, availability. They are labelled as samples in every response. Live provider integrations are the next step, not a hidden feature.

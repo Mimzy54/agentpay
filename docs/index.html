@@ -6,16 +6,43 @@
 <title>AgentPay — Intelligent payments. Explained decisions. Complete control.</title>
 <meta name="description" content="AgentPay helps an AI agent find a service, compare providers, explain its recommendation, and stop at your spending rules before any Stellar payment is approved.">
 <style>
+/* AgentPay design system — premium upgrade step 1.
+   Deep navy foundation, rich purple for primary action, gold only as a
+   sparing premium accent. Amber stays reserved for Demo/warning states,
+   so gold and warning are never confused. */
 :root{
-  --bg:#060a1c; --bg2:#0a1030; --card:#101736; --card2:#0c1230;
-  --line:#26305e; --line2:#33407c; --text:#eef0ff; --muted:#bcc5ea; --faint:#a3add6;
-  --violet:#7c5cff; --violet2:#9d7bff; --violet-soft:#b9a7ff;
-  --green:#3ddc97; --green-bg:#0d2b20; --red:#ff7a9c; --red-bg:#3a1020;
-  --amber:#ffd97a; --amber-bg:#2e2410; --radius:18px;
+  /* Navy scale */
+  --navy-950:#04071a; --navy-900:#060a1c; --navy-850:#0a1030;
+  --navy-800:#0c1230; --navy-750:#101736; --navy-700:#131b42; --navy-600:#1a2250;
+  --bg:var(--navy-900); --bg2:var(--navy-850); --card:var(--navy-750); --card2:var(--navy-800);
+  --line:#26305e; --line2:#33407c; --line-soft:rgba(120,135,220,.16);
+  /* Text */
+  --text:#f2f4ff; --muted:#bcc5ea; --faint:#a3add6;
+  /* Purple: primary action */
+  --violet:#7c5cff; --violet-deep:#5b3fd1; --violet2:#9d7bff; --violet-soft:#b9a7ff;
+  /* Gold: sparing premium highlight only — never a warning colour */
+  --gold:#d4af37; --gold-bright:#e8c766; --gold-soft:rgba(212,175,55,.14);
+  /* Semantic */
+  --green:#3ddc97; --green-bg:#0d2b20; --green-line:#1f7a55;
+  --red:#ff7a9c; --red-bg:#3a1020; --red-line:#8a2b4a;
+  --amber:#ffd97a; --amber-bg:#2e2410; --amber-line:#8a6d1f; --amber-deep:#b98a1f;
+  /* Spacing scale */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:26px; --sp-7:34px;
+  /* Radius + elevation */
+  --radius-sm:10px; --radius-md:13px; --radius:18px; --radius-lg:22px; --radius-pill:999px;
+  --shadow-card:0 10px 30px rgba(2,4,20,.38);
+  --shadow-lift:0 18px 44px rgba(2,4,20,.5);
+  --shadow-action:0 8px 22px rgba(109,75,216,.32);
+  /* Typography */
+  --font-sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --fs-caption:12.5px; --fs-small:13.5px; --fs-body:15px; --fs-lead:16.5px;
+  --fs-h3:15px; --fs-h2:20px; --fs-h1:clamp(27px,4.6vw,43px);
+  --ease:cubic-bezier(.22,.61,.36,1);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(1100px 520px at 85% -10%,#2a1b5e 0%,transparent 55%),radial-gradient(800px 480px at -10% 30%,#12205c 0%,transparent 50%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:radial-gradient(1100px 520px at 85% -10%,#2a1b5e 0%,transparent 55%),radial-gradient(800px 480px at -10% 30%,#12205c 0%,transparent 50%),var(--bg);color:var(--text);font-family:var(--font-sans);font-size:var(--fs-body);line-height:1.55;-webkit-font-smoothing:antialiased}
 a{color:var(--violet-soft)}
 button{font:inherit;cursor:pointer}
 h1,h2,h3{letter-spacing:-.02em}
@@ -23,15 +50,15 @@ h1,h2,h3{letter-spacing:-.02em}
 .shell{display:flex;min-height:100vh}
 aside{width:248px;flex:0 0 248px;padding:26px 18px;border-right:1px solid var(--line);background:rgba(8,12,34,.72);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:8px}
 .logo{font-size:27px;font-weight:800;letter-spacing:-.03em}
-.logo span{color:var(--violet2)}
+.logo span{background:linear-gradient(120deg,var(--gold-bright),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
 .tagline{color:var(--muted);font-size:13.5px;line-height:1.5;margin:2px 0 18px}
 nav{display:flex;flex-direction:column;gap:6px}
 nav button{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;color:#d5dbf7;border:1px solid transparent;padding:12px 13px;border-radius:12px;font-weight:600;font-size:15px;min-height:48px}
 .menu-btn{display:none;align-items:center;gap:9px;background:var(--card);color:var(--text);border:1px solid var(--line2);border-radius:12px;padding:11px 15px;font-weight:750;min-height:48px}
 .brandrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
-nav button:hover{background:var(--card);border-color:var(--line)}
-nav button.on{background:linear-gradient(135deg,#6d4bd8,#5438b8);color:#fff;border-color:#6d4bd8;box-shadow:0 8px 22px rgba(109,75,216,.35)}
-nav .ic{width:18px;text-align:center;flex:0 0 18px}
+nav button{transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease)} nav button:hover{background:var(--card);border-color:var(--line)}
+nav button.on{background:linear-gradient(135deg,#6d4bd8,#5438b8);color:#fff;border-color:#6d4bd8;box-shadow:var(--shadow-action),inset 3px 0 0 var(--gold)}
+nav .ic{width:20px;height:20px;flex:0 0 20px;display:inline-flex;align-items:center;justify-content:center;color:var(--violet-soft)} nav button.on .ic{color:var(--gold-bright)} .ic svg,.btn-ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto} .btn .btn-ic{vertical-align:-4px;margin-right:7px} .menu-btn .btn-ic{margin-right:0}
 .side-note{margin-top:auto;font-size:12px;color:var(--faint);line-height:1.6;border-top:1px solid var(--line);padding-top:14px}
 main{flex:1;min-width:0;padding:26px 30px 10px;max-width:1180px;margin:0 auto;width:100%}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
@@ -52,15 +79,15 @@ main{flex:1;min-width:0;padding:26px 30px 10px;max-width:1180px;margin:0 auto;wi
 .mode-toggle button{background:transparent;border:0;color:var(--muted);font:inherit;font-weight:750;padding:11px 18px;min-height:48px;cursor:pointer;letter-spacing:.06em}
 .mode-toggle button.on-demo{background:#b98a1f;color:#1a1200}
 .mode-toggle button.on-live{background:#1f7a55;color:#eafff3}
-body[data-mode="live"] .logo span{color:var(--green)}
+body[data-mode="live"] .logo span{background:none;color:var(--green)}
 body[data-mode="live"] .rec{border-color:#1f7a55;box-shadow:0 0 0 1px #1f7a55,0 18px 44px rgba(20,140,90,.22)}
 .view{display:none}.view.on{display:block;animation:fade .25s ease}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px;margin:14px 0}
-.card{background:linear-gradient(160deg,#131b42,var(--card2));border:1px solid var(--line);border-radius:var(--radius);padding:19px}
+.card{background:linear-gradient(160deg,var(--navy-700),var(--card2));border:1px solid var(--line-soft);border-radius:var(--radius);padding:19px;box-shadow:var(--shadow-card);transition:border-color .25s var(--ease),box-shadow .25s var(--ease)}
 .card h3{margin:0 0 8px;font-size:15px;color:#d5dbf7;font-weight:650}
 .card h2{margin:0 0 10px;font-size:20px}
-.big{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.big{font-variant-numeric:tabular-nums;font-size:30px;font-weight:800;letter-spacing:-.02em}
 .sub{color:var(--muted);font-size:15px;line-height:1.6}
 .small{font-size:13.5px;color:var(--faint);line-height:1.6}
 .hero{padding:30px;position:relative;overflow:hidden}
@@ -68,8 +95,8 @@ body[data-mode="live"] .rec{border-color:#1f7a55;box-shadow:0 0 0 1px #1f7a55,0 
 .hero h1{font-size:clamp(27px,4.6vw,43px);line-height:1.12;margin:12px 0;max-width:640px}
 .hero p{max-width:620px;position:relative;z-index:1}
 .hero .row{position:relative;z-index:1}
-.btn{background:linear-gradient(135deg,#7c5cff,#5b3fd1);color:#fff;border:0;padding:13px 19px;border-radius:13px;font-weight:700;font-size:15px;min-height:48px;box-shadow:0 8px 22px rgba(109,75,216,.32)}
-.btn:hover{filter:brightness(1.1)}
+.btn{transition:filter .2s var(--ease),transform .2s var(--ease),box-shadow .2s var(--ease);background:linear-gradient(135deg,var(--violet),var(--violet-deep));color:#fff;border:0;padding:13px 19px;border-radius:13px;font-weight:700;font-size:15px;min-height:48px;box-shadow:0 8px 22px rgba(109,75,216,.32)}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)} .btn:active{transform:translateY(0)}
 .btn.ghost{background:transparent;border:1px solid var(--line2);color:#dfe4ff;box-shadow:none}
 .btn.ghost:hover{background:var(--card)}
 .btn.small-btn{padding:10px 14px;font-size:14px;min-height:44px;border-radius:10px}
@@ -80,7 +107,7 @@ body[data-mode="live"] .rec{border-color:#1f7a55;box-shadow:0 0 0 1px #1f7a55,0 
 .notice.good{background:var(--green-bg);border:1px solid #1f7a55}
 .notice.info{background:#141b42;border:1px solid var(--line2)}
 .notice.warn{background:var(--amber-bg);border:1px solid #8a6d1f}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:12px;word-break:break-all}
 .kv{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.55}
 .kv:last-child{border-bottom:0}
 .kv b{text-align:right}
@@ -91,11 +118,11 @@ body[data-mode="live"] .rec{border-color:#1f7a55;box-shadow:0 0 0 1px #1f7a55,0 
 .list li{padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.55}
 .list li:last-child{border-bottom:0}
 .list .when{color:var(--faint);font-size:12px}
-table{width:100%;border-collapse:collapse;font-size:14px}
+table{font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--muted);font-weight:650;white-space:nowrap}
 .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.score{font-weight:800;color:var(--violet-soft);font-size:16px}
+.score{font-weight:800;color:var(--gold-bright);font-size:16px;font-variant-numeric:tabular-nums}
 .rec{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet),0 18px 44px rgba(80,50,200,.25)}
 label{font-size:14px;color:#d5dbf7;font-weight:600;display:block;margin-top:4px}
 input,select,textarea{width:100%;background:var(--bg2);border:1px solid var(--line2);color:var(--text);border-radius:12px;padding:13px;margin:7px 0 15px;font:inherit;font-size:15px;min-height:48px}
@@ -112,17 +139,17 @@ textarea{min-height:74px;resize:vertical}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .chip{background:var(--card);border:1px solid var(--line2);color:#dfe4ff;border-radius:999px;padding:10px 15px;font-size:14px;min-height:44px;font-weight:600}
 .chip.on{background:var(--violet);border-color:var(--violet);color:#fff}
-.price{font-size:24px;font-weight:800}
+.price{font-variant-numeric:tabular-nums;font-size:24px;font-weight:800}
 .price small{font-size:12px;color:var(--muted);font-weight:600}
 .weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:9px;margin:12px 0}
 .weights div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--muted)}
-.weights b{display:block;color:var(--text);font-size:17px;margin-bottom:1px}
+.weights b{font-variant-numeric:tabular-nums;display:block;color:var(--text);font-size:17px;margin-bottom:1px}
 footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;border-top:1px solid var(--line);margin-top:26px}
 .overlay{display:none;position:fixed;inset:0;background:rgba(3,5,18,.78);backdrop-filter:blur(4px);z-index:50;padding:18px;overflow-y:auto}
 .overlay.on{display:flex;align-items:flex-start;justify-content:center}
 .modal{background:linear-gradient(165deg,#151e4a,#0b1130);border:1px solid var(--line2);border-radius:22px;max-width:560px;width:100%;padding:26px;margin:auto;box-shadow:0 30px 80px rgba(0,0,0,.55)}
 .modal h2{margin:4px 0 6px;font-size:23px}
-.amount{font-size:38px;font-weight:800;letter-spacing:-.02em;margin:8px 0 2px}
+.amount{font-variant-numeric:tabular-nums;font-size:38px;font-weight:800;letter-spacing:-.02em;margin:8px 0 2px}
 .amount small{font-size:15px;color:var(--muted)}
 .modal .actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
 .modal .actions .btn{flex:1;min-width:140px;padding:14px}
@@ -136,7 +163,7 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
 .copy-btn{background:transparent;border:1px solid var(--line2);color:#dfe4ff;border-radius:10px;padding:9px 12px;font-weight:700;min-height:44px}
 .rec-hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap;background:linear-gradient(135deg,rgba(124,92,255,.24),rgba(20,28,72,.35));border:1px solid var(--line2);border-radius:16px;padding:18px;margin-top:12px}
 .rec-hero h2{font-size:26px;margin:4px 0}
-.score-badge{min-width:112px;text-align:center;background:rgba(6,10,28,.55);border:1px solid var(--violet2);border-radius:16px;padding:12px}
+ .score-badge{border-color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--gold-soft)} .score-badge{min-width:112px;text-align:center;background:rgba(6,10,28,.55);border:1px solid var(--violet2);border-radius:16px;padding:12px}
 .score-badge b{display:block;font-size:30px;color:#fff;line-height:1}
 .score-badge span{color:var(--muted);font-size:13px}
 .alt-list{display:grid;gap:10px;margin:12px 0}
@@ -151,12 +178,25 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
 .decision-receipt th,.decision-receipt td{border-color:#d1d5db;color:#111827}
 .receipt-warning{background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:12px 14px}
 .decision-receipt .copy-btn{color:#312e81;border-color:#a5b4fc;background:#eef2ff}
+
+/* Design-system utilities (replace inline styles) */
+.mt-10{margin-top:10px}.mt-14{margin-top:14px}.mt-16{margin-top:16px}.mt-18{margin-top:18px}
+.mb-0{margin-bottom:0}.m-0{margin:0}.between{justify-content:space-between}
+.big-md{font-size:21px}.grid-wide{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.grid-market{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid-rules{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:0}
+.grid-history{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:0}
+.flex-input{flex:1;min-width:220px}.kv-wide{max-width:70%}
+.pill-mini{padding:2px 8px;font-size:10px;min-height:0}
+.row-best{background:rgba(124,92,255,.10)}.tbl-block{display:block}
+.provider-title{margin-top:12px;font-size:18px}.is-hidden{display:none}
 @media print{
   body{background:#fff!important}
   .shell,.overlay{display:none!important}
   #decisionReceipt{display:block!important;box-shadow:none;border:0;margin:0;padding:0}
   #decisionReceipt .no-print{display:none!important}
 }
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 @media(max-width:860px){
   nav::-webkit-scrollbar{display:none}
   .shell{flex-direction:column}
@@ -191,14 +231,14 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
       <div class="logo">Agent<span>Pay</span></div>
       <div class="tagline">Intelligent payments. Explained decisions. Complete control.</div>
     </div>
-    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open navigation">☰ Menu</button>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open navigation"><svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg> Menu</button>
   </div>
   <nav id="nav" aria-label="AgentPay modules">
-    <button data-v="dash" class="on"><span class="ic">▦</span>Dashboard</button>
-    <button data-v="assistant"><span class="ic">✦</span>Assistant</button>
-    <button data-v="market"><span class="ic">⬡</span>Marketplace</button>
-    <button data-v="rules"><span class="ic">⚖</span>Spending Rules</button>
-    <button data-v="history"><span class="ic">☰</span>History</button>
+    <button data-v="dash" class="on"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span>Dashboard</button>
+    <button data-v="assistant"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>Assistant</button>
+    <button data-v="market"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7l1.5-3h13L20 7"/><path d="M4 7h16v3a3 3 0 0 1-6 0 3 3 0 0 1-4 0 3 3 0 0 1-6 0z"/><path d="M5 13v8h14v-8"/><path d="M9.5 21v-5h5v5"/></svg></span>Marketplace</button>
+    <button data-v="rules"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M12 6H5m7 0h7"/><path d="M5 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/><path d="M19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></svg></span>Spending Rules</button>
+    <button data-v="history"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5v14"/><path d="M4 5h13"/><path d="M4 12h16"/><path d="M4 19h10"/><circle cx="19" cy="17" r="3.2"/><path d="M19 15.2V17l1.3 1"/></svg></span>History</button>
   </nav>
   <div class="side-note">
     Stellar testnet demo. No real money moves on this page.<br><br>
@@ -233,7 +273,7 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
       <span class="pill">Testnet demo · no real money</span>
       <h1>Welcome to AgentPay.</h1>
       <p class="sub">Your agent finds the service. You approve the payment. AgentPay explains every choice in plain language — what it picked, what it rejected, what it costs, and where your spending rules stopped it.</p>
-      <div class="row" style="margin-top:16px">
+      <div class="row mt-16">
         <button class="btn" type="button" data-goto="assistant">Ask the Assistant</button>
         <button class="btn ghost" type="button" data-goto="market">Browse the Marketplace</button>
       </div>
@@ -242,13 +282,13 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
     <div class="grid">
       <div class="card">
         <h3>Your connected wallet (live)</h3>
-        <div class="big" id="walletState" style="font-size:21px">Not connected</div>
+        <div class="big big-md" id="walletState">Not connected</div>
         <p class="sub" id="walletDetail">Checking whether the Freighter wallet extension is available in this browser…</p>
         <button class="btn ghost small-btn" id="connectBtn2" type="button">Connect Freighter</button>
       </div>
       <div class="card">
         <h3>Network</h3>
-        <div class="big" style="font-size:21px">Stellar testnet</div>
+        <div class="big big-md">Stellar testnet</div>
         <p class="sub" id="netDetail">Contacting Horizon, Stellar's public API, for a live status check…</p>
       </div>
       <div class="card">
@@ -265,7 +305,7 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
       </div>
     </div>
 
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+    <div class="grid grid-wide">
       <div class="card">
         <h2>Recent transactions</h2>
         <p class="sub">Live from Horizon for the <b>historical proof payer account (demo evidence, not your wallet)</b>. Every line links to the public explorer.</p>
@@ -282,12 +322,12 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
       <div class="card">
         <h2>Quick access</h2>
         <div class="row">
-          <button class="btn ghost small-btn" type="button" data-goto="assistant">✦ Assistant</button>
-          <button class="btn ghost small-btn" type="button" data-goto="market">⬡ Marketplace</button>
-          <button class="btn ghost small-btn" type="button" data-goto="rules">⚖ Spending Rules</button>
-          <button class="btn ghost small-btn" type="button" data-goto="history">☰ History</button>
+          <button class="btn ghost small-btn" type="button" data-goto="assistant"><svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> Assistant</button>
+          <button class="btn ghost small-btn" type="button" data-goto="market"><svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7l1.5-3h13L20 7"/><path d="M4 7h16v3a3 3 0 0 1-6 0 3 3 0 0 1-4 0 3 3 0 0 1-6 0z"/><path d="M5 13v8h14v-8"/><path d="M9.5 21v-5h5v5"/></svg> Marketplace</button>
+          <button class="btn ghost small-btn" type="button" data-goto="rules"><svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M12 6H5m7 0h7"/><path d="M5 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/><path d="M19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></svg> Spending Rules</button>
+          <button class="btn ghost small-btn" type="button" data-goto="history"><svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5v14"/><path d="M4 5h13"/><path d="M4 12h16"/><path d="M4 19h10"/><circle cx="19" cy="17" r="3.2"/><path d="M19 15.2V17l1.3 1"/></svg> History</button>
         </div>
-        <div class="notice info" style="margin-bottom:0">
+        <div class="notice info mb-0">
           <b>Where x402 fits.</b> AgentPay is x402-ready. x402 handles the machine-to-machine payment request; AgentPay is the policy and explanation layer above it — comparing providers, enforcing your budget rules, and telling you why. We prove the classic USDC payment first, then the x402 route plugs into the same approval screen.
         </div>
       </div>
@@ -297,8 +337,8 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
   <!-- ================= ASSISTANT ================= -->
   <section class="view" id="v-assistant">
     <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">Assistant</h2>
+      <div class="row between">
+        <h2 class="m-0">Assistant</h2>
         <span class="pill sample">SAMPLE PROVIDER DATA</span>
         <span class="pill" id="enginePill">Local decision engine — AI model not configured</span>
       </div>
@@ -312,7 +352,7 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
       <div id="parsed"></div>
     </div>
 
-    <div class="card" style="margin-top:14px">
+    <div class="card mt-14">
       <h2>How the decision is weighted</h2>
       <p class="sub">Every provider is scored out of 100 with the same weights, so you can see exactly what the Assistant values — and argue with it. Price is scored against your stated budget; the other factors come from the provider record (sample data in this demo).</p>
       <div class="weights" id="weights"></div>
@@ -325,8 +365,8 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
   <!-- ================= MARKETPLACE ================= -->
   <section class="view" id="v-market">
     <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">Marketplace</h2>
+      <div class="row between">
+        <h2 class="m-0">Marketplace</h2>
         <span class="pill sample">SAMPLE LISTINGS</span>
       </div>
       <p class="sub">Services an agent can buy on your behalf. Every listing here is illustrative sample data with sample prices — it shows the shape of the marketplace, not live offers. Choosing “Review payment” runs the same spending-rule check and approval screen as the Assistant.</p>
@@ -334,8 +374,8 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
       <input id="marketSearch" type="search" placeholder="Search by name or keyword — e.g. transcription, image, data">
       <div class="chips" id="marketChips"></div>
     </div>
-    <div class="grid" id="marketGrid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
-    <p class="small" id="marketEmpty" style="display:none">No sample listings match that search. Try a different keyword or category.</p>
+    <div class="grid grid-market" id="marketGrid"></div>
+    <p class="small is-hidden" id="marketEmpty">No sample listings match that search. Try a different keyword or category.</p>
   </section>
 
   <!-- ================= SPENDING RULES ================= -->
@@ -343,7 +383,7 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
     <div class="card">
       <h2>Spending Rules</h2>
       <p class="sub">These rules are checked before every payment, whichever module starts it. If a rule fires, the payment stops and AgentPay names the exact rule — no silent failures, no quiet overrides. Changes apply immediately across the Dashboard, Assistant and Marketplace.</p>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:0">
+      <div class="grid grid-rules">
         <div>
           <label for="rulePerTx">Maximum per transaction (USDC)</label>
           <input id="rulePerTx" type="number" min="0" step="0.25" value="2">
@@ -367,16 +407,16 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
       </div>
       <div class="switchrow"><div><b>Admin token for rule changes</b><div class="sub">The backend refuses rule changes without its admin token. Paste it here only when you need to change rules; it is kept in this browser session only, never saved to the page or sent anywhere except the backend.</div></div></div>
       <label for="adminToken">Backend admin token (session only)</label>
-      <div class="row"><input id="adminToken" type="password" autocomplete="off" placeholder="Paste ADMIN_TOKEN to change rules" style="flex:1;min-width:220px">
+      <div class="row"><input id="adminToken" type="password" autocomplete="off" placeholder="Paste ADMIN_TOKEN to change rules" class="flex-input">
       <button class="btn ghost small-btn" id="adminTokenClear" type="button">Clear token</button></div>
       <div class="switchrow"><div><b>Backend connection</b><div class="sub" id="backendDetail">Checking for the AgentPay backend…</div></div></div>
       <label for="apiBase">Backend API address (leave empty when this page is served by the backend itself)</label>
-      <div class="row"><input id="apiBase" type="url" placeholder="https://your-backend.example" style="flex:1;min-width:220px">
+      <div class="row"><input id="apiBase" type="url" placeholder="https://your-backend.example" class="flex-input">
       <button class="btn ghost small-btn" id="apiBaseSave" type="button">Save &amp; reconnect</button></div>
       <div id="rulesNotice"></div>
     </div>
 
-    <div class="card" style="margin-top:14px">
+    <div class="card mt-14">
       <h2>See a rule stop a payment</h2>
       <p class="sub">This demo tries to approve the <b>$6.00</b> ReelCraft sample payment while your per-transaction maximum is <b id="demoRuleAmt">$2.00</b>. Watch the backend block it, with the exact rule named. The amount and recipient are checked against the server catalogue first, so editing them in the browser cannot talk past the rule.</p>
       <button class="btn ghost" id="blockedDemoBtn" type="button">Try to approve a $6.00 payment</button>
@@ -387,7 +427,7 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
   <!-- ================= HISTORY ================= -->
   <section class="view" id="v-history">
     <div class="card">
-      <div class="row" style="justify-content:space-between"><h2 style="margin:0">History — settled proof transactions</h2><span class="pill sample">DEMO EVIDENCE</span></div>
+      <div class="row between"><h2 class="m-0">History — settled proof transactions</h2><span class="pill sample">DEMO EVIDENCE</span></div>
       <p class="sub">These are real transactions on the Stellar testnet, recorded on 29 December 2026. Open any hash in the public explorer to verify it independently. The two accounts were funded, USDC trustlines were opened on both, then 5 Circle testnet USDC was bought through the Stellar DEX, and a 1.25 USDC payment settled from payer to provider. Those USDC payments are historical proof, shown separately from any new payment you approve and sign yourself.</p>
       <div class="tblwrap">
       <table>
@@ -396,7 +436,7 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
       </table>
       </div>
       <div class="history-cards" id="historyCards" aria-label="Proof transactions"></div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:0">
+      <div class="grid grid-history">
         <div>
           <h3>Historical proof payer (demo evidence)</h3>
           <p class="mono" id="histPayer"></p>
@@ -1036,14 +1076,14 @@ function renderBackendRecommendation(text, data, turn){
     ((turn && turn.aiError) ? ' <span class="small">' + esc(turn.aiError) + "</span>" : "") +
     ' <span class="small">' + esc(data.sampleNotice || "Sample providers only.") + "</span>");
   const rows = (data.providers || []).map(pr =>
-    "<tr" + (best && pr.id === best.id ? ' style="background:rgba(124,92,255,.10)"' : "") + ">" +
-    "<td><b>" + esc(pr.name) + '</b> <span class="pill sample" style="padding:2px 8px;font-size:10px">SAMPLE</span><br><span class="small">' +
+    "<tr" + (best && pr.id === best.id ? ' class="row-best"' : "") + ">" +
+    "<td><b>" + esc(pr.name) + '</b> <span class="pill sample pill-mini">SAMPLE</span><br><span class="small">' +
       esc(pr.category) + " · " + esc(pr.turnaround) + " · " + esc(pr.availability) + (pr.eligible ? "" : " · not eligible for this request") + "</span></td>" +
     "<td><b>" + money(pr.price) + '</b><br><span class="small">USDC · sample price</span></td>' +
     "<td>" + pr.scoreComponents.priceValue + "</td><td>" + pr.scoreComponents.quality + "</td><td>" + pr.scoreComponents.reliability + "</td>" +
     "<td>" + pr.scoreComponents.availability + "</td><td>" + pr.scoreComponents.fit + "</td>" +
     '<td class="score">' + pr.score + "</td></tr>").join("");
-  let html = '<div class="card" style="margin-top:14px"><h2>Comparison — decided by the backend</h2>' +
+  let html = '<div class="card mt-14"><h2>Comparison — decided by the backend</h2>' +
     '<p class="sub">Sample providers scored server-side on published weights: price value 30%, quality 25%, reliability 20%, availability 15%, fit 10%. Nothing here is a real review or live quote.</p>' +
     '<div class="tblwrap"><table><thead><tr><th>Provider (sample)</th><th>Price</th><th>Price score</th><th>Quality</th><th>Reliability</th><th>Availability</th><th>Fit</th><th>Total</th></tr></thead><tbody>' +
     rows + "</tbody></table></div></div>";
@@ -1051,20 +1091,20 @@ function renderBackendRecommendation(text, data, turn){
     const provider = { id:best.id, name:best.name, service:best.category + " (sample listing)", price:best.price, approved:true, recipient:best.recipient };
     state.lastRecommendation = { provider, budget:data.budget, category:data.category };
     const backendAlts = (data.providers || []).filter(pr => pr.id !== best.id);
-    html += '<div class="card rec" style="margin-top:14px">' +
-      '<div class="row" style="justify-content:space-between"><span class="pill">' + modeLabel() + ' · Backend recommendation</span><span class="pill sample">SAMPLE DATA — NOT A LIVE QUOTE</span></div>' +
+    html += '<div class="card rec mt-14">' +
+      '<div class="row between"><span class="pill">' + modeLabel() + ' · Backend recommendation</span><span class="pill sample">SAMPLE DATA — NOT A LIVE QUOTE</span></div>' +
       '<div class="rec-hero"><div><span class="pill sample">RECOMMENDED</span>' +
       "<h2>" + esc(best.name) + " — " + money(best.price) + ' <span class="small">USDC · sample price</span></h2>' +
-      '<p class="sub" style="margin:0">' + esc(best.category) + " · turnaround " + esc(best.turnaround) + "</p></div>" +
+      '<p class="sub m-0">' + esc(best.category) + " · turnaround " + esc(best.turnaround) + "</p></div>" +
       '<div class="score-badge"><b>' + best.score + '</b><span>score / 100</span></div></div>' +
       '<div class="kv"><span>Budget remaining</span><b>' + (data.budget ? money(Math.max(0, data.budget - best.price)) + " of " + money(data.budget) : "No budget stated") + "</b></div>" +
-      '<div class="kv"><span>Why this one</span><b style="max-width:70%">' + esc(best.why.join(" ")) + "</b></div>" +
-      '<div class="kv"><span>Disadvantages</span><b style="max-width:70%">' + esc(best.disadvantages.join(" ")) + "</b></div>" +
-      '<div class="kv"><span>Risk</span><b style="max-width:70%">' + esc(best.risk) + "</b></div>" +
-      '<div class="kv"><span>Evidence</span><b style="max-width:70%">' + esc(best.evidence.source + ". " + best.evidence.note) + "</b></div>" +
-      (backendAlts.length ? '<h3 style="margin-top:18px">Alternatives considered</h3><div class="alt-list">' +
-        backendAlts.map(pr => '<div class="alt-row"><span><b>' + esc(pr.name) + '</b> <span class="pill sample" style="padding:2px 8px;font-size:10px">SAMPLE</span><br><span class="small">' + esc(pr.turnaround) + " · " + esc(pr.availability) + '</span></span><span><b>' + money(pr.price) + '</b><br><span class="small">score ' + pr.score + " / 100</span></span></div>").join("") + "</div>" : "") +
-      '<div class="row" style="margin-top:16px"><button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.price) + "</button>" +
+      '<div class="kv"><span>Why this one</span><b class="kv-wide">' + esc(best.why.join(" ")) + "</b></div>" +
+      '<div class="kv"><span>Disadvantages</span><b class="kv-wide">' + esc(best.disadvantages.join(" ")) + "</b></div>" +
+      '<div class="kv"><span>Risk</span><b class="kv-wide">' + esc(best.risk) + "</b></div>" +
+      '<div class="kv"><span>Evidence</span><b class="kv-wide">' + esc(best.evidence.source + ". " + best.evidence.note) + "</b></div>" +
+      (backendAlts.length ? '<h3 class="mt-18">Alternatives considered</h3><div class="alt-list">' +
+        backendAlts.map(pr => '<div class="alt-row"><span><b>' + esc(pr.name) + '</b> <span class="pill sample pill-mini">SAMPLE</span><br><span class="small">' + esc(pr.turnaround) + " · " + esc(pr.availability) + '</span></span><span><b>' + money(pr.price) + '</b><br><span class="small">score ' + pr.score + " / 100</span></span></div>").join("") + "</div>" : "") +
+      '<div class="row mt-16"><button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.price) + "</button>" +
       '<button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' + receiptButtonsHtml() + '</div><div id="trustOut"></div></div>';
     $("assistantOut").innerHTML = html;
     setDecisionReceipt({
@@ -1095,7 +1135,7 @@ function renderBackendRecommendation(text, data, turn){
       logActivity("Trust explanation opened", "Backend recommendation for " + best.name + " explained from evidence.");
     });
   } else {
-    html += '<div class="notice warn" style="margin-top:14px"><b>Nothing recommended.</b> No sample provider is both available and inside the stated budget. AgentPay will not quietly overspend for you.</div>';
+    html += '<div class="notice warn mt-14"><b>Nothing recommended.</b> No sample provider is both available and inside the stated budget. AgentPay will not quietly overspend for you.</div>';
     $("assistantOut").innerHTML = html;
   }
   logActivity("Providers compared by backend", (data.providers || []).length + " sample providers scored server-side" +
@@ -1126,7 +1166,7 @@ function runAssistantLocal(providedText){
   const scored = pool.map(p => ({ p, s: scoreProvider(p, budget) }))
                      .sort((a, b) => b.s.total - a.s.total);
   if (!scored.length){
-    $("assistantOut").innerHTML = '<div class="notice warn" style="margin-top:14px">No sample providers exist in that category yet. Try transcription, image, video, writing, data or dev services.</div>';
+    $("assistantOut").innerHTML = '<div class="notice warn mt-14">No sample providers exist in that category yet. Try transcription, image, video, writing, data or dev services.</div>';
     return;
   }
   const best = scored[0], runner = scored[1];
@@ -1137,8 +1177,8 @@ function runAssistantLocal(providedText){
       ", above your " + money(budget) + " budget. AgentPay will not quietly overspend — raise the budget or choose a cheaper provider below.</div>" : "";
 
   const rows = scored.map(({ p, s }, i) =>
-    "<tr" + (i === 0 ? ' style="background:rgba(124,92,255,.10)"' : "") + ">" +
-    "<td><b>" + esc(p.name) + '</b> <span class="pill sample" style="padding:2px 8px;font-size:10px">SAMPLE</span><br><span class="small">' + esc(p.service) + " · " + esc(p.turnaround) + (p.approved ? " · approved list" : " · not on approved list") + "</span></td>" +
+    "<tr" + (i === 0 ? ' class="row-best"' : "") + ">" +
+    "<td><b>" + esc(p.name) + '</b> <span class="pill sample pill-mini">SAMPLE</span><br><span class="small">' + esc(p.service) + " · " + esc(p.turnaround) + (p.approved ? " · approved list" : " · not on approved list") + "</span></td>" +
     "<td><b>" + money(p.price) + '</b><br><span class="small">' + esc(p.unit) + "</span></td>" +
     "<td>" + s.parts.price + "</td><td>" + s.parts.quality + "</td><td>" + s.parts.reliability + "</td>" +
     "<td>" + s.parts.availability + "</td><td>" + s.parts.compatibility + "</td><td>" + s.parts.security + "</td><td>" + s.parts.value + "</td>" +
@@ -1157,32 +1197,32 @@ function runAssistantLocal(providedText){
 
   $("assistantOut").innerHTML =
     overBudgetNote +
-    '<div class="card" style="margin-top:14px"><h2>Comparison — sample providers, same weights for all</h2>' +
+    '<div class="card mt-14"><h2>Comparison — sample providers, same weights for all</h2>' +
     '<p class="sub">Scores are out of 100 per factor. Price is scored against your stated budget; the rest come from the sample provider records. Nothing here is a real review.</p>' +
     '<div class="tblwrap"><table><thead><tr><th>Provider (sample)</th><th>Price</th><th>Price score</th><th>Quality</th><th>Reliability</th><th>Availability</th><th>Compatibility</th><th>Security</th><th>Value</th><th>Total</th></tr></thead><tbody>' +
     rows + "</tbody></table></div></div>" +
 
-    '<div class="card rec" style="margin-top:14px">' +
-    '<div class="row" style="justify-content:space-between"><span class="pill">' + modeLabel() + ' · Recommendation</span><span class="pill sample">SAMPLE DATA — NOT A LIVE QUOTE</span></div>' +
+    '<div class="card rec mt-14">' +
+    '<div class="row between"><span class="pill">' + modeLabel() + ' · Recommendation</span><span class="pill sample">SAMPLE DATA — NOT A LIVE QUOTE</span></div>' +
     '<div class="rec-hero"><div><span class="pill sample">RECOMMENDED</span>' +
     "<h2>" + esc(best.p.name) + " — " + money(best.p.price) + ' <span class="small">' + esc(best.p.unit) + "</span></h2>" +
-    '<p class="sub" style="margin:0">' + esc(best.p.service) + " · turnaround " + esc(best.p.turnaround) + "</p></div>" +
+    '<p class="sub m-0">' + esc(best.p.service) + " · turnaround " + esc(best.p.turnaround) + "</p></div>" +
     '<div class="score-badge"><b>' + best.s.total + '</b><span>score / 100</span></div></div>' +
     '<div class="kv"><span>Budget remaining</span><b>' + (budget ? money(Math.max(0, budget - best.p.price)) + " of " + money(budget) : "No budget stated") + "</b></div>" +
-    '<div class="kv"><span>Why this one</span><b style="max-width:70%">' + esc(best.p.strength) + "</b></div>" +
-    '<div class="kv"><span>Why it beats the alternative</span><b style="max-width:70%">' + better + "</b></div>" +
-    '<div class="kv"><span>Disadvantages</span><b style="max-width:70%">' + esc(best.p.weakness) + "</b></div>" +
-    '<div class="kv"><span>Value for money</span><b style="max-width:70%">' + valueLine + "</b></div>" +
-    '<div class="kv"><span>Risk</span><b style="max-width:70%">' + esc(best.p.risk) + "</b></div>" +
-    '<div class="kv"><span>Evidence</span><b style="max-width:70%">The factor scores in the table above, weighted price 25%, quality 20%, reliability 20%, availability 10%, compatibility 10%, security 10%, value 5%. Sample records in this demo; verified delivery history in production.</b></div>' +
-    (scored.length > 1 ? '<h3 style="margin-top:18px">Alternatives considered</h3><div class="alt-list">' +
-      scored.slice(1).map(({p, s}) => '<div class="alt-row"><span><b>' + esc(p.name) + '</b> <span class="pill sample" style="padding:2px 8px;font-size:10px">SAMPLE</span><br><span class="small">' + esc(p.service) + " · " + esc(p.turnaround) + '</span></span><span><b>' + money(p.price) + '</b><br><span class="small">score ' + s.total + " / 100</span></span></div>").join("") + "</div>" : "") +
-    '<div class="row" style="margin-top:16px">' +
+    '<div class="kv"><span>Why this one</span><b class="kv-wide">' + esc(best.p.strength) + "</b></div>" +
+    '<div class="kv"><span>Why it beats the alternative</span><b class="kv-wide">' + better + "</b></div>" +
+    '<div class="kv"><span>Disadvantages</span><b class="kv-wide">' + esc(best.p.weakness) + "</b></div>" +
+    '<div class="kv"><span>Value for money</span><b class="kv-wide">' + valueLine + "</b></div>" +
+    '<div class="kv"><span>Risk</span><b class="kv-wide">' + esc(best.p.risk) + "</b></div>" +
+    '<div class="kv"><span>Evidence</span><b class="kv-wide">The factor scores in the table above, weighted price 25%, quality 20%, reliability 20%, availability 10%, compatibility 10%, security 10%, value 5%. Sample records in this demo; verified delivery history in production.</b></div>' +
+    (scored.length > 1 ? '<h3 class="mt-18">Alternatives considered</h3><div class="alt-list">' +
+      scored.slice(1).map(({p, s}) => '<div class="alt-row"><span><b>' + esc(p.name) + '</b> <span class="pill sample pill-mini">SAMPLE</span><br><span class="small">' + esc(p.service) + " · " + esc(p.turnaround) + '</span></span><span><b>' + money(p.price) + '</b><br><span class="small">score ' + s.total + " / 100</span></span></div>").join("") + "</div>" : "") +
+    '<div class="row mt-16">' +
       '<button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.p.price) + "</button>" +
       '<button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' + receiptButtonsHtml() +
     "</div>" +
     '<div id="trustOut"></div>' +
-    (withinBudget ? "" : '<p class="small" style="margin-top:10px">This recommendation is over your stated budget, so review carefully before approving anything.</p>') +
+    (withinBudget ? "" : '<p class="small mt-10">This recommendation is over your stated budget, so review carefully before approving anything.</p>') +
     "</div>";
 
   setDecisionReceipt({
@@ -1220,7 +1260,7 @@ function setDecisionReceipt(d){
   const altRows = (d.alternatives || []).map(a =>
     "<tr><td>" + esc(a.name) + "</td><td>" + money(a.price) + "</td><td>" + esc(a.score) + " / 100</td><td>" + esc(a.note || "") + "</td></tr>").join("");
   el.innerHTML =
-    '<div class="row no-print" style="justify-content:space-between"><b>Decision Receipt</b><span>' +
+    '<div class="row no-print between"><b>Decision Receipt</b><span>' +
     '<button class="copy-btn" type="button" id="receiptCopyBtn">Copy receipt</button> ' +
     '<button class="copy-btn" type="button" id="receiptShareBtn">Share</button> ' +
     '<button class="copy-btn" type="button" id="receiptPrintBtn">Print / save PDF</button></span></div>' +
@@ -1237,7 +1277,7 @@ function setDecisionReceipt(d){
     "<h3>Risk</h3><p>" + esc(d.risk) + "</p>" +
     "<h3>Evidence quality</h3><p>" + esc(d.evidenceQuality) + "</p>" +
     "<h3>Alternatives considered</h3>" +
-    (altRows ? '<div class="tblwrap" style="display:block"><table><thead><tr><th>Provider</th><th>Sample price</th><th>Score</th><th>Note</th></tr></thead><tbody>' + altRows + "</tbody></table></div>"
+    (altRows ? '<div class="tblwrap tbl-block"><table><thead><tr><th>Provider</th><th>Sample price</th><th>Score</th><th>Note</th></tr></thead><tbody>' + altRows + "</tbody></table></div>"
              : "<p>No alternative providers were available in this comparison.</p>") +
     '<p class="small">AgentPay — intelligent payments, explained decisions, complete control. Demo evidence and sample data are labelled; historical proof transactions are separate from any new payment.</p>';
   el.classList.add("on");
@@ -1305,9 +1345,9 @@ function renderMarket(){
   $("marketEmpty").style.display = items.length ? "none" : "block";
   $("marketGrid").innerHTML = items.map(p => {
     const catLabel = (CATEGORIES.find(c => c[0] === p.category) || [])[1] || p.category;
-    return '<div class="card"><div class="row" style="justify-content:space-between"><span class="pill">' + esc(catLabel) +
+    return '<div class="card"><div class="row between"><span class="pill">' + esc(catLabel) +
       '</span><span class="pill sample">SAMPLE</span></div>' +
-      "<h2 style='margin-top:12px;font-size:18px'>" + esc(p.name) + "</h2>" +
+      "<h2 class="provider-title">" + esc(p.name) + "</h2>" +
       '<p class="sub">' + esc(p.service) + ". Turnaround " + esc(p.turnaround) + ". " +
       (p.approved ? "On your approved list." : "<b>Not on your approved list</b> — the approved-only rule will block payment.") + "</p>" +
       '<div class="price">' + money(p.price) + ' <small>USDC · ' + esc(p.unit) + " · sample price</small></div>" +
@@ -1355,7 +1395,7 @@ function openApproval(provider, reason){
     '<div class="kv"><span>Recipient</span><b class="mono">' + esc(recipient) + "</b></div>" +
     '<div class="kv"><span>Network</span><b>Stellar testnet</b></div>' +
     '<div class="kv"><span>Network fee</span><b>About 0.00001 XLM, paid by the sender — the provider receives the full ' + money(amount) + "</b></div>" +
-    '<div class="kv"><span>Why</span><b style="max-width:70%">' + esc(reason) + "</b></div>" +
+    '<div class="kv"><span>Why</span><b class="kv-wide">' + esc(reason) + "</b></div>" +
     '<div class="kv"><span>Rules check</span><b>' + (state.backend.connected
       ? "Backend will check per-transaction maximum " + money(state.rules.perTx) + ", daily limit, approved providers and approval on submit"
       : "Backend unreachable — local demo check only; the backend will not govern this") + "</b></div>" +
@@ -1538,12 +1578,12 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal()
 /* ---------------- history ---------------- */
 function renderHistory(){
   $("historyBody").innerHTML = HISTORY.map(([step, what, hash, status, amount, date, recipient]) =>
-    "<tr><td><b>" + esc(step) + '</b><br><span class="pill sample" style="padding:2px 8px;font-size:10px">DEMO EVIDENCE</span></td><td>' + esc(what) +
+    "<tr><td><b>" + esc(step) + '</b><br><span class="pill sample pill-mini">DEMO EVIDENCE</span></td><td>' + esc(what) +
     "</td><td><b>" + esc(status) + "</b><br>" + esc(amount) + "</td><td>" + esc(date) + "</td><td>" + esc(recipient) +
     '</td><td class="mono">' + esc(hash) + '<br><button class="copy-btn" type="button" data-copy-hash="' + esc(hash) + '">Copy hash</button></td>' +
     '<td><a href="' + EXPLORER + hash + '" target="_blank" rel="noopener">Explorer ↗</a></td></tr>').join("");
   $("historyCards").innerHTML = HISTORY.map(([step, what, hash, status, amount, date, recipient]) =>
-    '<article class="tx-card"><div class="row" style="justify-content:space-between"><span class="pill sample">DEMO EVIDENCE</span><b>' + esc(amount) + "</b></div>" +
+    '<article class="tx-card"><div class="row between"><span class="pill sample">DEMO EVIDENCE</span><b>' + esc(amount) + "</b></div>" +
     "<h3>" + esc(step) + '</h3><p class="sub">' + esc(what) + "</p>" +
     '<div class="tx-meta"><div><span>Status</span>' + esc(status) + '</div><div><span>Date</span>' + esc(date) +
     '</div><div><span>Recipient</span>' + esc(recipient) + '</div><div><span>Network</span>Stellar testnet</div></div>' +
