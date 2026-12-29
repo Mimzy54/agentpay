@@ -8,7 +8,7 @@
  *   POST /api/payments/approve  server-side spending-rule gate
  *   GET  /api/rules             current rules + today's reserved total
  *   PUT  /api/rules             validated partial rule update
- *   POST /api/ai                optional AI proxy (501 unless AI_API_KEY set)
+ *   POST /api/ai                assistant turn (local engine; model phrases reply if AI_API_KEY set)
  *
  * Honest boundaries, by design:
  *  - Providers are labelled samples; there are no live provider integrations.
@@ -24,6 +24,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const pathMod = require('node:path');
 const { recommend } = require('./decision');
+const { assist, AI_ENGINE_LABEL } = require('./assistant');
 const { DEFAULT_RULES, validateRules, evaluatePayment } = require('./rules');
 
 const USDC_ISSUER_TESTNET =
@@ -113,21 +114,39 @@ function healthBody(state) {
   };
 }
 
+/**
+ * POST /api/ai — the assistant turn.
+ *
+ * The recommendation always comes from the local parser + decision
+ * engine, so prices, scores and eligibility can never be invented by a
+ * language model. If AI_API_KEY is configured (backend environment
+ * only, never the browser), the model is asked to phrase the reply
+ * from the engine's evidence; if it fails, the engine's own words are
+ * returned and labelled. With no key, the assistant still works and
+ * says plainly that no AI model is configured. Nothing is faked.
+ */
 async function handleAi(req, res, body) {
-  if (!process.env.AI_API_KEY) {
-    return sendJson(req, res, 501, {
-      error: 'ai_not_configured',
-      message:
-        'The AI proxy is not configured on this server. Set AI_API_KEY (and optionally AI_API_URL and AI_MODEL) in the backend environment to enable POST /api/ai. Recommendations and spending rules work without it.',
-    });
-  }
-
-  const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
-  const messages = Array.isArray(body.messages) ? body.messages : null;
-  if (!prompt && !messages) {
+  const request =
+    (typeof body.request === 'string' && body.request.trim()) ||
+    (typeof body.prompt === 'string' && body.prompt.trim()) ||
+    (typeof body.message === 'string' && body.message.trim()) ||
+    '';
+  if (!request) {
     return sendJson(req, res, 400, {
       error: 'invalid_request',
-      message: 'Send { "prompt": "..." } or { "messages": [...] }.',
+      message: 'Send { "request": "what you need", "mode": "demo" }.',
+    });
+  }
+  const mode = body.mode === 'live' ? 'live' : 'demo';
+  const context =
+    body.context && typeof body.context === 'object' ? body.context : null;
+  const turn = assist({ request, mode, context });
+
+  if (!process.env.AI_API_KEY) {
+    return sendJson(req, res, 200, {
+      ...turn,
+      aiConfigured: false,
+      text: turn.reply,
     });
   }
 
@@ -135,7 +154,6 @@ async function handleAi(req, res, body) {
   const model = process.env.AI_MODEL || 'gpt-4o-mini';
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30_000);
-
   try {
     const upstream = await fetch(url, {
       method: 'POST',
@@ -146,26 +164,57 @@ async function handleAi(req, res, body) {
       },
       body: JSON.stringify({
         model,
-        messages: messages || [{ role: 'user', content: prompt }],
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You phrase AgentPay assistant replies. Use ONLY the evidence JSON provided. ' +
+              'Never invent providers, prices, reviews, scores or availability. Sample data ' +
+              'must stay labelled sample. Keep it professional and concise.',
+          },
+          {
+            role: 'user',
+            content:
+              `User request: ${request}\nMode: ${mode}\n` +
+              `Decision-engine evidence: ${JSON.stringify({
+                status: turn.status,
+                parsed: turn.parsed,
+                reply: turn.reply,
+                recommended: turn.recommendation?.recommended || null,
+              })}\nWrite the assistant reply from this evidence only.`,
+          },
+        ],
       }),
     });
     const data = await upstream.json().catch(() => null);
-    if (!upstream.ok) {
-      return sendJson(req, res, 502, {
-        error: 'ai_upstream_error',
-        message: `The configured AI provider returned HTTP ${upstream.status}. Check AI_API_URL, AI_MODEL and the key, then try again.`,
+    const text = data?.choices?.[0]?.message?.content ?? data?.output_text ?? null;
+    if (!upstream.ok || !text) {
+      // Honest degradation: engine words, labelled, no pretend AI reply.
+      return sendJson(req, res, 200, {
+        ...turn,
+        aiConfigured: true,
+        aiError: `Configured AI provider returned HTTP ${upstream.status}; showing the decision engine reply instead.`,
+        text: turn.reply,
       });
     }
-    const text =
-      data?.choices?.[0]?.message?.content ?? data?.output_text ?? null;
-    return sendJson(req, res, 200, { model, text, raw: text ? undefined : data });
+    return sendJson(req, res, 200, {
+      ...turn,
+      engine: 'ai+local',
+      engineLabel: AI_ENGINE_LABEL,
+      aiConfigured: true,
+      model,
+      reply: text,
+      text,
+    });
   } catch (err) {
-    return sendJson(req, res, 502, {
-      error: 'ai_upstream_unreachable',
-      message:
+    return sendJson(req, res, 200, {
+      ...turn,
+      aiConfigured: true,
+      aiError:
         err.name === 'AbortError'
-          ? 'The configured AI provider did not answer within 30 seconds.'
-          : 'The configured AI provider could not be reached from this server.',
+          ? 'Configured AI provider did not answer within 30 seconds; showing the decision engine reply instead.'
+          : 'Configured AI provider could not be reached; showing the decision engine reply instead.',
+      text: turn.reply,
     });
   } finally {
     clearTimeout(timeout);
@@ -351,7 +400,7 @@ if (require.main === module) {
     console.log(`AgentPay running at http://${host}:${port} (frontend + /api/*)`);
     console.log('Stellar testnet · sample providers · approved = pending wallet signature, never settled');
     if (!process.env.AI_API_KEY) {
-      console.log('AI proxy disabled: AI_API_KEY is not set (POST /api/ai returns 501).');
+      console.log('AI model not configured: assistant uses the labelled local decision engine.');
     }
   });
 }

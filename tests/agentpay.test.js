@@ -248,7 +248,7 @@ test('HTTP: health, recommend, rules round-trip and approval gate', async () => 
   });
 });
 
-test('HTTP: AI proxy answers an honest 501 when AI_API_KEY is not set', async () => {
+test('HTTP: /api/ai without a key uses the labelled local engine, never fake AI', async () => {
   const previous = process.env.AI_API_KEY;
   delete process.env.AI_API_KEY;
   try {
@@ -256,12 +256,18 @@ test('HTTP: AI proxy answers an honest 501 when AI_API_KEY is not set', async ()
       const res = await fetch(`${base}/api/ai`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: 'hello' }),
+        body: JSON.stringify({
+          request: 'Find a transcription service for my audio file. My maximum budget is $2.',
+          mode: 'demo',
+        }),
       });
-      assert.equal(res.status, 501);
+      assert.equal(res.status, 200);
       const body = await res.json();
-      assert.equal(body.error, 'ai_not_configured');
-      assert.match(body.message, /AI_API_KEY/);
+      assert.equal(body.aiConfigured, false);
+      assert.equal(body.engine, 'local');
+      assert.match(body.engineLabel, /AI model not configured/);
+      assert.equal(body.status, 'recommendation');
+      assert.equal(body.recommendation.recommended.name, 'ClearScript Sample');
     });
   } finally {
     if (previous !== undefined) process.env.AI_API_KEY = previous;

@@ -171,8 +171,28 @@ function money(n) {
   return `$${Number(n).toFixed(2)}`;
 }
 
-function scoreProvider(provider, { budget = null, request = '' } = {}) {
+/** "~10 min" / "~2 hours" / "Instant" -> minutes, or null if unknown. */
+function turnaroundMinutes(turnaround) {
+  const s = String(turnaround || '').toLowerCase();
+  if (s.includes('instant')) return 0;
+  const match = s.match(/(\d+(?:\.\d+)?)\s*(min|hour|hr)/);
+  if (!match) return null;
+  return /hour|hr/.test(match[2]) ? Number(match[1]) * 60 : Number(match[1]);
+}
+
+function scoreProvider(provider, { budget = null, request = '', constraints = {} } = {}) {
   const withinBudget = budget === null || provider.price <= budget;
+  const minutes = turnaroundMinutes(provider.turnaround);
+  const tooSlow =
+    constraints.maxTurnaroundMinutes != null &&
+    minutes !== null &&
+    minutes > constraints.maxTurnaroundMinutes;
+  const missingTimestamps =
+    constraints.needsTimestamps && !provider.tags.includes('timestamps');
+  const languageMismatch =
+    constraints.language &&
+    constraints.language !== 'english' &&
+    !provider.tags.includes('multilingual');
 
   const priceValue =
     budget && budget > 0
@@ -182,7 +202,16 @@ function scoreProvider(provider, { budget = null, request = '' } = {}) {
 
   const words = String(request).toLowerCase();
   const tagHits = provider.tags.filter((tag) => words.includes(tag)).length;
-  const fitScore = Math.min(100, 70 + tagHits * 15);
+  let fitScore = Math.min(100, 70 + tagHits * 15);
+  // Stated constraints move the fit score in the open, never silently.
+  if (constraints.needsTimestamps) fitScore += provider.tags.includes('timestamps') ? 10 : -25;
+  if (constraints.language && constraints.language !== 'english') {
+    fitScore += provider.tags.includes('multilingual') ? 10 : -25;
+  }
+  if (constraints.maxTurnaroundMinutes != null && minutes !== null) {
+    fitScore += tooSlow ? -25 : 5;
+  }
+  fitScore = Math.max(0, Math.min(100, fitScore));
 
   const components = {
     priceValue: round1(priceValue),
@@ -243,9 +272,31 @@ function scoreProvider(provider, { budget = null, request = '' } = {}) {
       `Weaker sample reliability score (${provider.reliability}/100).`
     );
   }
+  if (tooSlow) {
+    disadvantages.push(
+      `Too slow for this request: turnaround ${provider.turnaround} against your ${constraints.maxTurnaroundMinutes}-minute limit.`
+    );
+  }
+  if (missingTimestamps) {
+    disadvantages.push('No timestamps in the sample listing, which you asked for.');
+  }
+  if (languageMismatch) {
+    disadvantages.push(
+      `No ${constraints.language} support shown in the sample listing.`
+    );
+  }
+  if (constraints.needsSpeakerLabels && !provider.tags.includes('speaker-labels')) {
+    disadvantages.push('Speaker labels are not shown in the sample listing.');
+  }
+  if (constraints.needsHumanReview && !provider.tags.includes('human-review')) {
+    disadvantages.push('No human review pass in the sample listing.');
+  }
+  if (constraints.needsCommercialLicence && !provider.tags.includes('commercial-licence')) {
+    disadvantages.push('Commercial licence is not shown in the sample listing.');
+  }
 
   let riskLevel = 'low';
-  if (!withinBudget || provider.availability !== 'Available') riskLevel = 'high';
+  if (!withinBudget || provider.availability !== 'Available' || tooSlow) riskLevel = 'high';
   else if (provider.reliability < 85 || provider.quality < 80) riskLevel = 'medium';
 
   const risk =
@@ -268,7 +319,7 @@ function scoreProvider(provider, { budget = null, request = '' } = {}) {
     recipient: provider.recipient,
     sample: true,
     withinBudget,
-    eligible: withinBudget && provider.availability === 'Available',
+    eligible: withinBudget && provider.availability === 'Available' && !tooSlow,
     score,
     scoreComponents: components,
     scoreWeights: SCORE_WEIGHTS,
@@ -291,7 +342,7 @@ function scoreProvider(provider, { budget = null, request = '' } = {}) {
  * -> ranked sample providers, a recommendation only if one is eligible and
  *    inside budget, and the reasoning a person needs to disagree with it.
  */
-function recommend({ request = '', budget = null, category = null } = {}) {
+function recommend({ request = '', budget = null, category = null, constraints = {} } = {}) {
   const resolvedBudget =
     budget === null || budget === undefined ? parseBudget(request) : Number(budget);
   const resolvedCategory = category || inferCategory(request);
@@ -307,7 +358,7 @@ function recommend({ request = '', budget = null, category = null } = {}) {
   }
 
   const scored = pool.map((p) =>
-    scoreProvider(p, { budget: resolvedBudget, request })
+    scoreProvider(p, { budget: resolvedBudget, request, constraints })
   );
 
   // Eligible providers first, then the rest, each by score. An over-budget
@@ -347,6 +398,7 @@ module.exports = {
   SCORE_WEIGHTS,
   inferCategory,
   parseBudget,
+  turnaroundMinutes,
   scoreProvider,
   recommend,
 };

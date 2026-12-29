@@ -77,7 +77,7 @@ The suite covers decision scoring inside budget, each spending rule blocking wit
 | `POST /api/payments/approve` | Checks `{ amount, provider, userApproved }` against your rules; returns `blocked` with the exact rule, or `approved-pending-wallet-signature` |
 | `GET /api/rules` | Current rules, today's reserved total and remaining allowance |
 | `PUT /api/rules` | Validated partial update of the rules |
-| `POST /api/ai` | Optional AI proxy; answers `501` with setup instructions unless `AI_API_KEY` is set |
+| `POST /api/ai` | Assistant turn: parses category, budget and constraints, asks clarifying questions instead of guessing, returns the decision-engine recommendation with why/disadvantages/risk/evidence. With `AI_API_KEY` set, a model phrases the reply from that evidence; without it, the reply is the transparent local engine and is labelled “AI model not configured” |
 
 A recommendation request:
 
@@ -116,12 +116,31 @@ Copy `.env.example` to `.env` and adjust what you need. The backend reads the pr
 node --env-file=.env backend/server.js
 ```
 
+### Assistant and the optional AI model
+
+The assistant works with no AI key and no spend. `backend/assistant.js` reads the
+service category, maximum budget and stated constraints (turnaround, language,
+timestamps, speaker labels) from your words, asks a clarifying question when the
+category or budget is missing instead of guessing, and passes the result to the
+decision engine. “Why should I trust this recommendation?” is answered from the
+engine's own evidence: published weights, runner-up, disadvantages, risk and the
+sample-data limit.
+
+To add a real model, set `AI_API_KEY`, `AI_API_URL` and `AI_MODEL` in the
+**backend** environment only. Any OpenAI-compatible chat-completions endpoint
+works, including free-tier providers that offer one — for example a free
+OpenRouter or Groq key with their OpenAI-compatible base URL and a free model
+name. Check the provider's current free terms yourself; AgentPay ships no key
+and makes no paid calls on its own. The model only phrases the reply from the
+decision engine's evidence — it cannot invent providers, prices or scores, and
+if it fails the engine's own words are shown and labelled.
+
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `PORT` | Port the backend listens on | `8787` |
 | `HOST` | Interface to bind | `0.0.0.0` |
 | `CORS_ORIGIN` | Browser origin allowed to call the API; set your frontend's exact origin in production | `*` |
-| `AI_API_KEY` | Enables `POST /api/ai`; without it the endpoint returns an honest `501` | unset |
+| `AI_API_KEY` | Optional. Enables model-phrased assistant replies; without it `/api/ai` uses the labelled local decision engine. Backend environment only — never put a key in the frontend or repo | unset |
 | `AI_API_URL` | OpenAI-compatible chat-completions endpoint for the proxy | `https://api.openai.com/v1/chat/completions` |
 | `AI_MODEL` | Model name sent to that endpoint | `gpt-4o-mini` |
 | `STELLAR_HORIZON_URL` | Horizon endpoint reported by the health check | `https://horizon-testnet.stellar.org` |
@@ -176,7 +195,7 @@ The two halves deploy separately, which is the point: a static page anyone can o
 node backend/server.js
 ```
 
-Set `PORT` if your host does not provide one, and set `CORS_ORIGIN` to your GitHub Pages origin (for example `https://your-username.github.io`) instead of the local-testing default. Add `AI_API_KEY` only if you want the AI proxy; everything else works without it.
+Set `PORT` if your host does not provide one, and set `CORS_ORIGIN` to your GitHub Pages origin (for example `https://your-username.github.io`) instead of the local-testing default. Add `AI_API_KEY` only if you want model-phrased assistant replies; everything works without it through the labelled local decision engine.
 
 One warning that matters: the backend has **no authentication** in this build, which is acceptable for a local or demo deployment and not acceptable for a public one. Anyone who can reach `PUT /api/rules` can change the limits. Add authentication before exposing a rules endpoint you care about.
 
@@ -196,7 +215,8 @@ agentpay/
   docs/stellar-pay.js    shared payment module (browser + Node tests)
   docs/vendor/           vendored Stellar SDK + Freighter API bundles
   backend/
-    server.js            HTTP API, CORS, optional AI proxy
+    server.js            HTTP API, CORS, assistant endpoint
+    assistant.js         Transparent local parser: category, budget, constraints, clarification, trust answer
     decision.js          sample catalogue and explained scoring
     rules.js             spending-rule validation and enforcement
   tests/                 node:test suites (decision, rules, API, payment module)

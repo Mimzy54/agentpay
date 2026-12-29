@@ -29,7 +29,7 @@ test('server serves the frontend same-origin with backend wiring', async () => {
     assert.equal(page.status, 200);
     assert.match(page.headers.get('content-type'), /text\/html/);
     const html = await page.text();
-    for (const needle of ['/api/recommend', '/api/payments/approve', '/api/rules',
+    for (const needle of ['/api/ai', '/api/payments/approve', '/api/rules',
       'Backend unreachable', 'backend did not govern', 'awaiting wallet signature',
       'Historical proof payment']) {
       assert.ok(html.includes(needle), `page must contain: ${needle}`);

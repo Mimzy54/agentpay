@@ -254,8 +254,9 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
       <div class="row" style="justify-content:space-between">
         <h2 style="margin:0">Assistant</h2>
         <span class="pill sample">SAMPLE PROVIDER DATA</span>
+        <span class="pill" id="enginePill">Local decision engine — AI model not configured</span>
       </div>
-      <p class="sub">Describe what you need and your maximum budget. The Assistant reads the category and budget from your words, scores every matching provider against the same published weights, and explains the recommendation — including its weaknesses. Provider names, prices and scores on this page are illustrative sample data, not live listings or real reviews.</p>
+      <p class="sub">Describe what you need and your maximum budget. The Assistant reads the category, budget and constraints (turnaround, language, timestamps) from your words, asks rather than guesses when something is missing, scores every matching provider against the same published weights, and explains the recommendation — including its weaknesses. When no AI model is configured on the backend it says so and uses the transparent local decision engine; it never fakes AI. Provider names, prices and scores here are illustrative sample data, not live listings or real reviews.</p>
       <label for="askInput">Your request</label>
       <textarea id="askInput">Find a transcription service for my audio file. My maximum budget is $2.</textarea>
       <div class="row">
@@ -479,7 +480,9 @@ const state = {
   wallet: { detected:false, connected:false, address:null, network:null },
   lastRecommendation: null,
   marketCategory: "all",
-  backend: { connected:false, base:"" },
+  backend: { connected:false, base:"", aiConfigured:false },
+  pendingRequest: null,
+  lastTurn: null,
   mode: "demo" /* "demo" | "live" — two separate environments */
 };
 const $ = id => document.getElementById(id);
@@ -862,32 +865,65 @@ function renderWeights(){
 
 
 async function runAssistant(){
-  if (state.mode === "live" && !LIVE_PROVIDERS.length){
-    liveBlockedNotice($("parsed"));
-    $("assistantOut").innerHTML = "";
-    logActivity("Live recommendation blocked", "No live providers configured; sample data not shown as real.");
-    return;
+  const rawText = $("askInput").value.trim();
+  if (!rawText){ notice($("parsed"), "warn", "Describe what you need first, with a budget if you have one."); return; }
+  // Follow-up to a clarifying question: merge the answer with the
+  // original request instead of making the user retype everything.
+  let text = rawText;
+  if (state.pendingRequest){
+    const p = parseRequest(rawText);
+    if (!p.category || p.budget === null) text = state.pendingRequest + " " + rawText;
   }
-  const text = $("askInput").value.trim();
-  if (!text){ notice($("parsed"), "warn", "Describe what you need first, with a budget if you have one."); return; }
   $("askBtn").disabled = true;
   try {
-    const data = await api("/api/recommend", { method:"POST", body: JSON.stringify({ request:text }) });
-    state.backend.connected = true; renderBackend();
-    renderBackendRecommendation(text, data);
+    const turn = await api("/api/ai", { method:"POST", body: JSON.stringify({
+      request: text, mode: state.mode,
+      context: state.lastTurn && state.lastTurn.recommendation
+        ? { recommendation: state.lastTurn.recommendation } : null
+    }) });
+    state.backend.connected = true;
+    state.backend.aiConfigured = Boolean(turn.aiConfigured);
+    $("enginePill").textContent = turn.engineLabel || "Local decision engine";
+    renderBackend();
+    state.lastTurn = turn;
+    if (turn.status === "needs_clarification"){
+      state.pendingRequest = text;
+      notice($("parsed"), "warn", "<b>" + esc(turn.engineLabel) + ".</b> " + esc(turn.reply) +
+        ' <span class="small">Answer in the box above and press Compare providers again — your original request is kept.</span>');
+      $("assistantOut").innerHTML = "";
+      logActivity("Assistant asked a clarifying question", (turn.questions || []).join(" "));
+      $("askInput").focus();
+      return;
+    }
+    state.pendingRequest = null;
+    if (turn.status === "live_blocked"){
+      liveBlockedNotice($("parsed"));
+      $("assistantOut").innerHTML = "";
+      logActivity("Live recommendation blocked", "No live providers configured; sample data not shown as real.");
+      return;
+    }
+    if (turn.status === "trust_explanation"){
+      notice($("parsed"), "info", "<b>" + esc(turn.engineLabel) + ".</b> " + esc(turn.reply));
+      logActivity("Trust explanation", "Answered from decision-engine evidence.");
+      return;
+    }
+    if (turn.recommendation){
+      renderBackendRecommendation(text, turn.recommendation, turn);
+      return;
+    }
+    notice($("parsed"), "warn", esc(turn.reply || "Nothing recommended."));
   } catch(e){
     state.backend.connected = false; renderBackend();
-    notice($("parsed"), "warn", "<b>Backend unreachable, so this is the local demo.</b> " + esc(e.message) +
-      " The comparison below was scored in your browser; the backend did not govern it. Connect the backend in Spending Rules for server-side decisions.");
-    runAssistantLocal();
-    // keep the honest banner above the local parsed note
-    const banner = $("parsed").innerHTML;
+    $("enginePill").textContent = "Local decision engine — backend unreachable";
+    runAssistantLocal(text);
     logActivity("Assistant fallback", "Backend unreachable; local demo comparison shown and labelled.");
   } finally { $("askBtn").disabled = false; }
 }
-function renderBackendRecommendation(text, data){
+function renderBackendRecommendation(text, data, turn){
   const best = data.recommended;
-  notice($("parsed"), "info", "<b>Backend decision.</b> " + esc(data.explanation) +
+  notice($("parsed"), "info", "<b>" + esc((turn && turn.engineLabel) || "Backend decision") + ".</b> " +
+    esc((turn && turn.reply) || data.explanation) +
+    ((turn && turn.aiError) ? ' <span class="small">' + esc(turn.aiError) + "</span>" : "") +
     ' <span class="small">' + esc(data.sampleNotice || "Sample providers only.") + "</span>");
   const rows = (data.providers || []).map(pr =>
     "<tr" + (best && pr.id === best.id ? ' style="background:rgba(124,92,255,.10)"' : "") + ">" +
@@ -918,9 +954,18 @@ function renderBackendRecommendation(text, data){
     $("reviewBtn").addEventListener("click", () => requestPayment(provider,
       "The backend recommended " + best.name + " scoring " + best.score + " / 100 on published weights" +
       (data.budget ? " inside your " + money(data.budget) + " budget" : "") + ". Sample listing."));
-    $("trustBtn").addEventListener("click", () => {
-      notice($("trustOut"), "info", "<b>Because the working is shown and the server decides.</b> Weights are published, every provider carries disadvantages and risk, over-budget providers stay visible but cannot be recommended, and payment approval is checked again on the backend against your spending rules. <b>Honest limit:</b> provider records are labelled sample data, so scores demonstrate the method, not a real provider's quality.");
-      logActivity("Trust explanation opened", "Backend recommendation for " + best.name + " explained.");
+    $("trustBtn").addEventListener("click", async () => {
+      try {
+        const turn = await api("/api/ai", { method:"POST", body: JSON.stringify({
+          request: "Why should I trust this recommendation?", mode: state.mode,
+          context: { recommendation: data }
+        }) });
+        $("enginePill").textContent = turn.engineLabel || $("enginePill").textContent;
+        notice($("trustOut"), "info", "<b>" + esc(turn.engineLabel) + ".</b> " + esc(turn.reply));
+      } catch(e){
+        notice($("trustOut"), "info", "<b>Because the working is shown and the server decides.</b> Weights are published, every provider carries disadvantages and risk, over-budget providers stay visible but cannot be recommended, and payment approval is checked again on the backend against your spending rules. <b>Honest limit:</b> provider records are labelled sample data, so scores demonstrate the method, not a real provider's quality.");
+      }
+      logActivity("Trust explanation opened", "Backend recommendation for " + best.name + " explained from evidence.");
     });
   } else {
     html += '<div class="notice warn" style="margin-top:14px"><b>Nothing recommended.</b> No sample provider is both available and inside the stated budget. AgentPay will not quietly overspend for you.</div>';
@@ -930,12 +975,22 @@ function renderBackendRecommendation(text, data){
     (best ? "; " + best.name + " recommended at " + money(best.price) + "." : "; nothing recommended."));
 }
 
-function runAssistantLocal(){
-  const text = $("askInput").value.trim();
+function runAssistantLocal(providedText){
+  const text = (providedText || $("askInput").value).trim();
   const { category, budget } = parseRequest(text);
+  if (!category || budget === null){
+    state.pendingRequest = text;
+    notice($("parsed"), "warn", "<b>Local decision engine — backend unreachable, AI model not configured.</b> " +
+      (!category ? "What kind of service do you need — transcription, image, video, writing, data or dev APIs? " : "") +
+      (budget === null ? "What is your maximum budget in USDC? I will not guess a budget." : "") +
+      ' <span class="small">Answer above and press Compare providers again.</span>');
+    $("assistantOut").innerHTML = "";
+    return;
+  }
+  state.pendingRequest = null;
   const catLabel = category ? (CATEGORIES.find(c => c[0] === category) || [])[1] : null;
   notice($("parsed"), "warn",
-    "<b>Local demo — backend did not govern this comparison.</b> <b>What I understood:</b> " +
+    "<b>Local decision engine — backend did not govern this comparison, AI model not configured.</b> <b>What I understood:</b> " +
     (category ? "you need a <b>" + esc(catLabel.toLowerCase()) + "</b> service" : "I could not identify a service category, so I compared the full sample catalogue") +
     (budget ? " with a maximum budget of <b>" + money(budget) + "</b>." : ", and no budget was stated, so price was scored neutrally.") +
     ' <span class="small">All providers below are labelled sample data.</span>');
