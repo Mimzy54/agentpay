@@ -233,6 +233,31 @@ consistent stroke. Reduced-motion preferences are respected. This foundation
 changes presentation only — business logic, Demo/Live separation, Freighter
 signing and Stellar payments are unchanged.
 
+## Dashboard
+
+The Dashboard is the first screen and leads with the AI, not the balances.
+A premium welcome explains the three steps — discover, evaluate and explain,
+approve and pay — followed by an AI decision overview counted from actual
+session activity: providers evaluated, recommendations made, payments
+awaiting approval, and completed transactions. The latest explained
+recommendation is shown prominently with its score, price, budget remaining
+and trade-off; a recommendation is never presented as a payment.
+
+Wallet and spending overviews sit below the intelligence layer. The connected
+Freighter wallet's USDC and XLM balances are read live from Horizon (unknown
+until a wallet connects — never estimated, and never filled with proof-account
+figures), alongside Stellar network status. Spending shows the daily
+allowance, amount spent or reserved, remaining allowance and a progress
+indicator, all from the same rules state the backend enforces. Recent
+transactions carry clear settled statuses and explorer links, and recent AI
+activity narrates what the agent has done this session.
+
+Demo and Live figures are kept apart. Demo counts sample-provider comparisons
+and labels the settled proof set as demo evidence; Live counts only live
+session activity, shows no live transactions until real ones exist, and never
+invents them. Quick actions — Ask AgentPay, Explore Marketplace, View
+Transactions, Manage Spending Rules — are one tap from the top of the page.
+
 ## Honest limits
 
 - **Sample providers.** The catalogue in `backend/decision.js` is illustrative demo data — prices, quality and reliability scores, availability. They are labelled as samples in every response. Live provider integrations are the next step, not a hidden feature.
