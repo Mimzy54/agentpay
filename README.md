@@ -278,6 +278,26 @@ fields and say so — they are never presented as verified reviews or live
 quotes. The payment approval action is prominent, and it still runs the
 backend spending-rule check before anything can be signed.
 
+## Marketplace
+
+The Marketplace is professional service discovery: prominent search, category
+chips, sorting, and filters for maximum price and minimum quality,
+reliability and overall rating. Provider cards show description, sample
+pricing, overall rating, reliability, quality, availability, turnaround and
+approved-list status. **Best Value** is the highest sample value score among
+the providers currently shown; **AgentPay pick** is the highest overall
+decision score on the published weights. Selecting Compare on up to three
+providers opens a differences table and explains why the cheapest option is
+not automatically the best. A provider detail panel gives the AgentPay
+recommendation for its category, why this provider, trade-offs, pricing and
+evidence quality, then routes payment through the existing rule check and
+approval screen.
+
+Honesty is built into the cards. Demo providers are labelled sample listings;
+verification is shown as not verified, completed jobs as not available in the
+sample record, and no reviews are claimed. Live mode hides the sample
+catalogue and states plainly that no live providers are configured yet.
+
 ## Honest limits
 
 - **Sample providers.** The catalogue in `backend/decision.js` is illustrative demo data — prices, quality and reliability scores, availability. They are labelled as samples in every response. Live provider integrations are the next step, not a hidden feature.
@@ -291,6 +311,7 @@ backend spending-rule check before anything can be signed.
 ```
 agentpay/
   docs/index.html        static frontend (GitHub Pages), Demo/Live modes
+  docs/assets/           supplied AgentPay logo crops (full lockup, A mark, favicon)
   docs/stellar-pay.js    shared payment module (browser + Node tests)
   docs/vendor/           vendored Stellar SDK + Freighter API bundles
   backend/

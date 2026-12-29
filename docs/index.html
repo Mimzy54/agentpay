@@ -300,11 +300,56 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
   .alt-card .alt-figures{text-align:left}
 }
 
+
+/* Marketplace: professional service discovery in the prototype's visual
+   language, with honest sample data. No verified badges, job counts or
+   reviews are invented; unsupported fields say so plainly. */
+.market-hero{padding:28px;background:linear-gradient(135deg,rgba(124,92,255,.30),rgba(10,16,48,.2) 55%,rgba(212,175,55,.10)),linear-gradient(160deg,var(--navy-700),var(--card2));border:1px solid var(--line2)}
+.market-hero h2{font-size:clamp(25px,3.8vw,38px);line-height:1.15;margin:8px 0}
+.market-search{display:flex;gap:10px;align-items:stretch;margin-top:18px}
+.market-search input{margin:0;font-size:16px;padding:15px 17px;border-radius:15px;background:rgba(6,10,28,.72)}
+.market-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-top:14px}
+.market-filters label{margin:0}
+.market-filters input,.market-filters select{margin:6px 0 0;min-height:46px}
+.market-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 2px}
+.provider-card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:0}
+.provider-card.best-value{border-color:rgba(212,175,55,.75);box-shadow:0 0 0 1px rgba(212,175,55,.45),var(--shadow-card)}
+.provider-card.agent-pick{border-color:var(--violet2)}
+.best-value-badge{position:absolute;top:0;left:50%;transform:translateX(-50%);background:linear-gradient(120deg,var(--gold-bright),var(--gold));color:#241a00;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:5px 14px;border-radius:0 0 12px 12px;white-space:nowrap}
+.provider-head{display:flex;gap:13px;align-items:flex-start;margin-top:8px}
+.provider-icon{width:52px;height:52px;flex:0 0 52px;border-radius:15px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(124,92,255,.42),rgba(91,63,209,.22));border:1px solid rgba(157,123,255,.55);color:#e9e2ff;font-size:20px;font-weight:900}
+.provider-icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.provider-name{font-size:19px;line-height:1.25;margin:1px 0 4px}
+.provider-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:15px 0}
+.provider-metric{background:rgba(6,10,28,.5);border:1px solid var(--line-soft);border-radius:12px;padding:10px 9px;min-width:0}
+.provider-metric span{display:block;color:var(--faint);font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.provider-metric b{display:block;font-variant-numeric:tabular-nums;font-size:15.5px;letter-spacing:-.02em;margin-top:2px;white-space:nowrap}
+.provider-metric small{color:var(--muted);font-size:11.5px;line-height:1.35;display:block}
+.provider-facts{font-size:13.5px;color:var(--muted);line-height:1.65;margin:0 0 14px}
+.provider-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.provider-actions .btn{flex:1;min-width:118px}
+.compare-toggle[aria-pressed="true"]{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#241a00;border-color:var(--gold)}
+.market-compare{margin-top:18px}
+.market-compare-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px}
+.market-compare table{min-width:640px}
+.market-compare td.best-cell{background:rgba(212,175,55,.13);color:#fff;font-weight:800}
+.market-detail{margin-top:18px;border-color:rgba(212,175,55,.55)}
+.market-detail-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.recommendation-banner{background:linear-gradient(120deg,rgba(212,175,55,.20),rgba(124,92,255,.18));border:1px solid rgba(212,175,55,.55);border-radius:16px;padding:16px 18px;margin:16px 0}
+@media(max-width:860px){
+  .market-hero{padding:22px}
+  .market-search{flex-direction:column}
+  .provider-metrics{grid-template-columns:repeat(3,1fr)}
+  .provider-actions .btn{min-width:100%}
+  .market-filters{grid-template-columns:1fr 1fr}
+}
+@media(max-width:460px){.market-filters{grid-template-columns:1fr}.provider-metrics{grid-template-columns:1fr 1fr 1fr}}
+
 /* Design-system utilities (replace inline styles) */
 .mt-10{margin-top:10px}.mt-14{margin-top:14px}.mt-16{margin-top:16px}.mt-18{margin-top:18px}
 .mb-0{margin-bottom:0}.m-0{margin:0}.between{justify-content:space-between}
 .big-md{font-size:21px}.grid-wide{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.grid-market{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid-market{grid-template-columns:repeat(auto-fit,minmax(292px,1fr))}
 .grid-rules{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:0}
 .grid-history{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:0}
 .flex-input{flex:1;min-width:220px}.kv-wide{max-width:70%}
@@ -567,18 +612,54 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
 
   <!-- ================= MARKETPLACE ================= -->
   <section class="view" id="v-market">
-    <div class="card">
+    <div class="card market-hero">
       <div class="row between">
-        <h2 class="m-0">Marketplace</h2>
-        <span class="pill sample">SAMPLE LISTINGS</span>
+        <span class="dash-eyebrow">Service Marketplace</span>
+        <span class="pill sample" id="marketModePill">DEMO · SAMPLE LISTINGS</span>
       </div>
-      <p class="sub">Services an agent can buy on your behalf. Every listing here is illustrative sample data with sample prices — it shows the shape of the marketplace, not live offers. Choosing “Review payment” runs the same spending-rule check and approval screen as the Assistant.</p>
-      <label for="marketSearch">Search services</label>
-      <input id="marketSearch" type="search" placeholder="Search by name or keyword — e.g. transcription, image, data">
-      <div class="chips" id="marketChips"></div>
+      <h2>Discover, compare and choose the best provider.</h2>
+      <p class="sub">Professional service discovery with the working shown. In Demo mode every provider, price and score is clearly labelled sample data — not a live offer, verified review or completed-job record. In Live mode, only genuinely configured providers appear.</p>
+      <div id="marketControls">
+        <label for="marketSearch">Search services</label>
+        <div class="market-search">
+          <input id="marketSearch" type="search" placeholder="Search for services — transcription, image, writing, data, APIs">
+        </div>
+        <div class="chips" id="marketChips" aria-label="Service categories"></div>
+        <div class="market-filters" aria-label="Marketplace filters">
+          <label>Sort providers
+            <select id="marketSort">
+              <option value="score">Best overall score</option>
+              <option value="price">Lowest price</option>
+              <option value="quality">Highest quality</option>
+              <option value="reliability">Highest reliability</option>
+              <option value="rating">Highest rating</option>
+              <option value="value">Best value score</option>
+            </select>
+          </label>
+          <label>Maximum price (USDC)
+            <input id="marketMaxPrice" type="number" min="0" step="0.25" placeholder="No maximum">
+          </label>
+          <label>Minimum quality (sample)
+            <select id="marketMinQuality"><option value="0">Any quality</option><option value="80">80 / 100 and above</option><option value="85">85 / 100 and above</option><option value="90">90 / 100 and above</option></select>
+          </label>
+          <label>Minimum reliability (sample)
+            <select id="marketMinReliability"><option value="0">Any reliability</option><option value="85">85 / 100 and above</option><option value="90">90 / 100 and above</option><option value="95">95 / 100 and above</option></select>
+          </label>
+          <label>Minimum overall rating (sample)
+            <select id="marketMinRating"><option value="0">Any rating</option><option value="75">75 / 100 and above</option><option value="80">80 / 100 and above</option><option value="85">85 / 100 and above</option></select>
+          </label>
+        </div>
+        <div class="market-toolbar">
+          <span class="small" id="marketCount" role="status"></span>
+          <button class="btn ghost small-btn" id="marketClear" type="button">Clear filters</button>
+        </div>
+        <p class="small">Best Value means the highest sample value score among the providers currently shown. AgentPay pick means the highest overall decision score on the published weights. Cheapest is not automatically best: compare price against quality, reliability, availability and risk.</p>
+      </div>
     </div>
     <div class="grid grid-market" id="marketGrid"></div>
     <p class="small is-hidden" id="marketEmpty">No sample listings match that search. Try a different keyword or category.</p>
+    <div id="marketCompare"></div>
+    <div id="marketDetail"></div>
   </section>
 
   <!-- ================= SPENDING RULES ================= -->
@@ -776,6 +857,8 @@ const state = {
   lastRecommendation: null,
   lastDecision: null,
   marketCategory: "all",
+  marketCompareIds: [],
+  marketDetailId: null,
   backend: { connected:false, base:"", aiConfigured:false, adminConfigured:false },
   approvalKey: null, reservationId: null, reservationSubmitted: false,
   pendingRequest: null,
@@ -1815,44 +1898,205 @@ document.addEventListener("click", e => {
     $("decisionReceipt").scrollIntoView({ behavior:"smooth", block:"start" });
 });
 
-/* ---------------- marketplace ---------------- */
-function renderMarket(){
-  if (state.mode === "live" && !LIVE_PROVIDERS.length){
-    $("marketChips").innerHTML = "";
-    $("marketEmpty").style.display = "block";
-    $("marketEmpty").innerHTML = "<b>LIVE MODE — no live providers configured yet.</b> Sample listings are hidden here so they can never be mistaken for real services. Switch to Demo mode to browse the sample catalogue.";
-    $("marketGrid").innerHTML = "";
-    return;
-  }
-  $("marketEmpty").innerHTML = "No sample providers match that search.";
-  $("marketChips").innerHTML = CATEGORIES.map(([id, label]) =>
-    '<button type="button" class="chip' + (state.marketCategory === id ? " on" : "") + '" data-cat="' + id + '">' + label + "</button>").join("");
+/* ---------------- marketplace ----------------
+   Professional discovery over the labelled sample catalogue. Scores are
+   computed from the sample records on the published weights; unsupported
+   claims (verification, completed jobs, reviews) are never invented. */
+const MARKET_ICONS = {
+  transcription:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/></svg>',
+  image:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 3 3 3-3 5 5"/></svg>',
+  video:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>',
+  writing:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L9 18z"/><path d="M14.5 6.5l3 3"/></svg>',
+  data:'<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v7c0 1.7 3.1 3 7 3s7-1.3 7-3V5"/><path d="M5 12v7c0 1.7 3.1 3 7 3s7-1.3 7-3v-7"/></svg>',
+  dev:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>'
+};
+function marketScore(p){ return scoreProvider(p, null).total; }
+function marketCategoryLabel(id){ return (CATEGORIES.find(c => c[0] === id) || [])[1] || id; }
+function marketFiltered(){
   const q = $("marketSearch").value.trim().toLowerCase();
+  const maxPrice = parseFloat($("marketMaxPrice").value);
+  const minQuality = Number($("marketMinQuality").value || 0);
+  const minReliability = Number($("marketMinReliability").value || 0);
+  const minRating = Number($("marketMinRating").value || 0);
   const items = PROVIDERS.filter(p =>
     (state.marketCategory === "all" || p.category === state.marketCategory) &&
-    (!q || (p.name + " " + p.service + " " + p.category).toLowerCase().includes(q)));
+    (!q || (p.name + " " + p.service + " " + marketCategoryLabel(p.category)).toLowerCase().includes(q)) &&
+    (!Number.isFinite(maxPrice) || p.price <= maxPrice) &&
+    p.quality >= minQuality && p.reliability >= minReliability && marketScore(p) >= minRating);
+  const sort = $("marketSort").value;
+  const by = {
+    score:(a,b)=>marketScore(b)-marketScore(a),
+    price:(a,b)=>a.price-b.price,
+    quality:(a,b)=>b.quality-a.quality,
+    reliability:(a,b)=>b.reliability-a.reliability,
+    rating:(a,b)=>marketScore(b)-marketScore(a),
+    value:(a,b)=>b.value-a.value || marketScore(b)-marketScore(a)
+  }[sort] || ((a,b)=>marketScore(b)-marketScore(a));
+  return items.sort(by);
+}
+function marketBadges(items){
+  if (!items.length) return { bestValueId:null, pickId:null };
+  const bestValue = items.slice().sort((a,b)=>b.value-a.value || marketScore(b)-marketScore(a))[0];
+  const pick = items.slice().sort((a,b)=>marketScore(b)-marketScore(a))[0];
+  return { bestValueId:bestValue.id, pickId:pick.id };
+}
+function providerCard(p, badges){
+  const score = marketScore(p);
+  const selected = state.marketCompareIds.includes(p.id);
+  return '<article class="card provider-card' + (badges.bestValueId === p.id ? ' best-value' : '') + (badges.pickId === p.id ? ' agent-pick' : '') + '">' +
+    (badges.bestValueId === p.id ? '<span class="best-value-badge">Best Value · sample score</span>' : '') +
+    '<div class="provider-head"><span class="provider-icon">' + (MARKET_ICONS[p.category] || MARKET_ICONS.dev) + '</span><div>' +
+      '<h3 class="provider-name">' + esc(p.name) + '</h3>' +
+      '<div class="row"><span class="pill">' + esc(marketCategoryLabel(p.category)) + '</span><span class="pill sample">SAMPLE</span>' +
+      (badges.pickId === p.id ? '<span class="pill ok">AgentPay pick</span>' : '') + '</div>' +
+    '</div></div>' +
+    '<p class="sub">' + esc(p.service) + '.</p>' +
+    '<div class="provider-metrics">' +
+      '<div class="provider-metric"><span>Overall rating</span><b>' + score + '/100</b><small>sample score</small></div>' +
+      '<div class="provider-metric"><span>Reliability</span><b>' + p.reliability + '/100</b><small>sample score</small></div>' +
+      '<div class="provider-metric"><span>Quality</span><b>' + p.quality + '/100</b><small>sample score</small></div>' +
+    '</div>' +
+    '<div class="price">' + money(p.price) + ' <small>USDC · ' + esc(p.unit) + ' · sample price</small></div>' +
+    '<p class="provider-facts">Availability score ' + p.availability + '/100 (sample) · turnaround ' + esc(p.turnaround) + '<br>' +
+      'Verification: <b>not verified — sample listing</b><br>Completed jobs: <b>not available in this sample record</b><br>' +
+      (p.approved ? 'On your approved list.' : '<b>Not on your approved list</b> — the approved-only rule will block payment.') + '</p>' +
+    '<div class="provider-actions">' +
+      '<button class="btn ghost small-btn compare-toggle" type="button" data-compare="' + p.id + '" aria-pressed="' + selected + '">' + (selected ? 'Compared ✓' : 'Compare') + '</button>' +
+      '<button class="btn ghost small-btn" type="button" data-detail="' + p.id + '">View details</button>' +
+      '<button class="btn small-btn" type="button" data-buy="' + p.id + '">Review payment</button>' +
+    '</div></article>';
+}
+function renderMarketCompare(){
+  const chosen = state.marketCompareIds.map(id => PROVIDERS.find(p => p.id === id)).filter(Boolean);
+  if (chosen.length < 2){
+    $("marketCompare").innerHTML = chosen.length === 1
+      ? '<div class="notice info market-compare"><b>Comparison started.</b> Choose one more provider with its Compare button to see the differences side by side.</div>' : '';
+    return;
+  }
+  const cheapest = chosen.slice().sort((a,b)=>a.price-b.price)[0];
+  const best = chosen.slice().sort((a,b)=>marketScore(b)-marketScore(a))[0];
+  const rows = [
+    ['Price (sample)', p=>money(p.price)+' USDC · '+p.unit, p=>p.price, 'min'],
+    ['Overall rating (sample)', p=>marketScore(p)+'/100', p=>marketScore(p), 'max'],
+    ['Quality (sample)', p=>p.quality+'/100', p=>p.quality, 'max'],
+    ['Reliability (sample)', p=>p.reliability+'/100', p=>p.reliability, 'max'],
+    ['Availability (sample)', p=>p.availability+'/100 · '+p.turnaround, p=>p.availability, 'max'],
+    ['Security (sample)', p=>p.security+'/100', p=>p.security, 'max'],
+    ['Value score (sample)', p=>p.value+'/100', p=>p.value, 'max'],
+    ['Approved list', p=>p.approved ? 'Yes' : 'No — payment blocked by rule', p=>p.approved ? 1 : 0, 'max'],
+    ['Verification', ()=>'Not verified — sample listing', ()=>0, 'max'],
+    ['Completed jobs', ()=>'Not available in sample record', ()=>0, 'max']
+  ];
+  const explanation = cheapest.id === best.id
+    ? '<b>' + esc(best.name) + '</b> is both the cheapest and the highest-scoring option in this comparison, so there is no price-versus-quality trade-off to accept on these sample scores.'
+    : '<b>Cheapest is not the same as best.</b> ' + esc(cheapest.name) + ' costs ' + money(cheapest.price) + ', while ' + esc(best.name) + ' scores highest overall at ' + marketScore(best) + '/100 and costs ' + money(best.price) + '. The difference is ' + money(Math.abs(best.price-cheapest.price)) + '; judge it against the quality (' + best.quality + ' vs ' + cheapest.quality + '), reliability (' + best.reliability + ' vs ' + cheapest.reliability + ') and availability shown below. All figures are sample data.';
+  $("marketCompare").innerHTML =
+    '<section class="card market-compare" aria-label="Provider comparison"><div class="row between"><h2 class="m-0">Compare providers</h2><span class="pill sample">SAMPLE DATA</span></div>' +
+    '<p class="sub">' + explanation + '</p>' +
+    '<div class="market-compare-wrap"><table><thead><tr><th>Difference</th>' + chosen.map(p=>'<th>'+esc(p.name)+'</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(([label, display, value, direction]) => {
+      const values = chosen.map(value);
+      const target = direction === 'min' ? Math.min(...values) : Math.max(...values);
+      return '<tr><th>' + label + '</th>' + chosen.map(p=>'<td class="' + (value(p)===target && new Set(values).size>1 ? 'best-cell' : '') + '">' + esc(display(p)) + '</td>').join('') + '</tr>';
+    }).join('') +
+    '</tbody></table></div>' +
+    '<div class="row mt-14"><button class="btn ghost small-btn" type="button" data-clear-compare>Clear comparison</button></div></section>';
+}
+function renderMarketDetail(){
+  const p = PROVIDERS.find(x => x.id === state.marketDetailId);
+  if (!p){ $("marketDetail").innerHTML = ''; return; }
+  const peers = PROVIDERS.filter(x => x.category === p.category);
+  const ranked = peers.slice().sort((a,b)=>marketScore(b)-marketScore(a));
+  const pick = ranked[0];
+  const isPick = pick.id === p.id;
+  const cheapest = peers.slice().sort((a,b)=>a.price-b.price)[0];
+  $("marketDetail").innerHTML =
+    '<section class="card market-detail" aria-label="Provider detail">' +
+    '<div class="market-detail-head"><div class="provider-head"><span class="provider-icon">' + (MARKET_ICONS[p.category] || MARKET_ICONS.dev) + '</span><div>' +
+      '<h2 class="provider-name">' + esc(p.name) + '</h2><p class="sub m-0">' + esc(p.service) + '.</p>' +
+      '<div class="row mt-10"><span class="pill">' + esc(marketCategoryLabel(p.category)) + '</span><span class="pill sample">SAMPLE LISTING</span><span class="pill">Not verified</span></div>' +
+    '</div></div><button class="btn ghost small-btn" type="button" data-close-detail>Close details</button></div>' +
+    '<div class="provider-metrics">' +
+      '<div class="provider-metric"><span>Overall rating</span><b>' + marketScore(p) + '/100</b><small>sample score</small></div>' +
+      '<div class="provider-metric"><span>Reliability</span><b>' + p.reliability + '/100</b><small>sample score</small></div>' +
+      '<div class="provider-metric"><span>Quality</span><b>' + p.quality + '/100</b><small>sample score</small></div>' +
+    '</div>' +
+    '<div class="recommendation-banner"><div class="row between"><b>AgentPay recommendation</b><span class="pill ' + (isPick ? 'ok' : 'sample') + '">' + (isPick ? 'Best match in category · sample scores' : 'Not the top pick · sample scores') + '</span></div>' +
+      '<p class="sub">' + (isPick
+        ? esc(p.name) + ' is recommended in this sample category because it has the highest overall decision score (' + marketScore(p) + '/100) on the published weights, balancing price, quality, reliability, availability, compatibility, security and value.'
+        : esc(pick.name) + ' scores higher overall in this sample category (' + marketScore(pick) + '/100 vs ' + marketScore(p) + '/100). ' + esc(p.name) + ' may still suit you if its price, turnaround or specific strength matters more, but AgentPay would not call it the best overall match.') + '</p></div>' +
+    '<div class="decision-grid">' +
+      '<div class="decision-panel"><h3>Why this provider?</h3><p>' + esc(p.strength) + '</p></div>' +
+      '<div class="decision-panel warn-panel"><h3>Trade-offs and risk</h3><ul><li>' + esc(p.weakness) + '</li><li>' + esc(p.risk) + '</li></ul></div>' +
+      '<div class="decision-panel"><h3>Pricing and availability</h3><p><b>' + money(p.price) + ' USDC</b> ' + esc(p.unit) + ' (sample price). Availability score ' + p.availability + '/100 (sample), turnaround ' + esc(p.turnaround) + '. Cheapest in category: ' + esc(cheapest.name) + ' at ' + money(cheapest.price) + '.</p></div>' +
+      '<div class="decision-panel"><h3>Evidence quality</h3><p>Sample record only. Verification is not supported for this listing, completed jobs are not available, and no reviews are claimed. ' + (p.approved ? 'It is on your approved list.' : 'It is not on your approved list, so the approved-only rule will block payment.') + '</p></div>' +
+    '</div>' +
+    '<div class="approve-bar"><div><b>Approve only after the rule check.</b><div class="small">Review payment runs the existing spending-rule check and approval screen. Nothing is paid from this detail panel alone.</div></div>' +
+    '<button class="btn" type="button" data-buy="' + p.id + '">Review payment — ' + money(p.price) + '</button></div>' +
+    '</section>';
+}
+function renderMarket(){
+  if (state.mode === "live" && !LIVE_PROVIDERS.length){
+    $("marketModePill").textContent = "LIVE · NO PROVIDERS CONFIGURED";
+    $("marketControls").style.display = "none";
+    $("marketChips").innerHTML = "";
+    $("marketGrid").innerHTML = "";
+    $("marketCompare").innerHTML = "";
+    $("marketDetail").innerHTML = "";
+    $("marketEmpty").style.display = "block";
+    $("marketEmpty").innerHTML = "<b>LIVE MODE — no live providers configured yet.</b> Sample listings are hidden here so they can never be mistaken for real services. Switch to Demo mode to browse the sample catalogue.";
+    return;
+  }
+  $("marketModePill").textContent = "DEMO · SAMPLE LISTINGS";
+  $("marketControls").style.display = "";
+  $("marketChips").innerHTML = CATEGORIES.map(([id, label]) =>
+    '<button type="button" class="chip' + (state.marketCategory === id ? " on" : "") + '" data-cat="' + id + '">' + label + "</button>").join("");
+  const items = marketFiltered();
+  const badges = marketBadges(items);
+  $("marketCount").textContent = items.length + (items.length === 1 ? " sample provider shown" : " sample providers shown") + " · scores are sample data";
   $("marketEmpty").style.display = items.length ? "none" : "block";
-  $("marketGrid").innerHTML = items.map(p => {
-    const catLabel = (CATEGORIES.find(c => c[0] === p.category) || [])[1] || p.category;
-    return '<div class="card"><div class="row between"><span class="pill">' + esc(catLabel) +
-      '</span><span class="pill sample">SAMPLE</span></div>' +
-      '<h2 class="provider-title">' + esc(p.name) + '</h2>' +
-      '<p class="sub">' + esc(p.service) + ". Turnaround " + esc(p.turnaround) + ". " +
-      (p.approved ? "On your approved list." : "<b>Not on your approved list</b> — the approved-only rule will block payment.") + "</p>" +
-      '<div class="price">' + money(p.price) + ' <small>USDC · ' + esc(p.unit) + " · sample price</small></div>" +
-      '<p class="small">Quality ' + p.quality + " · Reliability " + p.reliability + " · Security " + p.security + " (sample scores)</p>" +
-      '<button class="btn ghost small-btn" type="button" data-buy="' + p.id + '">Review payment</button></div>';
-  }).join("");
+  $("marketEmpty").innerHTML = "No sample providers match those filters. Clear a filter or try a different keyword or category.";
+  $("marketGrid").innerHTML = items.map(p => providerCard(p, badges)).join("");
+  renderMarketCompare();
+  renderMarketDetail();
 }
 $("marketChips").addEventListener("click", e => {
   const b = e.target.closest("[data-cat]"); if (!b) return;
   state.marketCategory = b.dataset.cat; renderMarket();
 });
-$("marketSearch").addEventListener("input", renderMarket);
-$("marketGrid").addEventListener("click", e => {
-  const b = e.target.closest("[data-buy]"); if (!b) return;
-  const p = PROVIDERS.find(x => x.id === b.dataset.buy);
-  if (p) requestPayment(p, "You selected " + p.name + " from the Marketplace (sample listing).");
+["marketSearch","marketSort","marketMaxPrice","marketMinQuality","marketMinReliability","marketMinRating"].forEach(id => {
+  $(id).addEventListener(id === "marketSearch" || id === "marketMaxPrice" ? "input" : "change", renderMarket);
+});
+$("marketClear").addEventListener("click", () => {
+  state.marketCategory = "all";
+  $("marketSearch").value = ""; $("marketSort").value = "score"; $("marketMaxPrice").value = "";
+  $("marketMinQuality").value = "0"; $("marketMinReliability").value = "0"; $("marketMinRating").value = "0";
+  renderMarket();
+});
+document.addEventListener("click", e => {
+  const compare = e.target.closest("[data-compare]");
+  if (compare){
+    const id = compare.dataset.compare;
+    if (state.marketCompareIds.includes(id)) state.marketCompareIds = state.marketCompareIds.filter(x => x !== id);
+    else if (state.marketCompareIds.length < 3) state.marketCompareIds.push(id);
+    else notice($("globalNotice"), "warn", "<b>Comparison is full.</b> Remove one provider before adding another; three side by side stays readable.");
+    renderMarket();
+    return;
+  }
+  if (e.target.closest("[data-clear-compare]")){ state.marketCompareIds = []; renderMarket(); return; }
+  const detail = e.target.closest("[data-detail]");
+  if (detail){
+    state.marketDetailId = detail.dataset.detail;
+    renderMarketDetail();
+    $("marketDetail").scrollIntoView({ behavior:"smooth", block:"start" });
+    return;
+  }
+  if (e.target.closest("[data-close-detail]")){ state.marketDetailId = null; renderMarketDetail(); return; }
+  const buy = e.target.closest("[data-buy]");
+  if (buy){
+    const p = PROVIDERS.find(x => x.id === buy.dataset.buy);
+    if (p) requestPayment(p, "You selected " + p.name + " from the Marketplace (sample listing).");
+  }
 });
 
 /* ---------------- approval flow ---------------- */
@@ -2115,8 +2359,13 @@ loadNetwork();
 loadBalances();
 loadRecent();
 runAssistant();
-const startView = (location.hash || "").replace("#", "");
+const startParts = (location.hash || "").replace("#", "").split("/");
+const startView = startParts[0];
 if (["dash","assistant","market","rules","history"].includes(startView)) goto(startView);
+if (startView === "market" && startParts[1] && PROVIDERS.some(p => p.id === startParts[1])){
+  state.marketDetailId = startParts[1];
+  renderMarketDetail();
+}
 </script>
 </body>
 </html>
