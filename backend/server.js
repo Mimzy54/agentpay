@@ -21,6 +21,8 @@
  */
 
 const http = require('node:http');
+const fs = require('node:fs');
+const pathMod = require('node:path');
 const { recommend } = require('./decision');
 const { DEFAULT_RULES, validateRules, evaluatePayment } = require('./rules');
 
@@ -181,19 +183,17 @@ function createServer(state = createState()) {
         return res.end();
       }
 
-      if (path === '/' && req.method === 'GET') {
-        return sendJson(req, res, 200, {
-          service: 'AgentPay backend',
-          endpoints: [
-            'GET /api/health',
-            'POST /api/recommend',
-            'POST /api/payments/approve',
-            'GET /api/rules',
-            'PUT /api/rules',
-            'POST /api/ai',
-          ],
-          note: 'Sample providers, Stellar testnet. Approved means pending wallet signature, never settled.',
-        });
+      if ((path === '/' || path === '/index.html') && req.method === 'GET') {
+        // Serve the frontend same-origin so the page can call /api/*
+        // without CORS or configuration when run locally (npm start).
+        const file = pathMod.join(__dirname, '..', 'docs', 'index.html');
+        try {
+          const html = fs.readFileSync(file);
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length });
+          return res.end(html);
+        } catch {
+          return sendJson(req, res, 500, { error: 'frontend_missing', message: 'docs/index.html could not be read.' });
+        }
       }
 
       if (path === '/api/health' && req.method === 'GET') {
@@ -324,7 +324,7 @@ if (require.main === module) {
   const port = Number(process.env.PORT) || 8787;
   const host = process.env.HOST || '0.0.0.0';
   createServer().listen(port, host, () => {
-    console.log(`AgentPay backend listening on http://${host}:${port}`);
+    console.log(`AgentPay running at http://${host}:${port} (frontend + /api/*)`);
     console.log('Stellar testnet · sample providers · approved = pending wallet signature, never settled');
     if (!process.env.AI_API_KEY) {
       console.log('AI proxy disabled: AI_API_KEY is not set (POST /api/ai returns 501).');

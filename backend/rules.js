@@ -14,7 +14,7 @@
  */
 
 const DEFAULT_RULES = Object.freeze({
-  maxPerTransaction: 5,
+  maxPerTransaction: 2,
   dailyLimit: 10,
   approvedProviders: [],
   approvalRequired: true,

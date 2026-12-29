@@ -25,7 +25,7 @@ That separation is the whole design:
 1. **Ask.** "Find a transcription service for my audio file. My maximum budget is $2."
 2. **Compare.** Providers are scored on price value (30%), quality (25%), reliability (20%), availability (15%) and fit (10%). The weights are published in the response itself, so the score can be inspected rather than trusted.
 3. **Read the trade-offs.** Each provider lists why it scored as it did, its disadvantages, and a risk note. A provider over budget stays visible — hiding it would hide the trade-off — but it can never become the recommendation.
-4. **Approve.** The payment is checked against your rules on the server. If a rule fires, you are told which one and why, in numbers: "$6.00 is over your per-payment maximum of $5.00."
+4. **Approve.** The payment is checked against your rules on the server. If a rule fires, you are told which one and why, in numbers: "$5.00 is over your per-payment maximum of $2.00."
 5. **Sign.** If every rule passes, you sign in Freighter on Stellar testnet, reviewing the amount, the pinned USDC asset and the recipient there. Rejecting in the wallet is always an option, and nothing has moved until you sign.
 6. **Verify.** The transaction hash is the receipt. History shows a payment as settled only once Horizon confirms it.
 
@@ -33,21 +33,25 @@ That separation is the whole design:
 
 You need Node.js 18 or newer for the backend. There are no dependencies to install — the backend uses only `node:http` — and the frontend is a single static page.
 
-Start the backend:
+Start everything with one command:
 
 ```bash
-node backend/server.js
-# AgentPay backend listening on http://0.0.0.0:8787
+npm start
+# AgentPay running at http://0.0.0.0:8787 (frontend + /api/*)
+# then open http://localhost:8787
 ```
 
-Serve the frontend in a second terminal:
+The backend serves the frontend same-origin, so the page calls
+`POST /api/recommend`, `POST /api/payments/approve` and `GET`/`PUT /api/rules`
+with no configuration, and the server — not the browser — decides
+recommendations, spending rules and payment approval.
 
-```bash
-python3 -m http.server 8000 --directory docs
-# then open http://localhost:8000
-```
-
-The static page works on its own for the demo journey, and the backend provides the same decision and rules logic as an API for any client that wants server-side enforcement. CORS is enabled so the page and the API can live on different origins.
+If the page is hosted elsewhere (for example GitHub Pages) and the backend
+runs on another origin, point the page at it with `?api=https://your-backend`
+in the URL or the Backend API address setting in Spending Rules, and set
+`CORS_ORIGIN` on the backend to the page's origin. When no backend answers,
+the page says so plainly and falls back to a labelled local demo; it never
+presents a local check as a backend decision.
 
 Run the tests:
 
@@ -91,7 +95,7 @@ curl -X POST http://localhost:8787/api/payments/approve \
   "settled": false,
   "rule": "per_transaction_max",
   "ruleLabel": "Per-payment maximum $5.00",
-  "reason": "$6.00 is over your per-payment maximum of $5.00."
+  "reason": "$5.00 is over your per-payment maximum of $2.00."
 }
 ```
 

@@ -151,6 +151,7 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
   <div class="topbar">
     <div class="row">
       <span class="pill" id="netPill"><span class="dot"></span><span id="netText">Stellar testnet · checking…</span></span>
+      <span class="pill" id="backendPill"><span class="dot"></span><span id="backendText">Backend · checking…</span></span>
       <span class="pill" id="walletPill"><span class="dot"></span><span id="walletText">Wallet not connected</span></span>
     </div>
     <button class="btn ghost small-btn" id="connectBtn" type="button">Connect Freighter</button>
@@ -293,6 +294,10 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
         <div><b>Auto-pay within rules</b><div class="sub">Opt-in only, off by default. Even when on, every rule above still applies and every payment is logged with its reason.</div></div>
         <label class="switch"><input type="checkbox" id="ruleAutoPay" aria-label="Auto-pay within rules"><i></i></label>
       </div>
+      <div class="switchrow"><div><b>Backend connection</b><div class="sub" id="backendDetail">Checking for the AgentPay backend…</div></div></div>
+      <label for="apiBase">Backend API address (leave empty when this page is served by the backend itself)</label>
+      <div class="row"><input id="apiBase" type="url" placeholder="https://your-backend.example" style="flex:1;min-width:220px">
+      <button class="btn ghost small-btn" id="apiBaseSave" type="button">Save &amp; reconnect</button></div>
       <div id="rulesNotice"></div>
     </div>
 
@@ -308,7 +313,7 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.7;padding:30px 0 26px;b
   <section class="view" id="v-history">
     <div class="card">
       <h2>History — settled proof transactions</h2>
-      <p class="sub">These are real transactions on the Stellar testnet, recorded on 29 December 2026. Open any hash in the public explorer to verify it independently. The two accounts were funded, USDC trustlines were opened on both, then 5 Circle testnet USDC was bought through the Stellar DEX, and a 1.25 USDC payment settled from payer to provider. That USDC payment is the receipt the approval screen shows.</p>
+      <p class="sub">These are real transactions on the Stellar testnet, recorded on 29 December 2026. Open any hash in the public explorer to verify it independently. The two accounts were funded, USDC trustlines were opened on both, then 5 Circle testnet USDC was bought through the Stellar DEX, and a 1.25 USDC payment settled from payer to provider. That USDC payment is historical proof, shown separately from any new payment.</p>
       <div class="tblwrap">
       <table>
         <thead><tr><th>Step</th><th>What happened</th><th>Transaction hash</th><th>Verify</th></tr></thead>
@@ -432,13 +437,112 @@ const state = {
   spentToday: 0,
   wallet: { detected:false, connected:false, address:null },
   lastRecommendation: null,
-  marketCategory: "all"
+  marketCategory: "all",
+  backend: { connected:false, base:"" }
 };
 const $ = id => document.getElementById(id);
 const money = n => "$" + Number(n).toFixed(2);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shortHash = h => h.slice(0,10) + "…" + h.slice(-6);
 const shortAddr = a => a.slice(0,6) + "…" + a.slice(-4);
+
+
+/* ---------------- backend connection (Assignment 2, step 1) ----------------
+   The backend is authoritative for recommendations, spending rules and
+   payment approval. API base: ?api=… wins, then a saved setting, then
+   same-origin (correct when `npm start` serves this page). On GitHub Pages
+   with no backend deployed, calls fail honestly and the page falls back to
+   a clearly labelled local demo — it never pretends the backend governed. */
+function resolveApiBase(){
+  const q = new URLSearchParams(location.search).get("api");
+  if (q) return q.replace(/\/+$/,"");
+  try { return (localStorage.getItem("agentpayApiBase") || "").replace(/\/+$/,""); } catch(e){ return ""; }
+}
+state.backend.base = resolveApiBase();
+async function api(path, options){
+  const res = await fetch(state.backend.base + path, {
+    headers: { "Content-Type":"application/json" },
+    ...(options || {})
+  });
+  let body = null;
+  try { body = await res.json(); } catch(e){ /* non-JSON = not our backend */ }
+  if (!res.ok){
+    const msg = (body && (body.message || (body.errors && body.errors.join(" ")) || body.reason)) ||
+      ("Backend returned HTTP " + res.status + ".");
+    const err = new Error(msg); err.status = res.status; err.body = body; throw err;
+  }
+  if (!body) throw new Error("The backend address did not return AgentPay JSON. Check the API address in Spending Rules.");
+  return body;
+}
+function renderBackend(){
+  const pill = $("backendPill"), text = $("backendText");
+  if (state.backend.connected){
+    pill.className = "pill ok";
+    text.textContent = "Backend connected · rules enforced server-side";
+    $("backendDetail").textContent = "Connected to " + (state.backend.base || "this server") +
+      ". Recommendations, spending rules and payment approval are decided by the backend, not this page.";
+  } else {
+    pill.className = "pill bad";
+    text.textContent = "Backend unreachable · local demo only";
+    $("backendDetail").textContent = "No AgentPay backend answered at " + (state.backend.base || "this address") +
+      ". The page is running a clearly labelled local demo: the backend did not govern these decisions. Run npm start and open that address, or set the backend API address below.";
+  }
+  $("apiBase").value = state.backend.base;
+}
+const BACKEND_APPROVED = ["ClearScript Sample","BudgetWords Sample","PixelForge Sample","ClipCraft Sample","Draftly Sample","SheetWise Sample","APIBridge Sample"];
+function applyBackendRules(body){
+  const r = body.rules;
+  state.rules.perTx = r.maxPerTransaction;
+  state.rules.daily = r.dailyLimit;
+  state.rules.approvedOnly = Array.isArray(r.approvedProviders) && r.approvedProviders.length > 0;
+  state.rules.approvalRequired = r.approvalRequired;
+  state.rules.autoPay = r.autoPayEnabled;
+  if (typeof body.reservedToday === "number") state.spentToday = body.reservedToday;
+  $("rulePerTx").value = r.maxPerTransaction;
+  $("ruleDaily").value = r.dailyLimit;
+  $("ruleApproved").checked = state.rules.approvedOnly;
+  $("ruleApproval").checked = r.approvalRequired;
+  $("ruleAutoPay").checked = r.autoPayEnabled;
+  renderAllowance();
+}
+async function loadRules(){
+  try {
+    const body = await api("/api/rules");
+    state.backend.connected = true;
+    applyBackendRules(body);
+  } catch(e){
+    state.backend.connected = false;
+  }
+  renderBackend();
+}
+async function saveRules(){
+  syncRules(true);
+  const payload = {
+    maxPerTransaction: state.rules.perTx,
+    dailyLimit: state.rules.daily,
+    approvedProviders: state.rules.approvedOnly
+      ? PROVIDERS.filter(p => p.approved).map(p => p.name).concat(BACKEND_APPROVED)
+      : [],
+    approvalRequired: state.rules.approvalRequired,
+    autoPayEnabled: state.rules.autoPay
+  };
+  try {
+    const body = await api("/api/rules", { method:"PUT", body: JSON.stringify(payload) });
+    state.backend.connected = true;
+    applyBackendRules(body);
+    notice($("rulesNotice"), "good", "<b>Rules saved on the backend.</b> Per-transaction maximum " + money(state.rules.perTx) +
+      ", daily limit " + money(state.rules.daily) + ", approved providers only " + (state.rules.approvedOnly ? "on" : "off") +
+      ", approval required " + (state.rules.approvalRequired ? "on" : "off") +
+      ", auto-pay " + (state.rules.autoPay ? "on (you opted in)" : "off") + ". The server now enforces these on every payment approval.");
+    logActivity("Spending rules saved", "Backend confirmed per-transaction " + money(state.rules.perTx) + ", daily " + money(state.rules.daily) + ".");
+  } catch(e){
+    state.backend.connected = false;
+    notice($("rulesNotice"), "bad", "<b>Rules were not saved on the backend.</b> " + esc(e.message) +
+      " The values on this page are local demo values only until the backend answers.");
+    logActivity("Rules save failed", e.message);
+  }
+  renderBackend();
+}
 
 function logActivity(title, detail){
   const li = document.createElement("li");
@@ -469,11 +573,11 @@ function renderWallet(){
   } else if (state.wallet.detected){
     pill.className = "pill"; text.textContent = "Freighter detected · not connected";
     $("walletState").textContent = "Freighter detected";
-    $("walletDetail").textContent = "The Freighter extension is available in this browser. Connect it to use the wallet signing path; until then, approvals show the settled proof receipt.";
+    $("walletDetail").textContent = "The Freighter extension is available in this browser. Connect it to use the wallet signing path; until then, approvals stop at backend approval awaiting signature.";
   } else {
     pill.className = "pill"; text.textContent = "Wallet not connected";
     $("walletState").textContent = "No wallet detected";
-    $("walletDetail").textContent = "No Freighter wallet was detected in this browser, so nothing here can sign a transaction. That is fine for this demo: balances and proof transactions are read live from Horizon, and approvals show the settled proof receipt instead of pretending to pay.";
+    $("walletDetail").textContent = "No Freighter wallet was detected in this browser, so nothing here can sign a transaction. That is fine for this demo: balances and proof transactions are read live from Horizon, and approvals stop before signing instead of pretending to pay.";
   }
 }
 async function detectWallet(){
@@ -594,14 +698,16 @@ function syncRules(fromUI){
   renderAllowance();
 }
 ["rulePerTx","ruleDaily","ruleApproved","ruleApproval","ruleAutoPay"].forEach(id =>
-  $(id).addEventListener("change", () => {
-    syncRules(true);
-    notice($("rulesNotice"), "good", "<b>Rules updated.</b> Per-transaction maximum " + money(state.rules.perTx) +
-      ", daily limit " + money(state.rules.daily) + ", approved providers only " + (state.rules.approvedOnly ? "on" : "off") +
-      ", approval required " + (state.rules.approvalRequired ? "on" : "off") +
-      ", auto-pay " + (state.rules.autoPay ? "on (you opted in)" : "off") + ". These apply immediately in every module.");
-    logActivity("Spending rules updated", "Per-transaction " + money(state.rules.perTx) + ", daily " + money(state.rules.daily) + ", auto-pay " + (state.rules.autoPay ? "on" : "off") + ".");
-  }));
+  $(id).addEventListener("change", saveRules));
+$("apiBaseSave").addEventListener("click", async () => {
+  const v = $("apiBase").value.trim().replace(/\/+$/,"");
+  try { localStorage.setItem("agentpayApiBase", v); } catch(e){}
+  state.backend.base = v;
+  await loadRules();
+  notice($("rulesNotice"), state.backend.connected ? "good" : "bad", state.backend.connected
+    ? "<b>Backend connected.</b> Rules loaded from the server."
+    : "<b>Still no backend answer</b> at that address. Local demo only; the backend did not govern.");
+});
 
 /* The rule check every payment must pass. Returns null if allowed,
    or {rule, message} naming the exact rule that fired. */
@@ -621,17 +727,34 @@ function checkRules(provider, amount){
         " is not on your approved list, so AgentPay stopped before the approval screen. Add the provider to your approved list, or switch the rule off in Spending Rules, if you want to proceed." };
   return null;
 }
-$("blockedDemoBtn").addEventListener("click", () => {
-  const demo = { name:"Demo Provider (sample)", service:"Blocked-payment demonstration", approved:true };
-  const blocked = checkRules(demo, 5);
-  if (blocked){
-    notice($("blockedOut"), "bad", blocked.message + '<br><span class="small">Rule fired: <b>' + esc(blocked.rule) + "</b> · amount attempted $5.00 · your limit " + money(state.rules.perTx) + ".</span>");
-    logActivity("Payment blocked", "A $5.00 demo payment was stopped by the " + blocked.rule.toLowerCase() + " rule (" + money(state.rules.perTx) + ").");
-  } else {
-    notice($("blockedOut"), "info", "<b>Not blocked this time.</b> Your per-transaction maximum is now " + money(state.rules.perTx) +
-      ", so a $5.00 payment passes the rule check and reaches the approval screen. Opening it now — you can reject it there.");
-    openApproval({ name:"Demo Provider (sample)", service:"Blocked-payment demonstration", price:5, approved:true },
-      "You asked to see what happens when a $5.00 payment is allowed by your rules.");
+$("blockedDemoBtn").addEventListener("click", async () => {
+  const demo = { id:"demo-provider", name:"Demo Provider (sample)", service:"Blocked-payment demonstration", price:5, approved:true };
+  try {
+    const decision = await api("/api/payments/approve", { method:"POST",
+      body: JSON.stringify({ amount:5, provider:demo.name, providerId:demo.id, userApproved:true }) });
+    state.backend.connected = true; renderBackend();
+    notice($("blockedOut"), "info", "<b>Not blocked this time — the backend allowed it.</b> Your server-side per-transaction maximum is " +
+      money(state.rules.perTx) + ", so a $5.00 payment passed and is now " + esc(decision.status) +
+      " (not settled). Opening the approval screen so you can reject it there; note the backend has reserved this amount against today's limit.");
+    if (typeof decision.reservedToday === "number"){ state.spentToday = decision.reservedToday; renderAllowance(); }
+    logActivity("Backend allowed demo payment", "$5.00 passed server rules; status " + decision.status + ", not settled.");
+    openApproval(demo, "You asked to see what happens when a $5.00 payment is allowed by your backend rules.");
+  } catch(e){
+    if (e.body && e.body.status === "blocked"){
+      state.backend.connected = true; renderBackend();
+      notice($("blockedOut"), "bad", "<b>Blocked by the backend.</b> " + esc(e.body.reason) +
+        '<br><span class="small">Rule fired: <b>' + esc(e.body.ruleLabel || e.body.rule) + "</b> · amount attempted $5.00 · server limit " + money(state.rules.perTx) + ". No transaction was created and nothing was signed.</span>");
+      logActivity("Payment blocked by backend", "A $5.00 demo payment was stopped server-side by the " + (e.body.ruleLabel || e.body.rule) + " rule.");
+      return;
+    }
+    state.backend.connected = false; renderBackend();
+    const blocked = checkRules(demo, 5);
+    if (blocked){
+      notice($("blockedOut"), "bad", "<b>Backend unreachable — local demo check only.</b> " + blocked.message +
+        '<br><span class="small">Rule fired locally: <b>' + esc(blocked.rule) + "</b>. The backend did not govern this.</span>");
+    } else {
+      notice($("blockedOut"), "warn", "<b>Backend unreachable.</b> Local demo rules would allow $5.00, but the backend did not govern this decision, so AgentPay will not present it as approved.");
+    }
   }
 });
 
@@ -662,12 +785,76 @@ function renderWeights(){
     "<div><b>" + WEIGHTS[k] + "%</b>" + WEIGHT_LABELS[k] + "</div>").join("");
 }
 
-function runAssistant(){
+
+async function runAssistant(){
+  const text = $("askInput").value.trim();
+  if (!text){ notice($("parsed"), "warn", "Describe what you need first, with a budget if you have one."); return; }
+  $("askBtn").disabled = true;
+  try {
+    const data = await api("/api/recommend", { method:"POST", body: JSON.stringify({ request:text }) });
+    state.backend.connected = true; renderBackend();
+    renderBackendRecommendation(text, data);
+  } catch(e){
+    state.backend.connected = false; renderBackend();
+    notice($("parsed"), "warn", "<b>Backend unreachable, so this is the local demo.</b> " + esc(e.message) +
+      " The comparison below was scored in your browser; the backend did not govern it. Connect the backend in Spending Rules for server-side decisions.");
+    runAssistantLocal();
+    // keep the honest banner above the local parsed note
+    const banner = $("parsed").innerHTML;
+    logActivity("Assistant fallback", "Backend unreachable; local demo comparison shown and labelled.");
+  } finally { $("askBtn").disabled = false; }
+}
+function renderBackendRecommendation(text, data){
+  const best = data.recommended;
+  notice($("parsed"), "info", "<b>Backend decision.</b> " + esc(data.explanation) +
+    ' <span class="small">' + esc(data.sampleNotice || "Sample providers only.") + "</span>");
+  const rows = (data.providers || []).map(pr =>
+    "<tr" + (best && pr.id === best.id ? ' style="background:rgba(124,92,255,.10)"' : "") + ">" +
+    "<td><b>" + esc(pr.name) + '</b> <span class="pill sample" style="padding:2px 8px;font-size:10px">SAMPLE</span><br><span class="small">' +
+      esc(pr.category) + " · " + esc(pr.turnaround) + " · " + esc(pr.availability) + (pr.eligible ? "" : " · not eligible for this request") + "</span></td>" +
+    "<td><b>" + money(pr.price) + '</b><br><span class="small">USDC · sample price</span></td>' +
+    "<td>" + pr.scoreComponents.priceValue + "</td><td>" + pr.scoreComponents.quality + "</td><td>" + pr.scoreComponents.reliability + "</td>" +
+    "<td>" + pr.scoreComponents.availability + "</td><td>" + pr.scoreComponents.fit + "</td>" +
+    '<td class="score">' + pr.score + "</td></tr>").join("");
+  let html = '<div class="card" style="margin-top:14px"><h2>Comparison — decided by the backend</h2>' +
+    '<p class="sub">Sample providers scored server-side on published weights: price value 30%, quality 25%, reliability 20%, availability 15%, fit 10%. Nothing here is a real review or live quote.</p>' +
+    '<div class="tblwrap"><table><thead><tr><th>Provider (sample)</th><th>Price</th><th>Price score</th><th>Quality</th><th>Reliability</th><th>Availability</th><th>Fit</th><th>Total</th></tr></thead><tbody>' +
+    rows + "</tbody></table></div></div>";
+  if (best){
+    const provider = { id:best.id, name:best.name, service:best.category + " (sample listing)", price:best.price, approved:true, recipient:best.recipient };
+    state.lastRecommendation = { provider, budget:data.budget, category:data.category };
+    html += '<div class="card rec" style="margin-top:14px">' +
+      '<div class="row" style="justify-content:space-between"><span class="pill">Backend recommendation</span><span class="pill sample">SAMPLE DATA</span></div>' +
+      "<h2 style='margin-top:12px'>" + esc(best.name) + " — " + money(best.price) + ' <span class="small">USDC · sample price</span></h2>' +
+      '<p class="sub">' + esc(best.category) + " · turnaround " + esc(best.turnaround) + " · total score <b class='score'>" + best.score + " / 100</b></p>" +
+      '<div class="kv"><span>Why this one</span><b style="max-width:70%">' + esc(best.why.join(" ")) + "</b></div>" +
+      '<div class="kv"><span>Disadvantages</span><b style="max-width:70%">' + esc(best.disadvantages.join(" ")) + "</b></div>" +
+      '<div class="kv"><span>Risk</span><b style="max-width:70%">' + esc(best.risk) + "</b></div>" +
+      '<div class="kv"><span>Evidence</span><b style="max-width:70%">' + esc(best.evidence.source + ". " + best.evidence.note) + "</b></div>" +
+      '<div class="row" style="margin-top:16px"><button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.price) + "</button>" +
+      '<button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button></div><div id="trustOut"></div></div>';
+    $("assistantOut").innerHTML = html;
+    $("reviewBtn").addEventListener("click", () => requestPayment(provider,
+      "The backend recommended " + best.name + " scoring " + best.score + " / 100 on published weights" +
+      (data.budget ? " inside your " + money(data.budget) + " budget" : "") + ". Sample listing."));
+    $("trustBtn").addEventListener("click", () => {
+      notice($("trustOut"), "info", "<b>Because the working is shown and the server decides.</b> Weights are published, every provider carries disadvantages and risk, over-budget providers stay visible but cannot be recommended, and payment approval is checked again on the backend against your spending rules. <b>Honest limit:</b> provider records are labelled sample data, so scores demonstrate the method, not a real provider's quality.");
+      logActivity("Trust explanation opened", "Backend recommendation for " + best.name + " explained.");
+    });
+  } else {
+    html += '<div class="notice warn" style="margin-top:14px"><b>Nothing recommended.</b> No sample provider is both available and inside the stated budget. AgentPay will not quietly overspend for you.</div>';
+    $("assistantOut").innerHTML = html;
+  }
+  logActivity("Providers compared by backend", (data.providers || []).length + " sample providers scored server-side" +
+    (best ? "; " + best.name + " recommended at " + money(best.price) + "." : "; nothing recommended."));
+}
+
+function runAssistantLocal(){
   const text = $("askInput").value.trim();
   const { category, budget } = parseRequest(text);
   const catLabel = category ? (CATEGORIES.find(c => c[0] === category) || [])[1] : null;
-  notice($("parsed"), "info",
-    "<b>What I understood:</b> " +
+  notice($("parsed"), "warn",
+    "<b>Local demo — backend did not govern this comparison.</b> <b>What I understood:</b> " +
     (category ? "you need a <b>" + esc(catLabel.toLowerCase()) + "</b> service" : "I could not identify a service category, so I compared the full sample catalogue") +
     (budget ? " with a maximum budget of <b>" + money(budget) + "</b>." : ", and no budget was stated, so price was scored neutrally.") +
     ' <span class="small">All providers below are labelled sample data.</span>');
@@ -779,37 +966,33 @@ $("marketGrid").addEventListener("click", e => {
 
 /* ---------------- approval flow ---------------- */
 function requestPayment(provider, reason){
-  const blocked = checkRules(provider, provider.price);
-  if (blocked){
-    notice($("globalNotice"), "bad", blocked.message +
-      '<br><span class="small">Rule fired: <b>' + esc(blocked.rule) + "</b> · " + esc(provider.name) + " · " + money(provider.price) + ".</span>");
-    logActivity("Payment blocked", provider.name + " at " + money(provider.price) + " was stopped by the " + blocked.rule.toLowerCase() + " rule.");
-    window.scrollTo({ top:0, behavior:"smooth" });
-    return;
-  }
+  // No client-side authorisation: the approval screen collects the human
+  // decision, then the backend rules gate decides. Local checkRules is
+  // only a labelled fallback when the backend cannot be reached.
   if (!state.rules.approvalRequired && state.rules.autoPay){
-    notice($("globalNotice"), "info", "<b>Auto-pay is on and approval is not required</b>, so in production this payment would proceed inside your rules and be logged with its reason. In this testnet demo AgentPay still shows you the approval screen — no payment is ever submitted silently here.");
+    notice($("globalNotice"), "info", "<b>Auto-pay is on and approval is not required.</b> The backend will still check every spending rule when this is submitted; in this demo you still see the approval screen first.");
   }
   openApproval(provider, reason);
 }
 function openApproval(provider, reason){
   const amount = provider.price;
+  const recipient = provider.recipient || PROVIDER_ACCT;
   $("modalBody").innerHTML =
-    '<span class="pill">Approval required</span>' +
+    '<span class="pill">Awaiting your approval</span>' +
     '<h2 id="modalTitle">Approve this payment?</h2>' +
-    '<p class="sub">Nothing has been paid yet. Check the details — this is the exact payment your approval would authorise.</p>' +
+    '<p class="sub">Nothing has been paid yet. Approving sends this to the backend spending-rule gate first; only a backend pass moves it to wallet signature. Approval alone never settles a payment.</p>' +
     '<div class="amount">' + money(amount) + ' <small>USDC</small></div>' +
     '<div class="kv"><span>Provider</span><b>' + esc(provider.name) + "</b></div>" +
     '<div class="kv"><span>Service</span><b>' + esc(provider.service || "Service") + "</b></div>" +
-    '<div class="kv"><span>Recipient</span><b class="mono">' + PROVIDER_ACCT + "</b></div>" +
+    '<div class="kv"><span>Recipient</span><b class="mono">' + esc(recipient) + "</b></div>" +
     '<div class="kv"><span>Network</span><b>Stellar testnet</b></div>' +
     '<div class="kv"><span>Network fee</span><b>About 0.00001 XLM, paid by the sender — the provider receives the full ' + money(amount) + "</b></div>" +
     '<div class="kv"><span>Why</span><b style="max-width:70%">' + esc(reason) + "</b></div>" +
-    '<div class="kv"><span>Rules check</span><b>Passed — within your ' + money(state.rules.perTx) + " per-transaction maximum</b></div>" +
-    '<div class="kv"><span>Allowance after payment</span><b>' + money(Math.max(0, remainingAllowance() - amount)) + " of " + money(state.rules.daily) + " daily limit remaining</b></div>" +
-    (state.wallet.connected
-      ? '<div class="notice info"><b>Wallet path ready.</b> Freighter is connected as ' + esc(shortAddr(state.wallet.address)) + '. In production, approving here builds the Stellar transaction and hands it to Freighter for your signature — AgentPay never holds your keys. In this demo, approving shows the settled proof receipt instead of submitting a new transaction.</div>'
-      : '<div class="notice warn"><b>No wallet connected.</b> Approving in this demo will not submit a new transaction. You will see the settled proof receipt (' + PROOF_LABEL + ") so you can verify the real payment path in the explorer.</div>") +
+    '<div class="kv"><span>Rules check</span><b>' + (state.backend.connected
+      ? "Backend will check per-transaction maximum " + money(state.rules.perTx) + ", daily limit, approved providers and approval on submit"
+      : "Backend unreachable — local demo check only; the backend will not govern this") + "</b></div>" +
+    '<div class="kv"><span>Allowance now</span><b>' + money(remainingAllowance()) + " of " + money(state.rules.daily) + " daily limit remaining</b></div>" +
+    '<div id="approveOut"></div>' +
     '<div class="actions">' +
       '<button class="btn danger" id="rejectBtn" type="button">Reject</button>' +
       '<button class="btn" id="approveBtn" type="button">Approve ' + money(amount) + "</button>" +
@@ -817,31 +1000,68 @@ function openApproval(provider, reason){
   $("overlay").classList.add("on");
   $("rejectBtn").addEventListener("click", () => {
     closeModal();
-    notice($("globalNotice"), "info", "<b>Payment rejected.</b> " + esc(provider.name) + " was not paid " + money(amount) + ", no transaction was created, and your allowance is unchanged at " + money(remainingAllowance()) + " remaining today.");
+    notice($("globalNotice"), "info", "<b>Payment rejected by you.</b> " + esc(provider.name) + " was not paid " + money(amount) + ", nothing was sent to the backend, and your allowance is unchanged at " + money(remainingAllowance()) + " remaining today.");
     logActivity("Payment rejected", "You rejected " + money(amount) + " to " + provider.name + ". Nothing was paid.");
   });
   $("approveBtn").addEventListener("click", () => approvePayment(provider, amount, reason));
 }
-function approvePayment(provider, amount, reason){
-  state.spentToday += amount;
-  renderAllowance();
+async function approvePayment(provider, amount, reason){
+  const btn = $("approveBtn");
+  if (btn) btn.disabled = true;
+  try {
+    const decision = await api("/api/payments/approve", { method:"POST",
+      body: JSON.stringify({ amount, provider:provider.name, providerId:provider.id || "", userApproved:true }) });
+    state.backend.connected = true; renderBackend();
+    if (typeof decision.reservedToday === "number") state.spentToday = decision.reservedToday;
+    else state.spentToday += amount;
+    renderAllowance();
+    showReceipt(provider, amount, {
+      statusLabel:"Approved by backend — awaiting wallet signature",
+      headline:"Approved. Not settled yet.",
+      body:"The backend checked your spending rules and passed this payment. Status: <b>" + esc(decision.status) +
+        "</b>. " + esc(decision.reason) + " <b>No new transaction has been submitted or settled.</b> Wallet signing is the next step (Assignment 2, step 2).",
+      remaining: decision.remainingTodayAfter
+    });
+    logActivity("Backend approved payment", money(amount) + " to " + provider.name + " passed server rules; awaiting wallet signature, not settled.");
+  } catch(e){
+    if (e.body && e.body.status === "blocked"){
+      state.backend.connected = true; renderBackend();
+      notice($("approveOut"), "bad", "<b>Blocked by the backend.</b> " + esc(e.body.reason) +
+        '<br><span class="small">Rule fired: <b>' + esc(e.body.ruleLabel || e.body.rule) + "</b>. No transaction was created and nothing was signed.</span>");
+      logActivity("Payment blocked by backend", provider.name + " at " + money(amount) + " stopped server-side: " + (e.body.ruleLabel || e.body.rule) + ".");
+      if (btn) btn.disabled = false;
+      return;
+    }
+    state.backend.connected = false; renderBackend();
+    const blocked = checkRules(provider, amount);
+    if (blocked){
+      notice($("approveOut"), "bad", "<b>Backend unreachable — local demo check only.</b> " + blocked.message +
+        '<br><span class="small">The backend did not govern this decision.</span>');
+      if (btn) btn.disabled = false;
+      return;
+    }
+    state.spentToday += amount; renderAllowance();
+    showReceipt(provider, amount, {
+      statusLabel:"Local demo only — backend did not govern",
+      headline:"Backend unreachable. Nothing approved server-side.",
+      body:"The backend could not be reached (" + esc(e.message) + "), so this approval was checked only in your browser. " +
+        "<b>It is not a backend approval, no transaction was submitted, and nothing settled.</b> Connect the backend in Spending Rules and try again for a server-governed decision.",
+      remaining: remainingAllowance()
+    });
+    logActivity("Approval fallback", "Backend unreachable; " + money(amount) + " to " + provider.name + " checked locally only, not settled.");
+  }
+}
+function showReceipt(provider, amount, r){
   $("modalBody").innerHTML =
-    '<span class="pill ok"><span class="dot"></span>Settled proof receipt</span>' +
-    '<h2 id="modalTitle">Approved — here is the proof</h2>' +
-    '<p class="sub">You approved <b>' + money(amount) + " USDC</b> to " + esc(provider.name) + " on Stellar testnet. " +
-    (state.wallet.connected
-      ? "With Freighter connected, the production path builds this transaction and asks Freighter for your signature. "
-      : "With no wallet connected, this demo cannot sign or submit a new transaction — and it does not claim to. ") +
-    "Below is the real, settled demo payment that proves this exact path end to end. <b>No new transaction was submitted just now.</b></p>" +
-    '<div class="kv"><span>Proof payment</span><b>' + PROOF_LABEL + ", payer → provider</b></div>" +
-    '<div class="kv"><span>Transaction hash</span><b class="mono">' + PROOF_TX + "</b></div>" +
-    '<div class="kv"><span>Recipient</span><b class="mono">' + PROVIDER_ACCT + "</b></div>" +
-    '<div class="kv"><span>Network</span><b>Stellar testnet</b></div>' +
-    '<div class="kv"><span>Allowance remaining</span><b>' + money(remainingAllowance()) + " of " + money(state.rules.daily) + " today</b></div>" +
-    '<div class="notice good">Verify it yourself: <a href="' + EXPLORER + PROOF_TX + '" target="_blank" rel="noopener">open this transaction in the Stellar explorer</a>. Real Circle testnet USDC, bought through the Stellar DEX and paid to the provider.</div>' +
+    '<span class="pill">' + esc(r.statusLabel) + "</span>" +
+    '<h2 id="modalTitle">' + esc(r.headline) + "</h2>" +
+    '<p class="sub">You approved <b>' + money(amount) + " USDC</b> to " + esc(provider.name) + " on Stellar testnet. " + r.body + "</p>" +
+    '<div class="kv"><span>Allowance remaining</span><b>' + money(typeof r.remaining === "number" ? r.remaining : remainingAllowance()) + " of " + money(state.rules.daily) + " today</b></div>" +
+    '<div class="notice info"><b>Historical proof payment (separate, earlier).</b> The settled ' + PROOF_LABEL +
+      ' in History proves the payment path end to end; it is not this payment. Verify it: <a href="' + EXPLORER + PROOF_TX +
+      '" target="_blank" rel="noopener">open the historical proof transaction in the Stellar explorer</a>.</div>' +
     '<div class="actions"><button class="btn" id="doneBtn" type="button">Done</button></div>';
   $("doneBtn").addEventListener("click", closeModal);
-  logActivity("Payment approved", money(amount) + " to " + provider.name + " approved inside your rules; settled proof receipt shown (" + PROOF_LABEL + "). No new transaction submitted in this demo.");
 }
 function closeModal(){ $("overlay").classList.remove("on"); }
 $("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeModal(); });
@@ -862,6 +1082,7 @@ renderWeights();
 renderMarket();
 renderHistory();
 syncRules(false);
+loadRules();
 detectWallet();
 loadNetwork();
 loadBalances();
