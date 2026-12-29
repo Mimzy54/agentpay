@@ -11,7 +11,8 @@
     "usdc_trustline_provider": "a474a1cf1b36e2eace81bbc896b89e6343df74ddfab74193f7fb6c7f321390c0",
     "demo_payment_1_25_xlm": "b44285cd80a3838f137dc79c2acfbc9e1e2ceb24c200cf97144d0dd35c2c1958",
     "usdc_purchase_path_payment": "81b60729bf0ec7af8f84eb4f8aa7f177701228ca0312740c2387a261e87d1c89",
-    "demo_payment_1_25_usdc": "98b877d82493c625ffec3a5df0c47a121d095c7c00e484461364a142f5f73bfc"
+    "demo_payment_1_25_usdc": "98b877d82493c625ffec3a5df0c47a121d095c7c00e484461364a142f5f73bfc",
+    "step2_payment_usdc": "98fb9c7f22d87f333c43bd784a612bb9297cae9483fc1b3515bc6e3b3a030c67"
   },
   "demo_payment": {
     "amount": "1.25",
@@ -25,6 +26,16 @@
     "usdc_trustline_provider": "https://stellar.expert/explorer/testnet/tx/a474a1cf1b36e2eace81bbc896b89e6343df74ddfab74193f7fb6c7f321390c0",
     "demo_payment_1_25_xlm": "https://stellar.expert/explorer/testnet/tx/b44285cd80a3838f137dc79c2acfbc9e1e2ceb24c200cf97144d0dd35c2c1958",
     "usdc_purchase_path_payment": "https://stellar.expert/explorer/testnet/tx/81b60729bf0ec7af8f84eb4f8aa7f177701228ca0312740c2387a261e87d1c89",
-    "demo_payment_1_25_usdc": "https://stellar.expert/explorer/testnet/tx/98b877d82493c625ffec3a5df0c47a121d095c7c00e484461364a142f5f73bfc"
+    "demo_payment_1_25_usdc": "https://stellar.expert/explorer/testnet/tx/98b877d82493c625ffec3a5df0c47a121d095c7c00e484461364a142f5f73bfc",
+    "step2_payment_usdc": "https://stellar.expert/explorer/testnet/tx/98fb9c7f22d87f333c43bd784a612bb9297cae9483fc1b3515bc6e3b3a030c67"
+  },
+  "step2_payment": {
+    "amount": "0.25",
+    "asset": "USDC",
+    "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "memo": "AgentPay step2",
+    "ledger": 6507633,
+    "date": "2026-12-29T16:30:26.933Z",
+    "note": "Assignment 2 step 2: built with docs/stellar-pay.js buildPaymentXdr (same code path as the browser Freighter flow), signed locally with the demo payer keypair because no browser extension exists in the test environment, submitted and verified on Horizon testnet."
   }
 }

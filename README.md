@@ -8,6 +8,13 @@ AgentPay is a payment layer for people who want an AI agent to do the legwork �
 
 This is a Stellar **testnet** build with **sample providers**. No real money moves, and nothing in this repository pretends otherwise.
 
+## Two environments: Demo and Live
+
+AgentPay runs in two separate environments, and the page always says which one you are in — a persistent banner, distinct colours, and the mode named on every recommendation, approval and receipt.
+
+- **Demo mode** is for testing and showcase: sample providers, illustrative data, and Stellar **testnet** demo payments. The transactions are real; the money is not.
+- **Live mode** is for real provider integrations with verified information and actual payments. **No live providers are configured in this build**, so Live mode says so plainly, hides the sample catalogue so it can never be mistaken for real services, and blocks pretend payments. When a real integration is connected and verified, it appears in Live mode — and only there.
+
 ## The painful moment this exists for
 
 Agents are getting good at finding and using paid services. The missing piece is trust at the moment of payment. Today the choice is usually one of two bad options: approve every small purchase by hand and lose the convenience, or give an agent spending power and hope its judgement matches yours. And when an agent does choose for you, it rarely shows its working — you see a charge, not a reason.
@@ -31,7 +38,7 @@ That separation is the whole design:
 
 ## Running it
 
-You need Node.js 18 or newer for the backend. There are no dependencies to install — the backend uses only `node:http` — and the frontend is a single static page.
+You need Node.js 18 or newer. The backend itself uses only `node:http`; `@stellar/stellar-sdk` is a dependency for the payment tests and proof scripts (`npm install` once). The frontend is static — the official Stellar SDK and Freighter API browser bundles are vendored in `docs/vendor/`, so the page has no CDN dependency.
 
 Start everything with one command:
 
@@ -145,8 +152,17 @@ Recorded 29 December 2026 and stored in [`proof.json`](proof.json). Payer `GDDWW
 | Demo payment, 1.25 XLM, settled | [`b44285cd…c2c1958`](https://stellar.expert/explorer/testnet/tx/b44285cd80a3838f137dc79c2acfbc9e1e2ceb24c200cf97144d0dd35c2c1958) |
 | Testnet USDC bought via DEX path payment | [`81b60729…d1c89`](https://stellar.expert/explorer/testnet/tx/81b60729bf0ec7af8f84eb4f8aa7f177701228ca0312740c2387a261e87d1c89) |
 | Demo payment, 1.25 USDC, settled | [`98b877d8…3bfc`](https://stellar.expert/explorer/testnet/tx/98b877d82493c625ffec3a5df0c47a121d095c7c00e484461364a142f5f73bfc) |
+| Step-2 payment, 0.25 USDC, settled | [`98fb9c7f…0c67`](https://stellar.expert/explorer/testnet/tx/98fb9c7f22d87f333c43bd784a612bb9297cae9483fc1b3515bc6e3b3a030c67) |
 
 The sequence matters, so it is worth stating plainly. The first settled demo payment was 1.25 XLM, labelled as XLM. Real Circle testnet USDC — the pinned issuer above, not a lookalike token — was then bought through a DEX path payment, and 1.25 USDC was paid to the provider account. Both payments are real testnet transactions; neither is presented as the other, and neither is mainnet money.
+
+## Signing a payment (Assignment 2, step 2)
+
+After the backend approves a payment, the receipt offers **Sign with Freighter**. The page connects Freighter, verifies the address and that the wallet is on Stellar testnet, checks the pinned-USDC trustline and balance on Horizon with plain guidance if either is missing, builds the exact USDC payment transaction (`docs/stellar-pay.js`, shared with the Node tests), and hands that transaction to Freighter for your review and signature. Signed transactions are submitted to Horizon testnet and shown as **confirmed** only after Horizon returns them successful, with the new hash and explorer link.
+
+Receipt states are kept distinct throughout: historical proof, awaiting approval, approved awaiting signature, submitted, confirmed, failed or rejected. An old proof transaction is never presented as a new payment, and approval alone is never called settlement.
+
+The step-2 proof payment above (0.25 USDC, ledger 6507633) was built by the same `buildPaymentXdr` code path and submitted and verified on Horizon; in the test environment the demo payer keypair signed locally because no browser extension exists there. In the product, your Freighter signs. Reproduce it with `node scripts/step2_payment.mjs 0.25` (needs the demo `.secrets.json`, which is never committed).
 
 ## Deployment
 
@@ -176,12 +192,14 @@ One warning that matters: the backend has **no authentication** in this build, w
 
 ```
 agentpay/
-  docs/index.html        static frontend (GitHub Pages)
+  docs/index.html        static frontend (GitHub Pages), Demo/Live modes
+  docs/stellar-pay.js    shared payment module (browser + Node tests)
+  docs/vendor/           vendored Stellar SDK + Freighter API bundles
   backend/
     server.js            HTTP API, CORS, optional AI proxy
     decision.js          sample catalogue and explained scoring
     rules.js             spending-rule validation and enforcement
-  tests/agentpay.test.js node:test suite
+  tests/                 node:test suites (decision, rules, API, payment module)
   scripts/               testnet proof tooling
   proof.json             recorded testnet transaction hashes
 ```

@@ -196,6 +196,30 @@ function createServer(state = createState()) {
         }
       }
 
+      if (path === '/stellar-pay.js' && req.method === 'GET') {
+        // Shared payment module imported by the page (step 2).
+        const file = pathMod.join(__dirname, '..', 'docs', 'stellar-pay.js');
+        try {
+          const js = fs.readFileSync(file);
+          res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Content-Length': js.length });
+          return res.end(js);
+        } catch {
+          return sendJson(req, res, 500, { error: 'module_missing', message: 'docs/stellar-pay.js could not be read.' });
+        }
+      }
+
+      if ((path === '/vendor/stellar-sdk.min.js' || path === '/vendor/freighter-api.min.js') && req.method === 'GET') {
+        // Vendored official wallet bundles (allowlist only).
+        const file = pathMod.join(__dirname, '..', 'docs', path);
+        try {
+          const js = fs.readFileSync(file);
+          res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Content-Length': js.length });
+          return res.end(js);
+        } catch {
+          return sendJson(req, res, 500, { error: 'module_missing', message: path + ' could not be read.' });
+        }
+      }
+
       if (path === '/api/health' && req.method === 'GET') {
         return sendJson(req, res, 200, healthBody(state));
       }
