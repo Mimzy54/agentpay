@@ -188,6 +188,33 @@ function round1(n) {
   return Math.round(n * 10) / 10;
 }
 
+/** Plain band for a 0-100 sample score. A label, never a real-world rating. */
+function ratingLabel(score) {
+  if (score >= 90) return 'Excellent (sample)';
+  if (score >= 80) return 'Strong (sample)';
+  if (score >= 70) return 'Fair (sample)';
+  return 'Weak (sample)';
+}
+
+/**
+ * Value for money, stated against the user's own budget where there is
+ * one. Derived only from sample price/score fields — no market claim.
+ */
+function valueForMoney(provider, budget, priceValueScore) {
+  const share = budget && budget > 0 ? provider.price / budget : null;
+  let label = 'Fair value (sample)';
+  if (share !== null && share <= 0.65 && priceValueScore >= 60) label = 'Good value (sample)';
+  else if (share !== null && share > 0.9) label = 'Tight value (sample)';
+  else if (share === null && priceValueScore >= 70) label = 'Good value (sample)';
+  const detail =
+    share !== null
+      ? provider.price <= budget
+        ? `Uses ${Math.round(share * 100)}% of your ${money(budget)} budget, leaving ${money(budget - provider.price)} unspent. Price-value score ${round1(priceValueScore)}/100 on the published weights.`
+        : `Costs ${money(provider.price - budget)} more than your ${money(budget)} budget, so it cannot be recommended for this request.`
+      : `Priced at ${money(provider.price)} in the sample catalogue; price-value score ${round1(priceValueScore)}/100. No budget was stated to judge it against.`;
+  return { label, detail, budgetSharePercent: share === null ? null : Math.round(share * 100) };
+}
+
 function money(n) {
   return `$${Number(n).toFixed(2)}`;
 }
@@ -348,6 +375,9 @@ function scoreProvider(provider, { budget = null, request = '', constraints = {}
     disadvantages,
     risk,
     riskLevel,
+    qualityRating: ratingLabel(provider.quality),
+    reliabilityRating: ratingLabel(provider.reliability),
+    valueForMoney: valueForMoney(provider, budget, priceValue),
     evidence: {
       sample: true,
       source: 'Bundled sample catalogue in backend/decision.js',
@@ -392,6 +422,37 @@ function recommend({ request = '', budget = null, category = null, constraints =
 
   const recommended = scored.find((p) => p.eligible) || null;
 
+  // Why the winner beats the alternatives, computed from the same scored
+  // sample fields the table shows — no claim the numbers do not support.
+  if (recommended) {
+    const runner = scored.find((p) => p.id !== recommended.id) || null;
+    if (!runner) {
+      recommended.comparison = {
+        runnerUp: null,
+        margin: null,
+        whyBetter:
+          'It is the only sample provider in this category, so there is no runner-up to compare against — treat the recommendation with extra caution.',
+      };
+    } else {
+      const margin = round1(recommended.score - runner.score);
+      const priceLine =
+        recommended.price < runner.price
+          ? `It is also ${money(runner.price - recommended.price)} cheaper than ${runner.name}, so there is no price trade-off to accept.`
+          : recommended.price > runner.price
+            ? `It costs ${money(recommended.price - runner.price)} more than ${runner.name}; the score says the quality (${recommended.evidence.qualityScore} vs ${runner.evidence.qualityScore}), reliability (${recommended.evidence.reliabilityScore} vs ${runner.evidence.reliabilityScore}) gains are worth that difference inside your budget.`
+            : `It costs the same as ${runner.name}, so the decision rests on quality, reliability and fit.`;
+      const eligibilityLine = runner.eligible
+        ? ''
+        : ` ${runner.name} was not eligible for this request, so it stayed visible for comparison but could not be recommended.`;
+      recommended.comparison = {
+        runnerUp: { id: runner.id, name: runner.name, price: runner.price, score: runner.score, eligible: runner.eligible },
+        margin,
+        whyBetter:
+          `It beats ${runner.name} by ${margin} points overall (${recommended.score} vs ${runner.score} on the published weights). ${priceLine}${eligibilityLine}`,
+      };
+    }
+  }
+
   const explanation = recommended
     ? `${recommended.name} is the recommendation: ${money(recommended.price)}` +
       (resolvedBudget !== null ? ` inside your ${money(resolvedBudget)} budget` : '') +
@@ -423,4 +484,6 @@ module.exports = {
   turnaroundMinutes,
   scoreProvider,
   recommend,
+  ratingLabel,
+  valueForMoney,
 };

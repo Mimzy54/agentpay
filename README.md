@@ -258,6 +258,26 @@ session activity, shows no live transactions until real ones exist, and never
 invents them. Quick actions — Ask AgentPay, Explore Marketplace, View
 Transactions, Manage Spending Rules — are one tap from the top of the page.
 
+## Assistant
+
+The Assistant is a financial decision assistant, not an ordinary chatbot.
+Chat carries the conversation — a welcome, suggested example requests, and
+your words in your own phrasing — while structured panels carry the
+decision. While it works, three stages show only what is actually
+happening: understanding the request, evaluating providers against the
+published weights, and preparing the explanation.
+
+Every recommendation leads with a verdict card: cost, value for money
+against your stated budget, quality and reliability ratings, budget
+remaining and risk, followed by why this provider was selected, why it
+beats the alternatives, its risks and limitations, and the evidence
+quality behind the scores. Alternatives are compared with their own
+prices, scores and ratings, and the full scoring table sits below the
+verdict. Ratings and value labels are derived from the labelled sample
+fields and say so — they are never presented as verified reviews or live
+quotes. The payment approval action is prominent, and it still runs the
+backend spending-rule check before anything can be signed.
+
 ## Honest limits
 
 - **Sample providers.** The catalogue in `backend/decision.js` is illustrative demo data — prices, quality and reliability scores, availability. They are labelled as samples in every response. Live provider integrations are the next step, not a hidden feature.

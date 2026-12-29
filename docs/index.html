@@ -224,6 +224,73 @@ body[data-mode="live"] .latest-rec{border-color:var(--green-line);box-shadow:0 0
 .tx-amt{font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap;text-align:right}
 .proof-note{border-top:1px dashed var(--line2);margin-top:14px;padding-top:12px}
 
+
+/* Premium Assistant: a financial decision assistant, not a chatbot.
+   Chat carries the conversation; structured panels carry the decision. */
+.assistant-hero{padding:30px;background:linear-gradient(135deg,rgba(124,92,255,.30),rgba(10,16,48,.2) 55%,rgba(212,175,55,.10)),linear-gradient(160deg,var(--navy-700),var(--card2));border:1px solid var(--line2);position:relative;overflow:hidden}
+.assistant-hero h2{font-size:clamp(24px,3.6vw,36px);line-height:1.15;margin:10px 0;max-width:680px}
+.assistant-hero .sub{max-width:680px}
+.cap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:11px;margin-top:18px;position:relative;z-index:1}
+.cap{background:rgba(6,10,28,.5);border:1px solid var(--line-soft);border-radius:14px;padding:13px 15px}
+.cap b{display:block;font-size:14.5px;margin-bottom:3px}
+.cap span{color:var(--muted);font-size:13px;line-height:1.5}
+.cap .cap-no{color:var(--gold-bright);font-weight:800;font-size:12px;letter-spacing:.12em}
+.chat-card{padding:22px}
+.chat-thread{display:flex;flex-direction:column;gap:12px;margin:6px 0 16px;max-height:420px;overflow-y:auto;padding-right:4px}
+.msg{display:flex;gap:11px;max-width:88%}
+.msg .avatar{width:36px;height:36px;flex:0 0 36px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--violet),var(--violet-deep));color:#fff}
+.msg .avatar svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.msg .bubble{background:rgba(10,16,48,.65);border:1px solid var(--line-soft);border-radius:4px 16px 16px 16px;padding:12px 15px;font-size:14.5px;line-height:1.6}
+.msg .who{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--violet-soft);margin-bottom:3px}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg.user .avatar{background:linear-gradient(135deg,#3a2a12,#241a08);color:var(--gold-bright);border:1px solid var(--amber-line)}
+.msg.user .bubble{background:linear-gradient(135deg,rgba(124,92,255,.32),rgba(91,63,209,.22));border-color:rgba(157,123,255,.5);border-radius:16px 4px 16px 16px}
+.msg.user .who{color:var(--gold-bright);text-align:right}
+.composer{background:rgba(6,10,28,.55);border:1px solid var(--line2);border-radius:18px;padding:16px}
+.composer textarea{margin:0 0 12px;background:var(--navy-900)}
+.example-chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 2px}
+.example-chip{background:transparent;border:1px dashed var(--line2);color:#dfe4ff;border-radius:999px;padding:9px 14px;font-size:13.5px;min-height:44px;font-weight:600;text-align:left}
+.example-chip:hover{border-color:var(--violet2);background:rgba(124,92,255,.12)}
+.thinking{display:none;border:1px solid var(--line2);border-radius:16px;padding:16px 18px;margin-top:14px;background:rgba(10,16,48,.6)}
+.thinking.on{display:block}
+.thinking h3{margin:0 0 10px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--violet-soft)}
+.stage{display:flex;align-items:center;gap:11px;padding:7px 0;color:var(--faint);font-size:14.5px}
+.stage .stage-dot{width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:2px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.stage.active{color:var(--text)}
+.stage.active .stage-dot{border-color:var(--violet2);border-top-color:transparent;animation:spin .8s linear infinite}
+.stage.done{color:var(--muted)}
+.stage.done .stage-dot{border-color:var(--green-line);background:var(--green-bg);color:#9df0c6;animation:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.verdict{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet),0 18px 44px rgba(80,50,200,.25)}
+body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 1px var(--green-line)}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin:14px 0}
+.metric{background:rgba(6,10,28,.5);border:1px solid var(--line-soft);border-radius:14px;padding:13px 15px}
+.metric .m-label{color:var(--muted);font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.metric .m-value{font-variant-numeric:tabular-nums;font-size:21px;font-weight:800;margin:3px 0 1px;line-height:1.25}
+.metric .m-note{color:var(--faint);font-size:12.5px;line-height:1.5}
+.metric .m-value.gold{color:var(--gold-bright)}
+.decision-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0}
+.decision-panel{background:rgba(10,16,48,.55);border:1px solid var(--line-soft);border-radius:14px;padding:15px 17px}
+.decision-panel h3{margin:0 0 8px;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--violet-soft)}
+.decision-panel.warn-panel h3{color:var(--amber)}
+.decision-panel ul{margin:0;padding-left:18px}
+.decision-panel li,.decision-panel p{font-size:14.5px;line-height:1.6;color:#e6eaff}
+.decision-panel p{margin:0}
+.approve-bar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(120deg,rgba(124,92,255,.22),rgba(212,175,55,.08));border:1px solid var(--line2);border-radius:16px;padding:16px 18px;margin-top:14px}
+.approve-bar .btn{font-size:16px;padding:15px 24px}
+.alt-card{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:rgba(10,16,48,.55)}
+.alt-card .alt-figures{text-align:right;flex:0 0 auto}
+@media(max-width:860px){
+  .assistant-hero{padding:22px}
+  .msg{max-width:100%}
+  .chat-thread{max-height:none}
+  .approve-bar .btn{width:100%}
+  .cap-grid{grid-template-columns:1fr 1fr}
+  .metric-grid{grid-template-columns:1fr 1fr}
+  .alt-card{flex-direction:column}
+  .alt-card .alt-figures{text-align:left}
+}
+
 /* Design-system utilities (replace inline styles) */
 .mt-10{margin-top:10px}.mt-14{margin-top:14px}.mt-16{margin-top:16px}.mt-18{margin-top:18px}
 .mb-0{margin-bottom:0}.m-0{margin:0}.between{justify-content:space-between}
@@ -430,30 +497,59 @@ body[data-mode="live"] .latest-rec{border-color:var(--green-line);box-shadow:0 0
 
   <!-- ================= ASSISTANT ================= -->
   <section class="view" id="v-assistant">
-    <div class="card">
+    <div class="card assistant-hero">
       <div class="row between">
-        <h2 class="m-0">Assistant</h2>
-        <span class="pill sample">SAMPLE PROVIDER DATA</span>
-        <span class="pill" id="enginePill">Local decision engine — AI model not configured</span>
+        <span class="dash-eyebrow">AI decision assistant</span>
+        <span class="row"><span class="pill sample">SAMPLE PROVIDER DATA</span>
+        <span class="pill" id="enginePill">Local decision engine — AI model not configured</span></span>
       </div>
-      <p class="sub">Describe what you need and your maximum budget. The Assistant reads the category, budget and constraints (turnaround, language, timestamps) from your words, asks rather than guesses when something is missing, scores every matching provider against the same published weights, and explains the recommendation — including its weaknesses. When no AI model is configured on the backend it says so and uses the transparent local decision engine; it never fakes AI. Provider names, prices and scores here are illustrative sample data, not live listings or real reviews.</p>
-      <label for="askInput">Your request</label>
-      <textarea id="askInput">Find a transcription service for my audio file. My maximum budget is $2.</textarea>
-      <div class="row">
-        <button class="btn" id="askBtn" type="button">Compare providers</button>
-        <span class="small">Try also: “I need image generation, budget $1.50” or “Find a writing service under $3”.</span>
+      <h2>Tell AgentPay what you need. It will defend the choice.</h2>
+      <p class="sub">Describe the service in your own words, with a maximum budget. AgentPay reads the category, budget and constraints, compares every matching provider on the same published weights, and explains its recommendation — why this provider, what it costs, whether it is good value, and where it is weak. It asks rather than guesses when something is missing, and it never fakes AI: when no AI model is configured on the backend, it says so and uses the transparent local decision engine. Provider names, prices and ratings here are illustrative sample data, not live listings or real reviews.</p>
+      <div class="cap-grid">
+        <div class="cap"><span class="cap-no">01</span><b>Understands</b><span>Category, budget and constraints read from natural language.</span></div>
+        <div class="cap"><span class="cap-no">02</span><b>Compares</b><span>Every provider scored on published weights you can inspect.</span></div>
+        <div class="cap"><span class="cap-no">03</span><b>Explains</b><span>Why it won, why it beats the alternatives, and its risks.</span></div>
+        <div class="cap"><span class="cap-no">04</span><b>Stops at your rules</b><span>No payment without your approval and wallet signature.</span></div>
+      </div>
+    </div>
+
+    <div class="card chat-card mt-14">
+      <div class="chat-thread" id="chatThread" aria-live="polite" aria-label="Conversation with the AgentPay assistant">
+        <div class="msg agent"><span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/></svg></span>
+          <div class="bubble"><div class="who">AgentPay</div>
+          I find services, compare providers and explain the decision before any money moves. Tell me what you need and your maximum budget — for example, “I need someone to transcribe a 30-minute audio recording. My maximum budget is $2.”</div></div>
+      </div>
+      <div class="composer">
+        <label for="askInput">Your request</label>
+        <textarea id="askInput">Find a transcription service for my audio file. My maximum budget is $2.</textarea>
+        <div class="row between">
+          <button class="btn" id="askBtn" type="button">Compare providers</button>
+          <span class="small">Spending rules and your approval still come before any payment.</span>
+        </div>
+        <div class="example-chips" aria-label="Suggested example requests">
+          <button class="example-chip" type="button" data-example="I need someone to transcribe a 30-minute audio recording. My maximum budget is $2.">Transcribe a 30-minute recording · $2</button>
+          <button class="example-chip" type="button" data-example="I need image generation with a commercial licence, budget $1.50">Image generation, commercial licence · $1.50</button>
+          <button class="example-chip" type="button" data-example="Find a writing service under $3">Writing service · under $3</button>
+          <button class="example-chip" type="button" data-example="Transcribe my audio with timestamps, urgent. My maximum budget is $2.">Urgent transcription with timestamps · $2</button>
+        </div>
+      </div>
+      <div class="thinking" id="thinking" role="status" aria-live="polite">
+        <h3>AgentPay is deciding</h3>
+        <div class="stage" id="stageUnderstand"><span class="stage-dot"></span>Understanding your request — category, budget, constraints</div>
+        <div class="stage" id="stageEvaluate"><span class="stage-dot"></span>Evaluating providers against the published weights</div>
+        <div class="stage" id="stageExplain"><span class="stage-dot"></span>Preparing the explanation, trade-offs and risks</div>
       </div>
       <div id="parsed"></div>
     </div>
 
+    <div id="assistantOut"></div>
+    <section class="decision-receipt" id="decisionReceipt" aria-label="Printable decision receipt"></section>
     <div class="card mt-14">
       <h2>How the decision is weighted</h2>
       <p class="sub">Every provider is scored out of 100 with the same weights, so you can see exactly what the Assistant values — and argue with it. Price is scored against your stated budget; the other factors come from the provider record (sample data in this demo).</p>
       <div class="weights" id="weights"></div>
     </div>
 
-    <div id="assistantOut"></div>
-    <section class="decision-receipt" id="decisionReceipt" aria-label="Printable decision receipt"></section>
   </section>
 
   <!-- ================= MARKETPLACE ================= -->
@@ -1277,6 +1373,58 @@ function renderWeights(){
 }
 
 
+/* ---------------- assistant conversation + thinking stages ----------------
+   Stages mirror work actually happening: understanding runs before the
+   request is sent, evaluating while the backend/local engine scores
+   providers, explaining once the decision is back. No fake progress. */
+const AGENT_AVATAR = '<span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/></svg></span>';
+const USER_AVATAR = '<span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg></span>';
+function chatMessage(who, text){
+  const thread = $("chatThread");
+  if (!thread) return;
+  const div = document.createElement("div");
+  div.className = "msg " + (who === "user" ? "user" : "agent");
+  div.innerHTML = (who === "user" ? USER_AVATAR : AGENT_AVATAR) +
+    '<div class="bubble"><div class="who">' + (who === "user" ? "You" : "AgentPay") + "</div>" + esc(text) + "</div>";
+  thread.appendChild(div);
+  thread.scrollTop = thread.scrollHeight;
+}
+function setStage(id, cls){
+  const el = $(id);
+  if (!el) return;
+  el.className = "stage " + cls;
+  el.querySelector(".stage-dot").textContent = cls === "done" ? "✓" : "";
+}
+function thinkingStart(){
+  $("thinking").className = "thinking on";
+  setStage("stageUnderstand", "active");
+  setStage("stageEvaluate", "");
+  setStage("stageExplain", "");
+}
+function thinkingEvaluating(){
+  setStage("stageUnderstand", "done");
+  setStage("stageEvaluate", "active");
+}
+function thinkingDone(){
+  setStage("stageUnderstand", "done");
+  setStage("stageEvaluate", "done");
+  setStage("stageExplain", "done");
+  setTimeout(() => { $("thinking").className = "thinking"; }, 650);
+}
+function thinkingStop(){ $("thinking").className = "thinking"; }
+function ratingBand(score){
+  if (score >= 90) return "Excellent (sample)";
+  if (score >= 80) return "Strong (sample)";
+  if (score >= 70) return "Fair (sample)";
+  return "Weak (sample)";
+}
+function metricTiles(tiles){
+  return '<div class="metric-grid">' + tiles.map(t =>
+    '<div class="metric"><div class="m-label">' + esc(t.label) + '</div><div class="m-value' +
+    (t.gold ? " gold" : "") + '">' + esc(t.value) + '</div><div class="m-note">' + esc(t.note) + "</div></div>").join("") + "</div>";
+}
+
+
 async function runAssistant(){
   const rawText = $("askInput").value.trim();
   if (!rawText){ notice($("parsed"), "warn", "Describe what you need first, with a budget if you have one."); return; }
@@ -1287,8 +1435,11 @@ async function runAssistant(){
     const p = parseRequest(rawText);
     if (!p.category || p.budget === null) text = state.pendingRequest + " " + rawText;
   }
+  chatMessage("user", rawText);
+  thinkingStart();
   $("askBtn").disabled = true;
   try {
+    thinkingEvaluating();
     const turn = await api("/api/ai", { method:"POST", body: JSON.stringify({
       request: text, mode: state.mode,
       context: state.lastTurn && state.lastTurn.recommendation
@@ -1301,6 +1452,8 @@ async function runAssistant(){
     renderBackend();
     state.lastTurn = turn;
     if (turn.status === "needs_clarification"){
+      thinkingDone();
+      chatMessage("agent", turn.reply);
       state.pendingRequest = text;
       notice($("parsed"), "warn", "<b>" + esc(turn.engineLabel) + ".</b> " + esc(turn.reply) +
         ' <span class="small">Answer in the box above and press Compare providers again — your original request is kept.</span>');
@@ -1311,22 +1464,31 @@ async function runAssistant(){
     }
     state.pendingRequest = null;
     if (turn.status === "live_blocked"){
+      thinkingDone();
+      chatMessage("agent", turn.reply);
       liveBlockedNotice($("parsed"));
       $("assistantOut").innerHTML = ""; $("decisionReceipt").className = "decision-receipt"; state.lastDecision = null;
       logActivity("Live recommendation blocked", "No live providers configured; sample data not shown as real.");
       return;
     }
     if (turn.status === "trust_explanation"){
+      thinkingDone();
+      chatMessage("agent", turn.reply);
       notice($("parsed"), "info", "<b>" + esc(turn.engineLabel) + ".</b> " + esc(turn.reply));
       logActivity("Trust explanation", "Answered from decision-engine evidence.");
       return;
     }
     if (turn.recommendation){
+      thinkingDone();
+      chatMessage("agent", turn.reply);
       renderBackendRecommendation(text, turn.recommendation, turn);
       return;
     }
+    thinkingDone();
+    chatMessage("agent", turn.reply || "Nothing recommended.");
     notice($("parsed"), "warn", esc(turn.reply || "Nothing recommended."));
   } catch(e){
+    thinkingDone();
     state.backend.connected = false; renderBackend();
     $("enginePill").textContent = "Local decision engine — backend unreachable";
     if ($("dashEnginePill")) $("dashEnginePill").textContent = $("enginePill").textContent;
@@ -1337,9 +1499,8 @@ async function runAssistant(){
 function renderBackendRecommendation(text, data, turn){
   const best = data.recommended;
   notice($("parsed"), "info", "<b>" + esc((turn && turn.engineLabel) || "Backend decision") + ".</b> " +
-    esc((turn && turn.reply) || data.explanation) +
-    ((turn && turn.aiError) ? ' <span class="small">' + esc(turn.aiError) + "</span>" : "") +
-    ' <span class="small">' + esc(data.sampleNotice || "Sample providers only.") + "</span>");
+    esc(data.sampleNotice || "Sample providers only.") +
+    ((turn && turn.aiError) ? ' <span class="small">' + esc(turn.aiError) + "</span>" : ""));
   const rows = (data.providers || []).map(pr =>
     "<tr" + (best && pr.id === best.id ? ' class="row-best"' : "") + ">" +
     "<td><b>" + esc(pr.name) + '</b> <span class="pill sample pill-mini">SAMPLE</span><br><span class="small">' +
@@ -1348,7 +1509,7 @@ function renderBackendRecommendation(text, data, turn){
     "<td>" + pr.scoreComponents.priceValue + "</td><td>" + pr.scoreComponents.quality + "</td><td>" + pr.scoreComponents.reliability + "</td>" +
     "<td>" + pr.scoreComponents.availability + "</td><td>" + pr.scoreComponents.fit + "</td>" +
     '<td class="score">' + pr.score + "</td></tr>").join("");
-  let html = '<div class="card mt-14"><h2>Comparison — decided by the backend</h2>' +
+  const comparisonHtml = '<div class="card mt-14"><h2>Full comparison — decided by the backend</h2>' +
     '<p class="sub">Sample providers scored server-side on published weights: price value 30%, quality 25%, reliability 20%, availability 15%, fit 10%. Nothing here is a real review or live quote.</p>' +
     '<div class="tblwrap"><table><thead><tr><th>Provider (sample)</th><th>Price</th><th>Price score</th><th>Quality</th><th>Reliability</th><th>Availability</th><th>Fit</th><th>Total</th></tr></thead><tbody>' +
     rows + "</tbody></table></div></div>";
@@ -1362,21 +1523,43 @@ function renderBackendRecommendation(text, data, turn){
       reason: "The backend recommended " + best.name + " scoring " + best.score + " / 100 on published weights" +
         (data.budget ? " inside your " + money(data.budget) + " budget" : "") + ". Sample listing." });
     const backendAlts = (data.providers || []).filter(pr => pr.id !== best.id);
-    html += '<div class="card rec mt-14">' +
+    const bestValue = best.valueForMoney || { label: "Value (sample)", detail: "" };
+    let html = '<div class="card verdict mt-14">' +
       '<div class="row between"><span class="pill">' + modeLabel() + ' · Backend recommendation</span><span class="pill sample">SAMPLE DATA — NOT A LIVE QUOTE</span></div>' +
       '<div class="rec-hero"><div><span class="pill sample">RECOMMENDED</span>' +
-      "<h2>" + esc(best.name) + " — " + money(best.price) + ' <span class="small">USDC · sample price</span></h2>' +
-      '<p class="sub m-0">' + esc(best.category) + " · turnaround " + esc(best.turnaround) + "</p></div>" +
-      '<div class="score-badge"><b>' + best.score + '</b><span>score / 100</span></div></div>' +
-      '<div class="kv"><span>Budget remaining</span><b>' + (data.budget ? money(Math.max(0, data.budget - best.price)) + " of " + money(data.budget) : "No budget stated") + "</b></div>" +
-      '<div class="kv"><span>Why this one</span><b class="kv-wide">' + esc(best.why.join(" ")) + "</b></div>" +
-      '<div class="kv"><span>Disadvantages</span><b class="kv-wide">' + esc(best.disadvantages.join(" ")) + "</b></div>" +
-      '<div class="kv"><span>Risk</span><b class="kv-wide">' + esc(best.risk) + "</b></div>" +
-      '<div class="kv"><span>Evidence</span><b class="kv-wide">' + esc(best.evidence.source + ". " + best.evidence.note) + "</b></div>" +
+      "<h2>" + esc(best.name) + "</h2>" +
+      '<p class="sub m-0">' + esc(best.category) + " · turnaround " + esc(best.turnaround) + " · " + esc(best.availability) + "</p></div>" +
+      '<div class="score-badge"><b>' + best.score + '</b><span>decision score / 100</span></div></div>' +
+      metricTiles([
+        { label:"Cost", value: money(best.price) + " USDC", note:"Sample price, not a live quote" },
+        { label:"Value for money", value: bestValue.label.replace(" (sample)",""), note: bestValue.detail, gold:true },
+        { label:"Quality rating", value: (best.qualityRating || ratingBand(best.scoreComponents.quality)).replace(" (sample)",""), note: best.scoreComponents.quality + "/100 sample quality score" },
+        { label:"Reliability", value: (best.reliabilityRating || ratingBand(best.scoreComponents.reliability)).replace(" (sample)",""), note: best.scoreComponents.reliability + "/100 sample reliability score" },
+        { label:"Budget remaining", value: data.budget ? money(Math.max(0, data.budget - best.price)) : "No budget", note: data.budget ? "of your " + money(data.budget) + " maximum" : "No maximum was stated" },
+        { label:"Risk", value: (best.riskLevel || "sample").replace(/^./, c => c.toUpperCase()), note:"Within this sample set; see risks below" }
+      ]) +
+      '<div class="decision-grid">' +
+      '<div class="decision-panel"><h3>Why this provider was selected</h3><ul>' +
+        best.why.map(w => "<li>" + esc(w) + "</li>").join("") + "</ul></div>" +
+      '<div class="decision-panel"><h3>Why it beats the alternatives</h3><p>' +
+        esc((best.comparison && best.comparison.whyBetter) || "It scored highest on the published weights among eligible providers.") + "</p></div>" +
+      '<div class="decision-panel warn-panel"><h3>Risks and limitations</h3><ul>' +
+        best.disadvantages.map(d => "<li>" + esc(d) + "</li>").join("") +
+        "<li>" + esc(best.risk) + "</li></ul></div>" +
+      '<div class="decision-panel"><h3>Evidence quality</h3><p>' +
+        esc(best.evidence.source + ". " + best.evidence.note) +
+        " Ratings above are sample scores, not verified reviews.</p></div>" +
+      "</div>" +
       (backendAlts.length ? '<h3 class="mt-18">Alternatives considered</h3><div class="alt-list">' +
-        backendAlts.map(pr => '<div class="alt-row"><span><b>' + esc(pr.name) + '</b> <span class="pill sample pill-mini">SAMPLE</span><br><span class="small">' + esc(pr.turnaround) + " · " + esc(pr.availability) + '</span></span><span><b>' + money(pr.price) + '</b><br><span class="small">score ' + pr.score + " / 100</span></span></div>").join("") + "</div>" : "") +
-      '<div class="row mt-16"><button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.price) + "</button>" +
-      '<button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' + receiptButtonsHtml() + '</div><div id="trustOut"></div></div>';
+        backendAlts.map(pr => '<div class="alt-card"><span><b>' + esc(pr.name) + '</b> <span class="pill sample pill-mini">SAMPLE</span><br><span class="small">' +
+          esc(pr.category) + " · turnaround " + esc(pr.turnaround) + " · " + esc(pr.availability) +
+          (pr.eligible ? "" : " · not eligible for this request") + "<br>Quality " + pr.scoreComponents.quality +
+          "/100 · reliability " + pr.scoreComponents.reliability + "/100 · " +
+          esc((pr.valueForMoney && pr.valueForMoney.label) || "") + '</span></span>' +
+          '<span class="alt-figures"><b>' + money(pr.price) + ' USDC</b><br><span class="small">sample price<br>score ' + pr.score + " / 100</span></span></div>").join("") + "</div>" : "") +
+      '<div class="approve-bar"><div><b>Your approval comes next.</b><div class="small">Review runs the backend spending-rule check first. Nothing is paid until you approve and sign in Freighter.</div></div>' +
+      '<button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.price) + "</button></div>" +
+      '<div class="row mt-14"><button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' + receiptButtonsHtml() + '</div><div id="trustOut"></div></div>' + comparisonHtml;
     $("assistantOut").innerHTML = html;
     setDecisionReceipt({
       mode: modeLabel(), request: text, budget: data.budget || null,
@@ -1406,7 +1589,7 @@ function renderBackendRecommendation(text, data, turn){
       logActivity("Trust explanation opened", "Backend recommendation for " + best.name + " explained from evidence.");
     });
   } else {
-    html += '<div class="notice warn mt-14"><b>Nothing recommended.</b> No sample provider is both available and inside the stated budget. AgentPay will not quietly overspend for you.</div>';
+    const html = comparisonHtml + '<div class="notice warn mt-14"><b>Nothing recommended.</b> No sample provider is both available and inside the stated budget. AgentPay will not quietly overspend for you.</div>';
     $("assistantOut").innerHTML = html;
   }
   bumpStat("evaluated", (data.providers || []).length);
@@ -1477,33 +1660,41 @@ function runAssistantLocal(providedText){
 
   $("assistantOut").innerHTML =
     overBudgetNote +
-    '<div class="card mt-14"><h2>Comparison — sample providers, same weights for all</h2>' +
-    '<p class="sub">Scores are out of 100 per factor. Price is scored against your stated budget; the rest come from the sample provider records. Nothing here is a real review.</p>' +
-    '<div class="tblwrap"><table><thead><tr><th>Provider (sample)</th><th>Price</th><th>Price score</th><th>Quality</th><th>Reliability</th><th>Availability</th><th>Compatibility</th><th>Security</th><th>Value</th><th>Total</th></tr></thead><tbody>' +
-    rows + "</tbody></table></div></div>" +
-
-    '<div class="card rec mt-14">' +
-    '<div class="row between"><span class="pill">' + modeLabel() + ' · Recommendation</span><span class="pill sample">SAMPLE DATA — NOT A LIVE QUOTE</span></div>' +
+    '<div class="card verdict mt-14">' +
+    '<div class="row between"><span class="pill">' + modeLabel() + ' · Recommendation · local engine</span><span class="pill sample">SAMPLE DATA — NOT A LIVE QUOTE</span></div>' +
     '<div class="rec-hero"><div><span class="pill sample">RECOMMENDED</span>' +
-    "<h2>" + esc(best.p.name) + " — " + money(best.p.price) + ' <span class="small">' + esc(best.p.unit) + "</span></h2>" +
+    "<h2>" + esc(best.p.name) + "</h2>" +
     '<p class="sub m-0">' + esc(best.p.service) + " · turnaround " + esc(best.p.turnaround) + "</p></div>" +
-    '<div class="score-badge"><b>' + best.s.total + '</b><span>score / 100</span></div></div>' +
-    '<div class="kv"><span>Budget remaining</span><b>' + (budget ? money(Math.max(0, budget - best.p.price)) + " of " + money(budget) : "No budget stated") + "</b></div>" +
-    '<div class="kv"><span>Why this one</span><b class="kv-wide">' + esc(best.p.strength) + "</b></div>" +
-    '<div class="kv"><span>Why it beats the alternative</span><b class="kv-wide">' + better + "</b></div>" +
-    '<div class="kv"><span>Disadvantages</span><b class="kv-wide">' + esc(best.p.weakness) + "</b></div>" +
-    '<div class="kv"><span>Value for money</span><b class="kv-wide">' + valueLine + "</b></div>" +
-    '<div class="kv"><span>Risk</span><b class="kv-wide">' + esc(best.p.risk) + "</b></div>" +
-    '<div class="kv"><span>Evidence</span><b class="kv-wide">The factor scores in the table above, weighted price 25%, quality 20%, reliability 20%, availability 10%, compatibility 10%, security 10%, value 5%. Sample records in this demo; verified delivery history in production.</b></div>' +
-    (scored.length > 1 ? '<h3 class="mt-18">Alternatives considered</h3><div class="alt-list">' +
-      scored.slice(1).map(({p, s}) => '<div class="alt-row"><span><b>' + esc(p.name) + '</b> <span class="pill sample pill-mini">SAMPLE</span><br><span class="small">' + esc(p.service) + " · " + esc(p.turnaround) + '</span></span><span><b>' + money(p.price) + '</b><br><span class="small">score ' + s.total + " / 100</span></span></div>").join("") + "</div>" : "") +
-    '<div class="row mt-16">' +
-      '<button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.p.price) + "</button>" +
-      '<button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' + receiptButtonsHtml() +
+    '<div class="score-badge"><b>' + best.s.total + '</b><span>decision score / 100</span></div></div>' +
+    metricTiles([
+      { label:"Cost", value: money(best.p.price) + " USDC", note: best.p.unit + " · sample price" },
+      { label:"Value for money", value: ratingBand(best.p.value).replace(" (sample)",""), note: valueLine, gold:true },
+      { label:"Quality rating", value: ratingBand(best.p.quality).replace(" (sample)",""), note: best.p.quality + "/100 sample quality score" },
+      { label:"Reliability", value: ratingBand(best.p.reliability).replace(" (sample)",""), note: best.p.reliability + "/100 sample reliability score" },
+      { label:"Budget remaining", value: budget ? money(Math.max(0, budget - best.p.price)) : "No budget", note: budget ? "of your " + money(budget) + " maximum" : "No maximum was stated" },
+      { label:"Risk", value: withinBudget ? "Low–medium" : "High", note:"Within this sample set; see risks below" }
+    ]) +
+    '<div class="decision-grid">' +
+    '<div class="decision-panel"><h3>Why this provider was selected</h3><p>' + esc(best.p.strength) + "</p></div>" +
+    '<div class="decision-panel"><h3>Why it beats the alternatives</h3><p>' + better + "</p></div>" +
+    '<div class="decision-panel warn-panel"><h3>Risks and limitations</h3><ul><li>' + esc(best.p.weakness) + "</li><li>" + esc(best.p.risk) + "</li></ul></div>" +
+    '<div class="decision-panel"><h3>Evidence quality</h3><p>The factor scores in the table above, weighted price 25%, quality 20%, reliability 20%, availability 10%, compatibility 10%, security 10%, value 5%. Sample records in this demo; verified delivery history in production. Ratings are sample scores, not verified reviews.</p></div>' +
     "</div>" +
+    (scored.length > 1 ? '<h3 class="mt-18">Alternatives considered</h3><div class="alt-list">' +
+      scored.slice(1).map(({p, s}) => '<div class="alt-card"><span><b>' + esc(p.name) + '</b> <span class="pill sample pill-mini">SAMPLE</span><br><span class="small">' +
+        esc(p.service) + " · turnaround " + esc(p.turnaround) + "<br>Quality " + p.quality + "/100 · reliability " + p.reliability +
+        "/100 · value " + ratingBand(p.value) + '</span></span><span class="alt-figures"><b>' + money(p.price) +
+        ' USDC</b><br><span class="small">sample price<br>score ' + s.total + " / 100</span></span></div>").join("") + "</div>" : "") +
+    '<div class="approve-bar"><div><b>Your approval comes next.</b><div class="small">Review runs the spending-rule check first. Nothing is paid until you approve and sign in Freighter.</div></div>' +
+      '<button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.p.price) + "</button></div>" +
+    '<div class="row mt-14"><button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' + receiptButtonsHtml() + "</div>" +
     '<div id="trustOut"></div>' +
     (withinBudget ? "" : '<p class="small mt-10">This recommendation is over your stated budget, so review carefully before approving anything.</p>') +
-    "</div>";
+    "</div>" +
+        '<div class="card mt-14"><h2>Comparison — sample providers, same weights for all</h2>' +
+    '<p class="sub">Scores are out of 100 per factor. Price is scored against your stated budget; the rest come from the sample provider records. Nothing here is a real review.</p>' +
+    '<div class="tblwrap"><table><thead><tr><th>Provider (sample)</th><th>Price</th><th>Price score</th><th>Quality</th><th>Reliability</th><th>Availability</th><th>Compatibility</th><th>Security</th><th>Value</th><th>Total</th></tr></thead><tbody>' +
+    rows + "</tbody></table></div></div>";
 
   setDecisionReceipt({
     mode: modeLabel(), request: text, budget: budget || null,
@@ -1528,6 +1719,11 @@ function runAssistantLocal(providedText){
     "; " + best.p.name + " recommended at " + money(best.p.price) + " (" + best.s.total + " / 100).");
 }
 $("askBtn").addEventListener("click", runAssistant);
+document.querySelectorAll("[data-example]").forEach(btn =>
+  btn.addEventListener("click", () => { $("askInput").value = btn.dataset.example; runAssistant(); }));
+$("askInput").addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) runAssistant();
+});
 
 
 /* ---------------- decision receipt ----------------
