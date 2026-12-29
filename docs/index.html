@@ -403,6 +403,41 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
 .pill-mini{padding:2px 8px;font-size:10px;min-height:0}
 .row-best{background:rgba(124,92,255,.10)}.tbl-block{display:block}
 .provider-title{margin-top:12px;font-size:18px}.is-hidden{display:none}
+
+/* Final responsive QA: prototype bottom navigation on small screens
+   (hamburger preserved), scrollable comparison tables instead of
+   hidden ones, larger checkbox tap areas, no iOS input zoom. */
+.bottom-nav{display:none}
+.approved-item{min-height:52px;align-items:center}
+.approved-item input{width:24px;height:24px;flex-basis:24px}
+@media(max-width:860px){
+  .tblwrap{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #v-history .tblwrap{display:none}
+  input,select,textarea{font-size:16px}
+  main{padding-bottom:104px}
+  .bottom-nav{display:flex;flex-direction:row;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:45;background:rgba(8,12,34,.94);backdrop-filter:blur(10px);border:1px solid var(--line2);border-radius:20px;padding:7px;gap:4px;box-shadow:0 18px 44px rgba(2,4,20,.6)}
+  .bottom-nav button{flex:1;min-width:0;min-height:56px;border:1px solid transparent;background:transparent;color:var(--muted);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:700;padding:6px 2px}
+  .bottom-nav button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .bottom-nav button.on{background:linear-gradient(135deg,#6d4bd8,#5438b8);color:#fff;border-color:#6d4bd8;box-shadow:inset 0 2px 0 var(--gold)}
+  .overlay{padding:10px}
+  .modal{padding:20px 17px;border-radius:19px}
+  .modal .actions .btn{flex:1 1 100%}
+  .tx-meta{grid-template-columns:1fr}
+  .history-summary{grid-template-columns:1fr 1fr}
+  .rule-status-grid,.stat-grid{grid-template-columns:1fr}
+  .cap-grid,.metric-grid{grid-template-columns:1fr 1fr}
+  .provider-metrics{grid-template-columns:repeat(3,1fr)}
+  .decision-receipt{padding:20px 16px}
+  .decision-receipt .tblwrap{display:block;overflow-x:auto}
+}
+@media(max-width:380px){
+  .cap-grid,.metric-grid,.history-summary{grid-template-columns:1fr}
+  .provider-metrics{grid-template-columns:1fr 1fr}
+  .bottom-nav button{font-size:9.5px}
+  .modebar{padding:12px}
+  .card{padding:16px}
+}
+
 @media print{
   body{background:#fff!important}
   .shell,.overlay{display:none!important}
@@ -832,6 +867,15 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
   </footer>
 </main>
 </div>
+
+
+<nav class="bottom-nav" id="bottomNav" aria-label="AgentPay mobile navigation">
+  <button data-v="dash" class="on" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Home</button>
+  <button data-v="assistant" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/></svg>Assistant</button>
+  <button data-v="market" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l1.5-3h13L20 7M4 7v13h16V7M4 7h16M9 20v-6h6v6"/></svg>Market</button>
+  <button data-v="rules" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Rules</button>
+  <button data-v="history" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M4 5h13M4 12h16M4 19h10"/><circle cx="19" cy="17" r="3.2"/><path d="M19 15.2V17l1.3 1"/></svg>History</button>
+</nav>
 
 <!-- ================= APPROVAL MODAL ================= -->
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -1298,6 +1342,7 @@ async function loadUserBalances(){
 function goto(view){
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + view));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
+  document.querySelectorAll("#bottomNav button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
   $("nav").classList.remove("open");
   $("menuBtn").setAttribute("aria-expanded", "false");
   $("menuBtn").setAttribute("aria-label", "Open navigation");
@@ -1309,6 +1354,7 @@ $("menuBtn").addEventListener("click", () => {
   $("menuBtn").setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
 });
 $("nav").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) goto(b.dataset.v); });
+$("bottomNav").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) goto(b.dataset.v); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-goto]"); if (b) goto(b.dataset.goto); });
 
 /* ---------------- wallet (Freighter) ----------------

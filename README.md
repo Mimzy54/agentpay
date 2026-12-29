@@ -332,6 +332,22 @@ where available. It can be viewed from the Assistant or a History detail,
 copied, shared and printed. Decision and payment proof stay distinct:
 amount paid and the Stellar hash appear only after Horizon confirmation.
 
+## Responsive QA
+
+Checked at 360, 390, 430, 768, 1024 and 1440 px across Dashboard,
+Assistant, Marketplace, Spending Rules and History: no horizontal page
+scrolling, no broken images, cards rearrange, and Demo/Live stays
+unmistakable. Small screens get a prototype-style bottom navigation
+(Home, Assistant, Market, Rules, History) with safe-area padding, while
+the hamburger menu remains available. Comparison and Decision Receipt
+tables scroll inside their cards on mobile instead of disappearing;
+History becomes cards. Inputs use 16px text on small screens to avoid
+iOS zoom, tap targets are at least 44px (56px for bottom navigation),
+and payment/detail actions stack full-width in modals. The one measured
+exception is the approved-provider checkbox glyph itself (24px) inside a
+52px tappable row. Real-device Freighter signing still needs a browser
+with the extension; headless QA cannot exercise that popup.
+
 ## Honest limits
 
 - **Sample providers.** The catalogue in `backend/decision.js` is illustrative demo data — prices, quality and reliability scores, availability. They are labelled as samples in every response. Live provider integrations are the next step, not a hidden feature.
