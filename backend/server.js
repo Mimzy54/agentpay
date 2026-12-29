@@ -461,6 +461,14 @@ function createServer(state = createState(), options = {}) {
       if ((path === '/' || path === '/index.html') && req.method === 'GET') {
         return serveStatic(req, res, 'index.html', 'text/html; charset=utf-8', options);
       }
+      if (
+        (path === '/assets/agentpay-logo.svg' ||
+          path === '/assets/agentpay-mark.svg' ||
+          path === '/assets/favicon.svg') &&
+        req.method === 'GET'
+      ) {
+        return serveStatic(req, res, path.slice(1), 'image/svg+xml; charset=utf-8', options);
+      }
       if (path === '/stellar-pay.js' && req.method === 'GET') {
         return serveStatic(req, res, 'stellar-pay.js', 'text/javascript; charset=utf-8', options);
       }

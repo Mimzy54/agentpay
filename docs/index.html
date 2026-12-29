@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AgentPay — Intelligent payments. Explained decisions. Complete control.</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="apple-touch-icon" href="assets/favicon.svg">
 <meta name="description" content="AgentPay helps an AI agent find a service, compare providers, explain its recommendation, and stop at your spending rules before any Stellar payment is approved.">
 <style>
 /* AgentPay design system — premium upgrade step 1.
@@ -153,6 +155,13 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
 .amount small{font-size:15px;color:var(--muted)}
 .modal .actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
 .modal .actions .btn{flex:1;min-width:140px;padding:14px}
+
+/* Supplied AgentPay logo: cropped A mark for navigation, full lockup for welcome. */
+.brand-lockup{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
+.brand-mark{width:96px;height:auto;flex:0 0 auto;border-radius:12px;border:1px solid var(--line-soft);box-shadow:0 8px 22px rgba(2,4,20,.45);object-fit:contain;background:var(--navy-950)}
+.brand-copy{min-width:0}
+.welcome-logo{display:block;width:min(360px,86%);height:auto;border-radius:18px;border:1px solid rgba(212,175,55,.38);box-shadow:0 18px 44px rgba(2,4,20,.5);margin:2px 0 20px;position:relative;z-index:1;object-fit:contain;background:var(--navy-950)}
+@media(max-width:860px){.brand-lockup{flex-direction:row;align-items:center}.brand-mark{width:58px;flex-basis:58px}.logo{font-size:24px}.welcome-logo{width:min(300px,100%)}}
 
 /* UI polish: history cards, recommendation, decision receipt */
 .history-cards{display:none}
@@ -342,9 +351,12 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
 
 <aside>
   <div class="brandrow">
-    <div>
-      <div class="logo">Agent<span>Pay</span></div>
-      <div class="tagline">Intelligent payments. Explained decisions. Complete control.</div>
+    <div class="brand-lockup">
+      <img class="brand-mark" src="assets/agentpay-mark.svg" alt="AgentPay logo" width="520" height="300">
+      <div class="brand-copy">
+        <div class="logo">Agent<span>Pay</span></div>
+        <div class="tagline">Intelligent payments. Explained decisions. Complete control.</div>
+      </div>
     </div>
     <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open navigation"><svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg> Menu</button>
   </div>
@@ -386,6 +398,7 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
   <section class="view on" id="v-dash">
     <!-- 1 · Premium welcome: purpose first, AI intelligence prominent -->
     <div class="card hero dash-hero">
+      <img class="welcome-logo" src="assets/agentpay-logo.svg" alt="AgentPay — Pay smarter. Live better." width="880" height="603">
       <div class="dash-eyebrow">AgentPay · AI payment agent on Stellar</div>
       <h1>Intelligent payments. Explained decisions. Complete control.</h1>
       <p class="sub">AgentPay intelligently <b>discovers</b> digital services, <b>evaluates</b> providers on price, quality and risk, explains exactly why it recommends one — then facilitates the Stellar payment only after your spending rules pass and you approve. The agent does the searching and the maths. You keep the final word on every payment.</p>
