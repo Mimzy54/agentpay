@@ -218,7 +218,7 @@ The interface keeps its dark navy and violet identity, with practical fixes for 
 
 Demo clarity is explicit throughout: the historical proof payer and its balances are labelled **demo evidence — not your wallet**, kept separate from your live connected Freighter wallet. The recommended provider is shown prominently with its score, budget remaining, benefits, disadvantages, risk, evidence and the alternatives considered, with sample-data warnings kept visible.
 
-Each completed comparison also produces a **Decision Receipt**: a shareable, printable record of the request, budget, recommended provider, alternatives, scores, explanation, trade-offs and evidence quality. It labels sample or unverified data and claims no payment — a payment exists only when a real Stellar transaction is separately confirmed with its hash.
+Each completed comparison also produces a **Decision Receipt**: a shareable, printable record of the request, budget, providers evaluated, selected provider, alternatives, scores, explanation, trade-offs and evidence quality. As the payment progresses it records the rules outcome and whether you approved; amount paid and Stellar proof appear only after Horizon confirms a real transaction. Until then it claims no payment.
 
 ## Design system
 
@@ -297,6 +297,40 @@ Honesty is built into the cards. Demo providers are labelled sample listings;
 verification is shown as not verified, completed jobs as not available in the
 sample record, and no reviews are claimed. Live mode hides the sample
 catalogue and states plainly that no live providers are configured yet.
+
+## Spending Rules, History and Decision Receipt
+
+Spending Rules is a protection centre, not a settings form. A shield banner
+states the current posture in plain words, current rules are listed with
+their values and active status, and a four-step guard flow shows how a
+proposal becomes a payment: agent proposes, rules gate, you decide, wallet
+signs. Daily limits, the maximum individual transaction, the approved
+provider list (ticked by name), approval requirements and automatic payment
+permission are all editable, saving through the backend `PUT /api/rules`
+with the admin token. Automatic payment is opt-in and off by default;
+enabling it turns approval-required off, every limit still binds, the
+backend enforces it, and the Freighter signature is still required in this
+build — it never silently settles and is not active for Live payments while
+no live providers are configured. A blocked payment names the exact rule
+that fired, in the approval screen, the blocked-payment demo and History.
+
+History is a financial activity centre with status filters — completed,
+pending, failed and rejected — a desktop table and mobile cards, and a
+detail view for every record: transaction ID, provider, amount, date and
+time, status, network, recipient, hash and explorer link where a
+transaction exists. Historical proof rows are labelled demo evidence.
+Attempts made in the current session are recorded with their real status;
+blocked, rejected or failed attempts have no hash and no explorer link,
+because no transaction exists, and the page says so instead of inventing
+blockchain verification. Live mode shows only live session events.
+
+The Decision Receipt is the accountability record for a completed
+comparison: request, providers evaluated, selected provider, why it won,
+alternatives, trade-offs, risk, evidence quality, whether spending rules
+were satisfied, whether you approved, the amount paid and Stellar proof
+where available. It can be viewed from the Assistant or a History detail,
+copied, shared and printed. Decision and payment proof stay distinct:
+amount paid and the Stellar hash appear only after Horizon confirmation.
 
 ## Honest limits
 

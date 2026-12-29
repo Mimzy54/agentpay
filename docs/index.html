@@ -345,6 +345,53 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
 }
 @media(max-width:460px){.market-filters{grid-template-columns:1fr}.provider-metrics{grid-template-columns:1fr 1fr 1fr}}
 
+
+/* Spending Rules, History and Decision Receipt — premium step.
+   Prototype language (shield hero, gold accents, status-led rows),
+   honest data: session events are real session events, proof rows are
+   labelled demo evidence, and no blockchain state is ever invented. */
+.rules-hero,.history-hero{padding:30px;background:linear-gradient(135deg,rgba(124,92,255,.30),rgba(10,16,48,.2) 55%,rgba(212,175,55,.10)),linear-gradient(160deg,var(--navy-700),var(--card2));border:1px solid var(--line2);position:relative;overflow:hidden}
+.rules-hero h2,.history-hero h2{font-size:clamp(25px,3.8vw,38px);line-height:1.15;margin:8px 0}
+.protection-banner{display:flex;gap:16px;align-items:flex-start;background:linear-gradient(120deg,rgba(61,220,151,.16),rgba(124,92,255,.14));border:1px solid var(--green-line);border-radius:18px;padding:18px;margin-top:18px;position:relative;z-index:1}
+.protection-banner .shield{width:54px;height:54px;flex:0 0 54px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;background:var(--green-bg);border:1px solid var(--green-line);color:#9df0c6}
+.protection-banner .shield svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.protection-banner h3{margin:2px 0 4px;font-size:18px;color:#fff}
+.stat-card .stat-value.big-md{font-size:24px;line-height:1.25}
+.rule-status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+.rule-current{display:grid;gap:10px;margin:14px 0}
+.rule-row{display:flex;align-items:center;gap:14px;border:1px solid var(--line-soft);border-radius:16px;padding:15px 17px;background:rgba(10,16,48,.55)}
+.rule-row .qa-ic{width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;background:rgba(124,92,255,.18);color:var(--violet-soft)}
+.rule-row .qa-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rule-row .rule-copy{flex:1;min-width:0}
+.rule-row b{display:block;font-size:15.5px}
+.rule-row span{color:var(--muted);font-size:13.5px;line-height:1.5}
+.rule-row .rule-value{font-variant-numeric:tabular-nums;font-weight:800;font-size:17px;white-space:nowrap;text-align:right}
+.guard-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:11px;margin:14px 0}
+.guard-step{background:rgba(6,10,28,.5);border:1px solid var(--line-soft);border-radius:14px;padding:14px 16px}
+.guard-step b{display:flex;align-items:center;gap:9px}
+.guard-step p{color:var(--muted);font-size:13.5px;line-height:1.55;margin:7px 0 0}
+.approved-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px;margin:12px 0}
+.approved-item{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:13px;padding:11px 13px;background:rgba(10,16,48,.5);font-size:14px;cursor:pointer}
+.approved-item input{width:20px;height:20px;min-height:0;margin:2px 0 0;flex:0 0 20px;accent-color:var(--violet)}
+.approved-item small{display:block;color:var(--faint);line-height:1.45}
+.approved-item.off{opacity:.62}
+.history-filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.history-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin:16px 0 4px}
+.tx-status{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.tx-status.completed{border-color:var(--green-line);color:#9df0c6;background:var(--green-bg)}
+.tx-status.pending{border-color:var(--amber-line);color:var(--amber);background:var(--amber-bg)}
+.tx-status.failed,.tx-status.rejected{border-color:var(--red-line);color:#ffb3c6;background:var(--red-bg)}
+.tx-detail-btn{margin-top:8px}
+.history-empty{border:1px dashed var(--line2);border-radius:16px;padding:22px;text-align:center;color:var(--muted);margin:14px 0}
+.receipt-head{background:linear-gradient(120deg,#312e81,#5b3fd1);color:#fff;border-radius:14px;padding:18px 20px;margin:-8px -8px 16px}
+.receipt-head h2{color:#fff!important;margin:2px 0}
+.receipt-head p{margin:0;color:#ddd6fe}
+.decision-receipt .receipt-status{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0}
+.decision-receipt .receipt-status div{border:1px solid #d1d5db;border-radius:12px;padding:11px 13px;background:#f9fafb}
+.decision-receipt .receipt-status span{display:block;color:#6b7280;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.decision-receipt .receipt-status b{display:block;margin-top:2px;overflow-wrap:anywhere}
+@media(max-width:860px){.rules-hero,.history-hero{padding:22px}.rule-row{align-items:flex-start;flex-wrap:wrap}.rule-row .rule-value{text-align:left}.protection-banner{flex-direction:column}}
+
 /* Design-system utilities (replace inline styles) */
 .mt-10{margin-top:10px}.mt-14{margin-top:14px}.mt-16{margin-top:16px}.mt-18{margin-top:18px}
 .mb-0{margin-bottom:0}.m-0{margin:0}.between{justify-content:space-between}
@@ -664,29 +711,62 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
 
   <!-- ================= SPENDING RULES ================= -->
   <section class="view" id="v-rules">
-    <div class="card">
-      <h2>Spending Rules</h2>
-      <p class="sub">These rules are checked before every payment, whichever module starts it. If a rule fires, the payment stops and AgentPay names the exact rule — no silent failures, no quiet overrides. Changes apply immediately across the Dashboard, Assistant and Marketplace.</p>
+    <div class="card rules-hero">
+      <div class="row between"><span class="dash-eyebrow">Spending Rules</span><span class="status-chip ok" id="rulesStatusChip">Protection active</span></div>
+      <h2>Control the agent before it can spend.</h2>
+      <p class="sub">Set the limits once. AgentPay checks them before every payment, whichever module starts it, and the backend checks them again where a page edit cannot talk past them. If a rule fires, the payment stops and AgentPay names the exact rule — no silent failures, no quiet overrides.</p>
+      <div class="protection-banner">
+        <span class="shield"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <div><h3 id="protectionTitle">Your spending is protected</h3>
+        <p class="sub m-0" id="protectionDetail">Approval is required before paying, auto-pay is off, and every payment still needs your wallet signature. Rules stop overspending; they never authorise a payment by themselves.</p></div>
+      </div>
+      <div class="rule-status-grid">
+        <div class="stat-card"><div class="stat-label">Remaining today</div><div class="stat-value gold" id="rulesRemaining">$10.00</div><div class="stat-note" id="rulesRemainingNote">Of your daily allowance</div></div>
+        <div class="stat-card"><div class="stat-label">Rule enforcement</div><div class="stat-value big-md" id="rulesEnforcement">Checking backend…</div><div class="stat-note">Server-side when the backend answers; local demo values are labelled when it does not</div></div>
+        <div class="stat-card"><div class="stat-label">Approval mode</div><div class="stat-value big-md" id="rulesApprovalMode">You approve every payment</div><div class="stat-note" id="rulesApprovalNote">Auto-pay off · wallet signature still required</div></div>
+      </div>
+    </div>
+
+    <div class="card mt-14">
+      <div class="row between"><h2 class="m-0">Current rules</h2><span class="pill" id="rulesModePill">DEMO · Stellar testnet</span></div>
+      <div class="rule-current" id="currentRules"></div>
+      <h3 class="mt-18">How the protection works</h3>
+      <div class="guard-flow">
+        <div class="guard-step"><b><span class="step-no">1</span>Agent proposes</b><p>A recommendation or marketplace choice creates a proposed payment — nothing has moved.</p></div>
+        <div class="guard-step"><b><span class="step-no">2</span>Rules gate</b><p>Per-payment maximum, daily limit, approved providers and approval mode are checked, then rechecked by the backend.</p></div>
+        <div class="guard-step"><b><span class="step-no">3</span>You decide</b><p>Unless you explicitly opt into bounded auto-pay, the approval screen waits for you. Rejection pays nothing.</p></div>
+        <div class="guard-step"><b><span class="step-no">4</span>Wallet signs</b><p>Freighter shows the exact Stellar transaction. Only your signature can submit it; Horizon confirmation is the proof.</p></div>
+      </div>
+    </div>
+
+    <div class="card mt-14" id="rulesEditor">
+      <h2>Review and modify your rules</h2>
+      <p class="sub">Changes save through the backend <span class="mono">PUT /api/rules</span> and need the admin token below. If the backend refuses, the server values are reloaded so unsaved values never look saved.</p>
       <div class="grid grid-rules">
         <div>
-          <label for="rulePerTx">Maximum per transaction (USDC)</label>
+          <label for="rulePerTx">Maximum individual transaction (USDC)</label>
           <input id="rulePerTx" type="number" min="0" step="0.25" value="2">
         </div>
         <div>
-          <label for="ruleDaily">Daily limit (USDC)</label>
+          <label for="ruleDaily">Daily spending limit (USDC)</label>
           <input id="ruleDaily" type="number" min="0" step="1" value="10">
         </div>
       </div>
       <div class="switchrow">
-        <div><b>Approved providers only</b><div class="sub">Block any provider that is not on your approved list.</div></div>
+        <div><b>Approved providers only</b><div class="sub">Block any provider that is not ticked in your approved list below.</div></div>
         <label class="switch"><input type="checkbox" id="ruleApproved" checked aria-label="Approved providers only"><i></i></label>
       </div>
+      <div id="approvedProvidersBox">
+        <h3 class="mt-14">Approved provider restrictions</h3>
+        <p class="sub">Ticked sample providers may be paid when the restriction is on. Unticked providers are blocked by name. This is your list, not a verification badge: sample listings remain unverified.</p>
+        <div class="approved-list" id="approvedProviderList"></div>
+      </div>
       <div class="switchrow">
-        <div><b>Approval required before paying</b><div class="sub">Always show the approval screen with amount, recipient and reason first.</div></div>
+        <div><b>Approval required before paying</b><div class="sub">Recommended. Always show the approval screen with amount, recipient, reason and remaining allowance first.</div></div>
         <label class="switch"><input type="checkbox" id="ruleApproval" checked aria-label="Approval required before paying"><i></i></label>
       </div>
       <div class="switchrow">
-        <div><b>Auto-pay within rules</b><div class="sub">Opt-in only, off by default. Even when on, every rule above still applies and every payment is logged with its reason.</div></div>
+        <div><b>Automatic payment permission</b><div class="sub">Opt-in only, off by default, and turning it on turns approval-required off. It is bounded by every limit and approved-provider rule above, enforced by the backend, and in this build your Freighter signature is still required — auto-pay never silently settles, and it is not active for Live payments while no live providers are configured.</div></div>
         <label class="switch"><input type="checkbox" id="ruleAutoPay" aria-label="Auto-pay within rules"><i></i></label>
       </div>
       <div class="switchrow"><div><b>Admin token for rule changes</b><div class="sub">The backend refuses rule changes without its admin token. Paste it here only when you need to change rules; it is kept in this browser session only, never saved to the page or sent anywhere except the backend.</div></div></div>
@@ -702,7 +782,7 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
 
     <div class="card mt-14">
       <h2>See a rule stop a payment</h2>
-      <p class="sub">This demo tries to approve the <b>$6.00</b> ReelCraft sample payment while your per-transaction maximum is <b id="demoRuleAmt">$2.00</b>. Watch the backend block it, with the exact rule named. The amount and recipient are checked against the server catalogue first, so editing them in the browser cannot talk past the rule.</p>
+      <p class="sub">This demo tries to approve the <b>$6.00</b> ReelCraft sample payment while your per-transaction maximum is <b id="demoRuleAmt">$2.00</b>. Watch the backend block it, with the exact rule named. The amount and recipient are checked against the server catalogue first, so editing them in the browser cannot talk past the rule. The blocked attempt is recorded in History as a rejected session event — with no transaction hash, because none exists.</p>
       <button class="btn ghost" id="blockedDemoBtn" type="button">Try to approve a $6.00 payment</button>
       <div id="blockedOut"></div>
     </div>
@@ -710,19 +790,27 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
 
   <!-- ================= HISTORY ================= -->
   <section class="view" id="v-history">
-    <div class="card">
-      <div class="row between"><h2 class="m-0">History — settled proof transactions</h2><span class="pill sample">DEMO EVIDENCE</span></div>
-      <p class="sub">These are real transactions on the Stellar testnet, recorded on 29 December 2026. Open any hash in the public explorer to verify it independently. The two accounts were funded, USDC trustlines were opened on both, then 5 Circle testnet USDC was bought through the Stellar DEX, and a 1.25 USDC payment settled from payer to provider. Those USDC payments are historical proof, shown separately from any new payment you approve and sign yourself.</p>
+    <div class="card history-hero">
+      <div class="row between"><span class="dash-eyebrow">Transaction History</span><span class="pill sample" id="historyModePill">DEMO EVIDENCE + SESSION EVENTS</span></div>
+      <h2>Every payment decision, accounted for.</h2>
+      <p class="sub" id="historyIntro">Historical Stellar testnet proof transactions are labelled demo evidence. Payments you attempt in this session appear above them with their real status — pending, completed, failed or rejected. A hash and explorer link appear only when a transaction actually exists; blocked or rejected attempts have neither, and none is invented.</p>
+      <div class="history-summary" id="historySummary"></div>
+      <div class="history-filters" id="historyFilters" role="group" aria-label="Filter transactions by status"></div>
+      <p class="small" id="historyCount" role="status"></p>
+    </div>
+    <div class="card mt-14">
       <div class="tblwrap">
       <table>
-        <thead><tr><th>Step</th><th>What happened</th><th>Status / amount</th><th>Date</th><th>Recipient</th><th>Transaction hash</th><th>Verify</th></tr></thead>
+        <thead><tr><th>Transaction</th><th>Provider</th><th>Amount</th><th>Date and time</th><th>Status</th><th>Network</th><th>Transaction hash</th><th>Detail</th></tr></thead>
         <tbody id="historyBody"></tbody>
       </table>
       </div>
-      <div class="history-cards" id="historyCards" aria-label="Proof transactions"></div>
+      <div class="history-cards" id="historyCards" aria-label="Transactions"></div>
+      <div id="historyEmpty"></div>
       <div class="grid grid-history">
         <div>
           <h3>Historical proof payer (demo evidence)</h3>
+          <p class="small">Not your connected wallet. These proof balances never belong to you.</p>
           <p class="mono" id="histPayer"></p>
         </div>
         <div>
@@ -731,6 +819,7 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
         </div>
         <div>
           <h3>Testnet USDC issuer</h3>
+          <p class="small">Circle testnet issuer, pinned in code — never trust the USDC ticker alone.</p>
           <p class="mono" id="histIssuer"></p>
         </div>
       </div>
@@ -850,8 +939,14 @@ const CATEGORY_WORDS = [
 ];
 
 /* ---------------- state ---------------- */
+const BACKEND_SAMPLE_NAMES = ["ClearScript Sample","BudgetWords Sample","PremiumScribe Sample","PixelForge Sample","ClipCraft Sample","Draftly Sample","SheetWise Sample","APIBridge Sample"];
+const DEFAULT_APPROVED_NAMES = PROVIDERS.filter(p => p.approved).map(p => p.name).concat(BACKEND_SAMPLE_NAMES);
 const state = {
-  rules: { perTx:2, daily:10, approvedOnly:true, approvalRequired:true, autoPay:false },
+  rules: { perTx:2, daily:10, approvedOnly:true, approvalRequired:true, autoPay:false,
+    approvedNames: DEFAULT_APPROVED_NAMES.slice() },
+  sessionTransactions: [], /* real attempts this session; never seeded with fake rows */
+  historyFilter: "all",
+  currentTxId: null,
   spentToday: 0,
   wallet: { detected:false, connected:false, address:null, network:null },
   lastRecommendation: null,
@@ -908,6 +1003,8 @@ function setMode(mode, announce){
       : "<b>No live providers are configured yet.</b> Live mode shows no sample providers as if they were real, and pretend payments are blocked. Switch to Demo to test the full flow on Stellar testnet.";
   }
   renderMarket();
+  renderRulesOverview();
+  renderHistory();
   renderDashboardStats();
   renderDashboardWallet();
   if (announce){
@@ -976,18 +1073,20 @@ function renderBackend(){
     ? (state.backend.aiConfigured ? "Backend decision engine · AI model configured" : "Backend decision engine · AI model not configured")
     : "Local decision engine — backend unreachable";
   if ($("dashEnginePill")) $("dashEnginePill").textContent = engineText;
+  renderRulesOverview();
   if ($("dashRulesChip")){
     $("dashRulesChip").className = "status-chip " + (state.backend.connected ? "ok" : "warn");
     $("dashRulesChip").textContent = state.backend.connected ? "Enforced by backend" : "Local demo values";
   }
 }
-const BACKEND_APPROVED = ["ClearScript Sample","BudgetWords Sample","PixelForge Sample","ClipCraft Sample","Draftly Sample","SheetWise Sample","APIBridge Sample"];
+const BACKEND_APPROVED = BACKEND_SAMPLE_NAMES;
 function applyBackendRules(body){
   if (typeof body.adminConfigured === "boolean") state.backend.adminConfigured = body.adminConfigured;
   const r = body.rules;
   state.rules.perTx = r.maxPerTransaction;
   state.rules.daily = r.dailyLimit;
   state.rules.approvedOnly = Array.isArray(r.approvedProviders) && r.approvedProviders.length > 0;
+  if (state.rules.approvedOnly) state.rules.approvedNames = r.approvedProviders.slice();
   state.rules.approvalRequired = r.approvalRequired;
   state.rules.autoPay = r.autoPayEnabled;
   if (typeof body.reservedToday === "number") state.spentToday = body.reservedToday;
@@ -996,6 +1095,7 @@ function applyBackendRules(body){
   $("ruleApproved").checked = state.rules.approvedOnly;
   $("ruleApproval").checked = r.approvalRequired;
   $("ruleAutoPay").checked = r.autoPayEnabled;
+  renderApprovedProviders();
   renderAllowance();
 }
 async function loadRules(){
@@ -1013,9 +1113,7 @@ async function saveRules(){
   const payload = {
     maxPerTransaction: state.rules.perTx,
     dailyLimit: state.rules.daily,
-    approvedProviders: state.rules.approvedOnly
-      ? PROVIDERS.filter(p => p.approved).map(p => p.name).concat(BACKEND_APPROVED)
-      : [],
+    approvedProviders: state.rules.approvedOnly ? state.rules.approvedNames.slice() : [],
     approvalRequired: state.rules.approvalRequired,
     autoPayEnabled: state.rules.autoPay
   };
@@ -1324,6 +1422,93 @@ async function loadRecent(){
 }
 
 /* ---------------- rules & allowance ---------------- */
+/* ---------------- spending rules overview ----------------
+   The overview mirrors the same state the backend enforces. Auto-pay
+   is bounded and off by default: enabling it turns approval-required
+   off (the two cannot pretend to coexist), every limit still applies,
+   and the Freighter signature still stands between approval and
+   settlement in this build. */
+const RULE_ICONS = {
+  daily:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  perTx:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.1 0 2.8 6 1.6 6 4 0 1.2-1.3 2.1-3 2.1-1.4 0-2.6-.6-3.2-1.7"/></svg>',
+  approved:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  approval:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg>',
+  auto:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>'
+};
+function approvalModeText(){
+  if (state.rules.approvalRequired) return "You approve every payment";
+  if (state.rules.autoPay) return "Bounded auto-pay opted in";
+  return "Approval screen still shown";
+}
+function renderRulesOverview(){
+  if (!$("currentRules")) return;
+  const left = remainingAllowance();
+  $("rulesRemaining").textContent = money(left);
+  $("rulesRemainingNote").textContent = money(state.spentToday) + " spent or reserved of " + money(state.rules.daily) + " today";
+  $("rulesEnforcement").textContent = state.backend.connected ? "Enforced by backend" : "Local demo values";
+  $("rulesApprovalMode").textContent = approvalModeText();
+  $("rulesApprovalNote").textContent = state.rules.autoPay && !state.rules.approvalRequired
+    ? "Limits and approved list still bind · Freighter signature still required · not active for Live"
+    : "Auto-pay off · wallet signature still required";
+  $("rulesStatusChip").textContent = state.backend.connected ? "Protection active · backend enforced" : "Protection active · local demo";
+  $("rulesStatusChip").className = "status-chip " + (state.backend.connected ? "ok" : "warn");
+  $("rulesModePill").textContent = modeLabel() + (state.mode === "demo" ? " · Stellar testnet" : " · no live providers configured");
+  $("protectionTitle").textContent = state.rules.approvalRequired
+    ? "Your spending is protected — you approve every payment"
+    : (state.rules.autoPay ? "Bounded auto-pay is on — limits still protect you" : "Your spending is protected");
+  $("protectionDetail").textContent =
+    "Daily limit " + money(state.rules.daily) + ", per-payment maximum " + money(state.rules.perTx) + ", " +
+    (state.rules.approvedOnly ? state.rules.approvedNames.length + " approved providers only, " : "any provider allowed, ") +
+    (state.rules.approvalRequired ? "approval required before paying, auto-pay off" :
+      state.rules.autoPay ? "automatic payment opted in within these rules" : "automatic payment off") +
+    ". Every payment still needs your wallet signature, and Horizon confirmation is the only settlement proof." +
+    (state.backend.connected ? " The backend enforces these server-side." : " The backend is unreachable, so these are local demo values until it answers.");
+  const rows = [
+    ["daily","Daily spending limit","Total the agent may spend or reserve in one day",money(state.rules.daily),"ruleDaily"],
+    ["perTx","Maximum individual transaction","Any single payment above this is blocked by name",money(state.rules.perTx),"rulePerTx"],
+    ["approved","Approved providers",state.rules.approvedOnly ? "Only ticked providers may be paid" : "Restriction off — any provider may be proposed",
+      state.rules.approvedOnly ? state.rules.approvedNames.length + " approved" : "Off","ruleApproved"],
+    ["approval","Payment approval",state.rules.approvalRequired ? "Required before every payment" : "Not required by your rules",
+      state.rules.approvalRequired ? "Required" : "Not required","ruleApproval"],
+    ["auto","Automatic payment",state.rules.autoPay && !state.rules.approvalRequired
+      ? "Opted in, bounded by all rules above; signature still required"
+      : "Off — the safe default",state.rules.autoPay && !state.rules.approvalRequired ? "On (bounded)" : "Off","ruleAutoPay"]
+  ];
+  $("currentRules").innerHTML = rows.map(([icon,title,desc,value,target]) =>
+    '<div class="rule-row"><span class="qa-ic">' + RULE_ICONS[icon] + '</span>' +
+    '<span class="rule-copy"><b>' + esc(title) + '</b><span>' + esc(desc) + '</span></span>' +
+    '<span class="rule-value">' + esc(value) + '<br><span class="status-chip ok">Active</span></span>' +
+    '<button class="btn ghost small-btn" type="button" data-rule-edit="' + target + '">Edit</button></div>').join("");
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-rule-edit]"); if (!b) return;
+  const el = $(b.dataset.ruleEdit);
+  if (el){ el.scrollIntoView({ behavior:"smooth", block:"center" }); el.focus({ preventScroll:true }); }
+});
+function approvedCatalogue(){
+  return PROVIDERS.map(p => ({ name:p.name, note:p.service + " · sample listing, not verified" }))
+    .concat(BACKEND_SAMPLE_NAMES.map(name => ({ name, note:"Assistant catalogue · sample listing, not verified" })));
+}
+function renderApprovedProviders(){
+  const box = $("approvedProviderList"); if (!box) return;
+  box.innerHTML = approvedCatalogue().map(item => {
+    const on = state.rules.approvedNames.includes(item.name);
+    return '<label class="approved-item' + (on ? "" : " off") + '">' +
+      '<input type="checkbox" data-approved-provider="' + esc(item.name) + '"' + (on ? " checked" : "") +
+      (state.rules.approvedOnly ? "" : " disabled") + ' aria-label="Approve ' + esc(item.name) + '">' +
+      '<span><b>' + esc(item.name) + '</b><small>' + esc(item.note) + '</small></span></label>';
+  }).join("");
+}
+document.addEventListener("change", e => {
+  const box = e.target.closest("[data-approved-provider]"); if (!box) return;
+  const name = box.dataset.approvedProvider;
+  state.rules.approvedNames = box.checked
+    ? [...new Set(state.rules.approvedNames.concat(name))]
+    : state.rules.approvedNames.filter(n => n !== name);
+  renderApprovedProviders(); renderRulesOverview();
+  if (state.rules.approvedOnly) saveRules();
+});
+
 function remainingAllowance(){ return Math.max(0, state.rules.daily - state.spentToday); }
 function renderAllowance(){
   const left = remainingAllowance();
@@ -1339,8 +1524,11 @@ function renderAllowance(){
     money(state.spentToday) + " approved this session of your " + money(state.rules.daily) +
     " daily limit. Per-transaction maximum " + money(state.rules.perTx) + ". " +
     (state.rules.approvedOnly ? "Approved providers only. " : "Any provider allowed. ") +
-    (state.rules.autoPay ? "Auto-pay is on (opted in)." : "Auto-pay is off — you approve every payment.");
+    (state.rules.autoPay && !state.rules.approvalRequired
+      ? "Bounded auto-pay is on (opted in); signature still required."
+      : "Auto-pay is off — you approve every payment.");
   $("demoRuleAmt").textContent = money(state.rules.perTx);
+  renderRulesOverview();
 }
 function syncRules(fromUI){
   if (fromUI){
@@ -1349,9 +1537,25 @@ function syncRules(fromUI){
     state.rules.approvedOnly = $("ruleApproved").checked;
     state.rules.approvalRequired = $("ruleApproval").checked;
     state.rules.autoPay = $("ruleAutoPay").checked;
+    /* The two switches cannot both claim control: approval-required
+       wins unless auto-pay was the switch just turned on (handled in
+       its listener, which clears approval first). */
+    if (state.rules.approvalRequired && state.rules.autoPay){
+      state.rules.autoPay = false; $("ruleAutoPay").checked = false;
+    }
   }
   renderAllowance();
 }
+$("ruleAutoPay").addEventListener("change", () => {
+  if ($("ruleAutoPay").checked) $("ruleApproval").checked = false;
+});
+$("ruleApproval").addEventListener("change", () => {
+  if ($("ruleApproval").checked) $("ruleAutoPay").checked = false;
+});
+$("ruleApproved").addEventListener("change", () => {
+  state.rules.approvedOnly = $("ruleApproved").checked;
+  renderApprovedProviders();
+});
 ["rulePerTx","ruleDaily","ruleApproved","ruleApproval","ruleAutoPay"].forEach(id =>
   $(id).addEventListener("change", saveRules));
 $("apiBaseSave").addEventListener("click", async () => {
@@ -1390,7 +1594,9 @@ function checkRules(provider, amount){
       message:"<b>Blocked by your daily limit rule.</b> You have approved " + money(state.spentToday) +
         " this session and this " + money(amount) + " payment would pass your " + money(state.rules.daily) +
         " daily limit, leaving " + money(remainingAllowance()) + " of allowance. No transaction was created." };
-  if (state.rules.approvedOnly && provider && !provider.approved)
+  if (state.rules.approvedOnly && provider &&
+      !state.rules.approvedNames.includes(provider.name) &&
+      !state.rules.approvedNames.includes(provider.id))
     return { rule:"Approved providers only",
       message:"<b>Blocked by your approved-providers-only rule.</b> " + esc(provider.name) +
         " is not on your approved list, so AgentPay stopped before the approval screen. Add the provider to your approved list, or switch the rule off in Spending Rules, if you want to proceed." };
@@ -1399,6 +1605,10 @@ function checkRules(provider, amount){
 $("blockedDemoBtn").addEventListener("click", async () => {
   const demo = PROVIDERS.find(p => p.id === "reelcraft") ||
     { id:"reelcraft", name:"ReelCraft (sample)", service:"Short video generation, 10-second clip", price:6, approved:true };
+  recordSessionTx({ title:"Blocked-payment rule demo", provider:demo.name,
+    amountLabel: money(demo.price) + " USDC", recipient:"Historical proof provider",
+    what:"Rule test: attempted approval of the ReelCraft sample payment against the current spending rules.",
+    status:"pending", statusLabel:"Pending — rule check running" });
   try {
     const decision = await api("/api/payments/approve", { method:"POST",
       headers: { "Idempotency-Key": newIdempotencyKey() },
@@ -1413,6 +1623,8 @@ $("blockedDemoBtn").addEventListener("click", async () => {
     notice($("blockedOut"), "info", "<b>Not blocked this time — the backend allowed it.</b> Your server-side rules pass a " +
       money(demo.price) + " payment, so it is now " + esc(decision.status) +
       " (not settled) and reserved against today's limit. The receipt is open; Done releases the reservation if you walk away.");
+    updateSessionTx({ status:"pending", statusLabel:"Pending — awaiting wallet signature",
+      what:"Backend spending rules passed this demo payment. Approved is not settled; no transaction has been submitted." });
     logActivity("Backend allowed demo payment", money(demo.price) + " passed server rules; status " + decision.status + ", not settled.");
     showReceipt(demo, demo.price, {
       state:"approved-awaiting-signature",
@@ -1427,15 +1639,23 @@ $("blockedDemoBtn").addEventListener("click", async () => {
       state.backend.connected = true; renderBackend();
       notice($("blockedOut"), "bad", "<b>Blocked by the backend.</b> " + esc(e.body.reason) +
         '<br><span class="small">Rule fired: <b>' + esc(e.body.ruleLabel || e.body.rule) + "</b> · amount attempted " + money(demo.price) + " · server limit " + money(state.rules.perTx) + ". No transaction was created and nothing was signed.</span>");
+      updateSessionTx({ status:"rejected", statusLabel:"Rejected — blocked by rule",
+        rule: e.body.ruleLabel || e.body.rule,
+        what:"Blocked by the backend: " + e.body.reason + " No transaction was created and nothing was signed." });
       logActivity("Payment blocked by backend", "A " + money(demo.price) + " demo payment was stopped server-side by the " + (e.body.ruleLabel || e.body.rule) + " rule.");
       return;
     }
     state.backend.connected = false; renderBackend();
     const blocked = checkRules(demo, demo.price);
     if (blocked){
+      updateSessionTx({ status:"rejected", statusLabel:"Rejected — blocked locally (backend unreachable)",
+        rule: blocked.rule,
+        what:"Backend unreachable; local demo rule check blocked this attempt. The backend did not govern it and no transaction exists." });
       notice($("blockedOut"), "bad", "<b>Backend unreachable — local demo check only.</b> " + blocked.message +
         '<br><span class="small">Rule fired locally: <b>' + esc(blocked.rule) + "</b>. The backend did not govern this.</span>");
     } else {
+      updateSessionTx({ status:"failed", statusLabel:"Failed — backend unreachable",
+        what:"Backend unreachable, so this attempt was not approved server-side. No transaction was submitted." });
       notice($("blockedOut"), "warn", "<b>Backend unreachable.</b> Local demo rules would allow " + money(demo.price) + ", but the backend did not govern this decision, so AgentPay will not present it as approved.");
     }
   }
@@ -1827,31 +2047,62 @@ $("askInput").addEventListener("keydown", e => {
    not a payment: payment language appears only as "no payment claimed"
    unless a real Stellar transaction was confirmed elsewhere. */
 function setDecisionReceipt(d){
+  d.generatedAt = d.generatedAt || new Date().toLocaleString();
+  d.providersEvaluated = d.providersEvaluated ||
+    [{ name:d.recommended.name, price:d.recommended.price, score:d.recommended.score, note:"Selected" }]
+      .concat(d.alternatives || []);
+  d.payment = Object.assign({
+    status: "Decision only — payment not started",
+    amountPaid: null,
+    rulesSatisfied: "Not checked yet — the spending-rule gate runs at approval",
+    userApproved: false,
+    stellarProof: null
+  }, d.payment || {});
   state.lastDecision = d;
   const el = $("decisionReceipt");
   const altRows = (d.alternatives || []).map(a =>
     "<tr><td>" + esc(a.name) + "</td><td>" + money(a.price) + "</td><td>" + esc(a.score) + " / 100</td><td>" + esc(a.note || "") + "</td></tr>").join("");
+  const evalRows = d.providersEvaluated.map(a =>
+    "<tr><td>" + esc(a.name) + "</td><td>" + money(a.price) + "</td><td>" + esc(a.score) + " / 100</td><td>" + esc(a.note || "") + "</td></tr>").join("");
+  const pay = d.payment;
   el.innerHTML =
     '<div class="row no-print between"><b>Decision Receipt</b><span>' +
     '<button class="copy-btn" type="button" id="receiptCopyBtn">Copy receipt</button> ' +
     '<button class="copy-btn" type="button" id="receiptShareBtn">Share</button> ' +
     '<button class="copy-btn" type="button" id="receiptPrintBtn">Print / save PDF</button></span></div>' +
-    "<h2>AgentPay Decision Receipt</h2>" +
-    '<p><b>' + esc(d.mode) + ' MODE</b> · Generated ' + esc(new Date().toLocaleString()) + "</p>" +
-    '<div class="receipt-warning"><b>Sample / unverified data.</b> Provider names, prices and scores in this receipt are illustrative sample data, not live quotes or verified reviews. <b>No payment is claimed by this receipt.</b> A payment exists only if a real Stellar transaction is separately confirmed with its hash.</div>' +
+    '<div class="receipt-head"><p>AGENTPAY · TRANSPARENCY RECORD</p><h2>Decision Receipt</h2>' +
+    '<p><b>' + esc(d.mode) + ' MODE</b> · Generated ' + esc(d.generatedAt) + "</p></div>" +
+    '<div class="receipt-warning"><b>Sample / unverified data.</b> Provider names, prices and scores in this receipt are illustrative sample data, not live quotes or verified reviews. ' +
+    (pay.stellarProof
+      ? "<b>Payment proof is separate below:</b> the Stellar hash, verified on Horizon, is the payment evidence — this receipt explains the decision behind it."
+      : "<b>No payment is claimed by this receipt.</b> A payment exists only if a real Stellar transaction is separately confirmed with its hash.") + "</div>" +
+    '<div class="receipt-status">' +
+      '<div><span>Payment status</span><b>' + esc(pay.status) + "</b></div>" +
+      '<div><span>Amount paid</span><b>' + (pay.amountPaid === null || pay.amountPaid === undefined
+        ? "Not paid" : money(pay.amountPaid) + " USDC") + "</b></div>" +
+      '<div><span>Spending rules satisfied</span><b>' + esc(pay.rulesSatisfied) + "</b></div>" +
+      '<div><span>User approved</span><b>' + (pay.userApproved ? "Yes — approved by you" : "No") + "</b></div>" +
+      '<div><span>Stellar transaction proof</span><b>' + (pay.stellarProof
+        ? '<a href="' + esc(pay.stellarProof.explorer) + '" target="_blank" rel="noopener">' + esc(pay.stellarProof.hash) + "</a>" +
+          (pay.stellarProof.ledger ? "<br>Ledger " + esc(pay.stellarProof.ledger) + " · Stellar testnet" : "")
+        : "None — no confirmed Stellar transaction for this decision") + "</b></div>" +
+      '<div><span>Providers evaluated</span><b>' + d.providersEvaluated.length + "</b></div>" +
+    "</div>" +
     '<div class="kv"><span>Your request</span><b>' + esc(d.request) + "</b></div>" +
     '<div class="kv"><span>Budget</span><b>' + (d.budget ? money(d.budget) : "Not stated") + "</b></div>" +
-    '<div class="kv"><span>Recommended provider</span><b>' + esc(d.recommended.name) + " — " + money(d.recommended.price) + " USDC (sample price)</b></div>" +
+    '<div class="kv"><span>Selected provider</span><b>' + esc(d.recommended.name) + " — " + money(d.recommended.price) + " USDC (sample price)</b></div>" +
     '<div class="kv"><span>Score</span><b>' + esc(d.recommended.score) + " / 100</b></div>" +
     '<div class="kv"><span>Budget remaining</span><b>' + (d.budget ? money(Math.max(0, d.budget - d.recommended.price)) : "Not applicable") + "</b></div>" +
-    "<h3>Why this provider</h3><p>" + esc(d.explanation) + "</p>" +
+    "<h3>Providers evaluated</h3>" +
+    '<div class="tblwrap tbl-block"><table><thead><tr><th>Provider</th><th>Sample price</th><th>Score</th><th>Outcome</th></tr></thead><tbody>' + evalRows + "</tbody></table></div>" +
+    "<h3>Why this provider was selected</h3><p>" + esc(d.explanation) + "</p>" +
     "<h3>Trade-offs and disadvantages</h3><p>" + esc(d.tradeoffs) + "</p>" +
     "<h3>Risk</h3><p>" + esc(d.risk) + "</p>" +
     "<h3>Evidence quality</h3><p>" + esc(d.evidenceQuality) + "</p>" +
     "<h3>Alternatives considered</h3>" +
     (altRows ? '<div class="tblwrap tbl-block"><table><thead><tr><th>Provider</th><th>Sample price</th><th>Score</th><th>Note</th></tr></thead><tbody>' + altRows + "</tbody></table></div>"
              : "<p>No alternative providers were available in this comparison.</p>") +
-    '<p class="small">AgentPay — intelligent payments, explained decisions, complete control. Demo evidence and sample data are labelled; historical proof transactions are separate from any new payment.</p>';
+    '<p class="small">AgentPay — intelligent payments, explained decisions, complete control. This receipt demonstrates transparency and accountability: the decision, the alternatives, the rules outcome, your approval and, only where it exists, Stellar proof. Demo evidence and sample data are labelled; historical proof transactions are separate from any new payment.</p>';
   el.classList.add("on");
   $("receiptPrintBtn").addEventListener("click", () => window.print());
   $("receiptCopyBtn").addEventListener("click", async () => {
@@ -1867,17 +2118,38 @@ function setDecisionReceipt(d){
     notice($("parsed"), ok ? "good" : "warn", ok ? "<b>Sharing is not available here, so the receipt was copied instead.</b>" : "<b>Share and copy were blocked.</b> Use Print / save PDF.");
   });
 }
+/* Payment progress updates the receipt only for the provider the
+   decision selected, and only with facts that have actually happened:
+   amount paid and Stellar proof appear solely after Horizon confirms. */
+function updateDecisionPayment(providerName, patch){
+  const d = state.lastDecision;
+  if (!d || (providerName && d.recommended.name !== providerName)) return;
+  d.payment = Object.assign({}, d.payment, patch);
+  setDecisionReceipt(d);
+  const rec = state.sessionTransactions.find(r => r.id === state.currentTxId);
+  if (rec) rec.decision = JSON.parse(JSON.stringify(d));
+}
 function decisionReceiptText(){
   const d = state.lastDecision; if (!d) return "";
-  return ["AgentPay Decision Receipt", d.mode + " MODE",
-    "Sample / unverified data. No payment is claimed by this receipt.",
+  const pay = d.payment || {};
+  return ["AgentPay Decision Receipt", d.mode + " MODE", "Generated: " + (d.generatedAt || ""),
+    "Sample / unverified data." + (pay.stellarProof
+      ? " Stellar proof below is the payment evidence."
+      : " No payment is claimed by this receipt."),
     "Request: " + d.request,
     "Budget: " + (d.budget ? money(d.budget) : "Not stated"),
-    "Recommended: " + d.recommended.name + " — " + money(d.recommended.price) + " USDC (sample price), score " + d.recommended.score + " / 100",
-    "Budget remaining: " + (d.budget ? money(Math.max(0, d.budget - d.recommended.price)) : "Not applicable"),
+    "Providers evaluated: " + ((d.providersEvaluated || []).map(a => a.name + " " + money(a.price) + " score " + a.score).join("; ") || "None"),
+    "Selected: " + d.recommended.name + " — " + money(d.recommended.price) + " USDC (sample price), score " + d.recommended.score + " / 100",
     "Why: " + d.explanation, "Trade-offs: " + d.tradeoffs, "Risk: " + d.risk,
     "Evidence quality: " + d.evidenceQuality,
-    "Alternatives: " + ((d.alternatives || []).map(a => a.name + " " + money(a.price) + " score " + a.score).join("; ") || "None")
+    "Alternatives: " + ((d.alternatives || []).map(a => a.name + " " + money(a.price) + " score " + a.score).join("; ") || "None"),
+    "Payment status: " + (pay.status || "Decision only"),
+    "Amount paid: " + (pay.amountPaid === null || pay.amountPaid === undefined ? "Not paid" : money(pay.amountPaid) + " USDC"),
+    "Spending rules satisfied: " + (pay.rulesSatisfied || "Not checked yet"),
+    "User approved: " + (pay.userApproved ? "Yes" : "No"),
+    "Stellar transaction proof: " + (pay.stellarProof
+      ? pay.stellarProof.hash + " " + pay.stellarProof.explorer
+      : "None — no confirmed Stellar transaction for this decision")
   ].join("\n");
 }
 async function copyText(text){
@@ -2116,6 +2388,10 @@ function requestPayment(provider, reason){
 }
 function openApproval(provider, reason){
   setAwaiting(1);
+  recordSessionTx({ title:"Payment to " + provider.name, provider:provider.name,
+    amountLabel: money(provider.price) + " USDC",
+    recipient: provider.recipient || PROVIDER_ACCT,
+    what: reason, status:"pending", statusLabel:"Pending — awaiting your approval" });
   state.approvalKey = newIdempotencyKey();
   const amount = provider.price;
   const recipient = provider.recipient || PROVIDER_ACCT;
@@ -2142,6 +2418,11 @@ function openApproval(provider, reason){
   $("overlay").classList.add("on");
   $("rejectBtn").addEventListener("click", () => {
     setAwaiting(0);
+    updateSessionTx({ status:"rejected", statusLabel:"Rejected by you",
+      what:"You rejected this payment at the approval screen. Nothing was sent to the backend and nothing was paid." });
+    updateDecisionPayment(provider.name, { status:"Rejected by you — not paid",
+      amountPaid:null, userApproved:false,
+      rulesSatisfied:"Not checked — you rejected before the backend gate" });
     closeModal();
     notice($("globalNotice"), "info", "<b>Payment rejected by you.</b> " + esc(provider.name) + " was not paid " + money(amount) + ", nothing was sent to the backend, and your allowance is unchanged at " + money(remainingAllowance()) + " remaining today.");
     logActivity("Payment rejected", "You rejected " + money(amount) + " to " + provider.name + ". Nothing was paid.");
@@ -2163,6 +2444,11 @@ async function approvePayment(provider, amount, reason){
     state.reservationId = decision.reservation ? decision.reservation.id : null;
     state.reservationSubmitted = false;
     renderAllowance();
+    updateSessionTx({ status:"pending", statusLabel:"Pending — awaiting wallet signature",
+      what:"You approved and the backend spending-rule gate passed. Approved is not settled; signing in Freighter is still ahead." });
+    updateDecisionPayment(provider.name, { status:"Approved by you and backend — awaiting wallet signature, not settled",
+      amountPaid:null, userApproved:true,
+      rulesSatisfied:"Yes — backend checked catalogue, limits, approved providers and approval" });
     showReceipt(provider, amount, {
       state:"approved-awaiting-signature",
       statusLabel:"Approved by backend — awaiting wallet signature. Not settled.",
@@ -2179,6 +2465,12 @@ async function approvePayment(provider, amount, reason){
       state.backend.connected = true; renderBackend();
       notice($("approveOut"), "bad", "<b>Blocked by the backend.</b> " + esc(e.body.reason) +
         '<br><span class="small">Rule fired: <b>' + esc(e.body.ruleLabel || e.body.rule) + "</b>. No transaction was created and nothing was signed.</span>");
+      updateSessionTx({ status:"rejected", statusLabel:"Rejected — blocked by rule",
+        rule: e.body.ruleLabel || e.body.rule,
+        what:"Blocked by the backend: " + e.body.reason + " No transaction was created and nothing was signed." });
+      updateDecisionPayment(provider.name, { status:"Blocked by spending rule — not paid",
+        amountPaid:null, userApproved:true,
+        rulesSatisfied:"No — " + (e.body.ruleLabel || e.body.rule) + ": " + e.body.reason });
       logActivity("Payment blocked by backend", provider.name + " at " + money(amount) + " stopped server-side: " + (e.body.ruleLabel || e.body.rule) + ".");
       if (btn) btn.disabled = false;
       return;
@@ -2186,6 +2478,12 @@ async function approvePayment(provider, amount, reason){
     state.backend.connected = false; renderBackend();
     const blocked = checkRules(provider, amount);
     if (blocked){
+      updateSessionTx({ status:"rejected", statusLabel:"Rejected — blocked locally (backend unreachable)",
+        rule: blocked.rule,
+        what:"Backend unreachable; local demo rule check blocked this payment. The backend did not govern it and no transaction exists." });
+      updateDecisionPayment(provider.name, { status:"Blocked by local demo rule check — not paid",
+        amountPaid:null, userApproved:true,
+        rulesSatisfied:"No — local check only: " + blocked.rule });
       notice($("approveOut"), "bad", "<b>Backend unreachable — local demo check only.</b> " + blocked.message +
         '<br><span class="small">The backend did not govern this decision.</span>');
       if (btn) btn.disabled = false;
@@ -2193,6 +2491,11 @@ async function approvePayment(provider, amount, reason){
     }
     state.spentToday += amount; renderAllowance();
     setAwaiting(0);
+    updateSessionTx({ status:"failed", statusLabel:"Failed — backend unreachable",
+      what:"Backend unreachable, so this approval was checked only in the browser. It is not a backend approval and nothing settled." });
+    updateDecisionPayment(provider.name, { status:"Failed — backend unreachable, not paid",
+      amountPaid:null, userApproved:true,
+      rulesSatisfied:"Unknown — backend did not govern this decision" });
     showReceipt(provider, amount, {
       state:"failed-or-rejected",
       statusLabel:"Local demo only — backend did not govern. Not settled.",
@@ -2221,7 +2524,15 @@ function showReceipt(provider, amount, r){
       (r.signable ? '<button class="btn" id="signBtn" type="button">Sign with Freighter — ' + money(amount) + " USDC (demo · testnet)</button>" : "") +
       '<button class="btn ghost" id="doneBtn" type="button">Done</button></div>';
   $("doneBtn").addEventListener("click", async () => {
-    if (!state.reservationSubmitted) setAwaiting(0);
+    if (!state.reservationSubmitted){
+      setAwaiting(0);
+      const rec = state.sessionTransactions.find(x => x.id === state.currentTxId);
+      if (rec && rec.status === "pending"){
+        updateSessionTx({ status:"rejected", statusLabel:"Closed before signing — not paid",
+          what:"Closed before wallet signature. Any backend reservation was released; no transaction was submitted." });
+        updateDecisionPayment(provider.name, { status:"Closed before signing — not paid", amountPaid:null });
+      }
+    }
     if (state.reservationId && !state.reservationSubmitted){
       const id = state.reservationId; state.reservationId = null;
       try {
@@ -2249,6 +2560,12 @@ async function signAndSubmit(provider, amount, recipient){
   if (btn) btn.disabled = true;
   const mod = stellarModule();
   const fail = (msg) => {
+    const userRejected = /reject|declin|cancel/i.test(msg);
+    updateSessionTx({ status: userRejected ? "rejected" : "failed",
+      statusLabel: userRejected ? "Rejected in wallet — nothing settled" : "Failed — nothing settled",
+      what: msg });
+    updateDecisionPayment(provider.name, {
+      status: userRejected ? "Rejected in wallet — not paid" : "Failed — not paid", amountPaid:null });
     setReceiptState("Failed or rejected — nothing settled");
     notice($("signOut"), "bad", "<b>" + esc(msg) + "</b>");
     logActivity("Payment not settled", provider.name + " at " + money(amount) + ": " + msg);
@@ -2291,6 +2608,10 @@ async function signAndSubmit(provider, amount, recipient){
     notice($("signOut"), "info", "<b>Signed. Submitting to Horizon testnet…</b> Submitted is not settled; AgentPay waits for Horizon's confirmation.");
     state.reservationSubmitted = true;
     const submitted = await pay.submitSignedXdr(HORIZON, signedXdr);
+    updateSessionTx({ status:"pending", statusLabel:"Pending — submitted, awaiting Horizon confirmation",
+      hash: submitted.hash,
+      what:"Signed and submitted to Stellar testnet. Submitted is not settled until Horizon confirms." });
+    updateDecisionPayment(provider.name, { status:"Submitted — awaiting Horizon confirmation, not yet paid" });
     const verified = await pay.verifyTransaction(HORIZON, submitted.hash);
     if (!verified.successful){
       fail("Horizon recorded transaction " + verified.hash + " as failed. Nothing settled. Inspect it: " + verified.explorer);
@@ -2302,6 +2623,13 @@ async function signAndSubmit(provider, amount, recipient){
       " is confirmed on Stellar testnet, ledger " + esc(verified.ledger) + ".<br>" +
       '<span class="small">New transaction hash: <span class="mono">' + esc(verified.hash) + "</span><br>" +
       '<a href="' + esc(verified.explorer) + '" target="_blank" rel="noopener">Open this new payment in the Stellar explorer ↗</a></span>');
+    updateSessionTx({ status:"completed", statusLabel:"Completed — confirmed on Stellar testnet",
+      hash: verified.hash,
+      what:"Confirmed settled on Stellar testnet, ledger " + verified.ledger + ". Verify independently in the explorer." });
+    updateDecisionPayment(provider.name, { status:"Completed — confirmed settled on Stellar testnet",
+      amountPaid: amount, userApproved:true,
+      rulesSatisfied:"Yes — backend gate passed before signing",
+      stellarProof:{ hash:verified.hash, explorer:verified.explorer, ledger:verified.ledger } });
     bumpStat("completedSession", 1);
     setAwaiting(0);
     logActivity("Payment confirmed settled", money(amount) + " USDC to " + provider.name + " confirmed, hash " + shortHash(verified.hash) + ".");
@@ -2316,27 +2644,151 @@ function closeModal(){ $("overlay").classList.remove("on"); }
 $("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeModal(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
-/* ---------------- history ---------------- */
+/* ---------------- history ----------------
+   Financial activity centre. Historical proof rows are real settled
+   testnet transactions, labelled demo evidence. Session rows are real
+   attempts made in this browser session. Blocked/rejected rows have
+   no hash and no explorer link, because no transaction exists. */
+function proofRecords(){
+  return HISTORY.map(([step, what, hash, status, amount, date, recipient], i) => ({
+    id: "AP-DEMO-" + String(i + 1).padStart(2, "0"),
+    title: step, provider: recipient, amountLabel: amount,
+    dateLabel: date, status: "completed", statusLabel: status,
+    network: "Stellar testnet", hash, recipient, what,
+    mode: "demo", evidence: "Historical proof · demo evidence", rule: null, decision: null
+  }));
+}
+function historyRecords(){
+  const session = state.sessionTransactions.filter(r => r.mode === state.mode);
+  return state.mode === "live" ? session : session.concat(proofRecords());
+}
+function recordSessionTx(partial){
+  const rec = {
+    id: "AP-" + Date.now().toString(36).toUpperCase(),
+    title: "Payment attempt", provider: "", amountLabel: "", dateLabel: new Date().toLocaleString(),
+    status: "pending", statusLabel: "Pending", network: "Stellar testnet",
+    hash: null, recipient: "", what: "", mode: state.mode,
+    evidence: state.mode === "demo" ? "Session event · demo mode" : "Session event · live mode",
+    rule: null, decision: state.lastDecision && partial.provider === state.lastDecision.recommended.name
+      ? JSON.parse(JSON.stringify(state.lastDecision)) : null,
+    ...partial
+  };
+  state.sessionTransactions.unshift(rec);
+  state.currentTxId = rec.id;
+  renderHistory();
+  return rec;
+}
+function updateSessionTx(patch, id){
+  const rec = state.sessionTransactions.find(r => r.id === (id || state.currentTxId));
+  if (!rec) return null;
+  Object.assign(rec, patch);
+  if (state.lastDecision && !rec.decision && rec.provider === state.lastDecision.recommended.name)
+    rec.decision = JSON.parse(JSON.stringify(state.lastDecision));
+  renderHistory();
+  return rec;
+}
+function txStatusChip(rec){
+  return '<span class="tx-status ' + esc(rec.status) + '">' + esc(rec.statusLabel) + "</span>";
+}
 function renderHistory(){
-  $("historyBody").innerHTML = HISTORY.map(([step, what, hash, status, amount, date, recipient]) =>
-    "<tr><td><b>" + esc(step) + '</b><br><span class="pill sample pill-mini">DEMO EVIDENCE</span></td><td>' + esc(what) +
-    "</td><td><b>" + esc(status) + "</b><br>" + esc(amount) + "</td><td>" + esc(date) + "</td><td>" + esc(recipient) +
-    '</td><td class="mono">' + esc(hash) + '<br><button class="copy-btn" type="button" data-copy-hash="' + esc(hash) + '">Copy hash</button></td>' +
-    '<td><a href="' + EXPLORER + hash + '" target="_blank" rel="noopener">Explorer ↗</a></td></tr>').join("");
-  $("historyCards").innerHTML = HISTORY.map(([step, what, hash, status, amount, date, recipient]) =>
-    '<article class="tx-card"><div class="row between"><span class="pill sample">DEMO EVIDENCE</span><b>' + esc(amount) + "</b></div>" +
-    "<h3>" + esc(step) + '</h3><p class="sub">' + esc(what) + "</p>" +
-    '<div class="tx-meta"><div><span>Status</span>' + esc(status) + '</div><div><span>Date</span>' + esc(date) +
-    '</div><div><span>Recipient</span>' + esc(recipient) + '</div><div><span>Network</span>Stellar testnet</div></div>' +
-    '<p class="small">Transaction hash</p><p class="mono">' + esc(hash) + "</p>" +
-    '<div class="row"><button class="copy-btn" type="button" data-copy-hash="' + esc(hash) + '">Copy hash</button>' +
-    '<a class="btn ghost small-btn" href="' + EXPLORER + hash + '" target="_blank" rel="noopener">Open in explorer ↗</a></div></article>').join("");
+  if (!$("historyBody")) return;
+  const all = historyRecords();
+  const counts = { all: all.length, completed:0, pending:0, failed:0, rejected:0 };
+  all.forEach(r => { if (counts[r.status] !== undefined) counts[r.status]++; });
+  $("historyModePill").textContent = state.mode === "live" ? "LIVE SESSION EVENTS ONLY" : "DEMO EVIDENCE + SESSION EVENTS";
+  $("historyModePill").className = state.mode === "live" ? "pill" : "pill sample";
+  $("historyIntro").innerHTML = state.mode === "live"
+    ? "Live mode shows only real live session events. No live providers are configured yet, so there are no live transactions to show and none are invented. Historical testnet proof belongs to Demo mode."
+    : "Historical Stellar testnet proof transactions are labelled demo evidence. Payments you attempt in this session appear above them with their real status — pending, completed, failed or rejected. A hash and explorer link appear only when a transaction actually exists; blocked or rejected attempts have neither, and none is invented.";
+  $("historySummary").innerHTML = [
+    ["All activity", counts.all], ["Completed", counts.completed], ["Pending", counts.pending],
+    ["Failed", counts.failed], ["Rejected / blocked", counts.rejected]
+  ].map(([label, n]) => '<div class="stat-card"><div class="stat-label">' + label +
+    '</div><div class="stat-value">' + n + '</div><div class="stat-note">' +
+    (state.mode === "live" ? "Live session only" : "Session events + labelled proof") + "</div></div>").join("");
+  $("historyFilters").innerHTML = [
+    ["all","All"],["completed","Completed"],["pending","Pending"],["failed","Failed"],["rejected","Rejected"]
+  ].map(([key,label]) => '<button class="chip' + (state.historyFilter === key ? " on" : "") +
+    '" type="button" data-history-filter="' + key + '" aria-pressed="' + (state.historyFilter === key) + '">' +
+    label + " · " + counts[key] + "</button>").join("");
+  const rows = state.historyFilter === "all" ? all : all.filter(r => r.status === state.historyFilter);
+  $("historyCount").textContent = rows.length + " of " + all.length + " records shown" +
+    (state.historyFilter === "all" ? "." : " for status “" + state.historyFilter + "”.");
+  $("historyBody").innerHTML = rows.map(rec =>
+    "<tr><td><b>" + esc(rec.title) + '</b><br><span class="small mono">' + esc(rec.id) + "</span><br>" +
+      '<span class="pill sample pill-mini">' + esc(rec.evidence.toUpperCase()) + "</span></td>" +
+    "<td>" + esc(rec.provider) + "</td><td><b>" + esc(rec.amountLabel) + "</b></td>" +
+    "<td>" + esc(rec.dateLabel) + "</td><td>" + txStatusChip(rec) +
+      (rec.rule ? '<br><span class="small">Rule: ' + esc(rec.rule) + "</span>" : "") + "</td>" +
+    "<td>" + esc(rec.network) + "</td>" +
+    '<td class="mono">' + (rec.hash
+      ? esc(rec.hash) + '<br><button class="copy-btn" type="button" data-copy-hash="' + esc(rec.hash) + '">Copy hash</button> ' +
+        '<a href="' + EXPLORER + esc(rec.hash) + '" target="_blank" rel="noopener">Explorer ↗</a>'
+      : '<span class="small">No transaction hash — nothing was submitted.</span>') + "</td>" +
+    '<td><button class="btn ghost small-btn" type="button" data-tx-detail="' + esc(rec.id) + '">View detail</button></td></tr>').join("");
+  $("historyCards").innerHTML = rows.map(rec =>
+    '<article class="tx-card"><div class="row between"><span class="pill sample">' + esc(rec.evidence.toUpperCase()) + "</span><b>" + esc(rec.amountLabel) + "</b></div>" +
+    "<h3>" + esc(rec.title) + '</h3><p class="sub">' + esc(rec.what) + "</p>" +
+    '<div class="tx-meta"><div><span>Transaction ID</span>' + esc(rec.id) + '</div><div><span>Provider</span>' + esc(rec.provider) +
+    '</div><div><span>Status</span>' + txStatusChip(rec) + '</div><div><span>Date and time</span>' + esc(rec.dateLabel) +
+    '</div><div><span>Recipient</span>' + esc(rec.recipient) + '</div><div><span>Network</span>' + esc(rec.network) + "</div></div>" +
+    (rec.hash ? '<p class="small">Transaction hash</p><p class="mono">' + esc(rec.hash) + "</p>" +
+      '<div class="row"><button class="copy-btn" type="button" data-copy-hash="' + esc(rec.hash) + '">Copy hash</button>' +
+      '<a class="btn ghost small-btn" href="' + EXPLORER + esc(rec.hash) + '" target="_blank" rel="noopener">Open in explorer ↗</a></div>'
+      : '<p class="small">No transaction hash — nothing was submitted to Stellar.</p>') +
+    '<button class="btn ghost small-btn tx-detail-btn" type="button" data-tx-detail="' + esc(rec.id) + '">View detail</button></article>').join("");
+  $("historyEmpty").innerHTML = rows.length ? "" :
+    '<div class="history-empty"><b>No ' + esc(state.historyFilter === "all" ? "" : state.historyFilter + " ") +
+    'transactions to show.</b><br><span class="small">' +
+    (state.mode === "live"
+      ? "Live mode has no configured providers and no live transactions. Nothing is simulated here."
+      : "Try the blocked-payment demo in Spending Rules, or ask the Assistant and review a payment — the real attempt will be recorded here.") +
+    "</span></div>";
   $("histPayer").textContent = PAYER;
   $("histProvider").textContent = PROVIDER_ACCT;
   $("histIssuer").textContent = USDC_ISSUER;
 }
-
+function openTxDetail(id){
+  const rec = historyRecords().find(r => r.id === id) ||
+    state.sessionTransactions.find(r => r.id === id);
+  if (!rec) return;
+  $ ("modalBody").innerHTML =
+    '<span class="pill">' + modeLabel() + " · " + esc(rec.evidence) + "</span>" +
+    '<h2 id="modalTitle">' + esc(rec.title) + "</h2>" +
+    '<p class="sub">' + esc(rec.what) + "</p>" +
+    '<div class="amount">' + esc(rec.amountLabel) + "</div>" +
+    '<div class="kv"><span>Transaction ID</span><b class="mono">' + esc(rec.id) + "</b></div>" +
+    '<div class="kv"><span>Provider</span><b>' + esc(rec.provider) + "</b></div>" +
+    '<div class="kv"><span>Date and time</span><b>' + esc(rec.dateLabel) + "</b></div>" +
+    '<div class="kv"><span>Status</span><b>' + txStatusChip(rec) + "</b></div>" +
+    (rec.rule ? '<div class="kv"><span>Rule that fired</span><b>' + esc(rec.rule) + "</b></div>" : "") +
+    '<div class="kv"><span>Network</span><b>' + esc(rec.network) + "</b></div>" +
+    '<div class="kv"><span>Recipient</span><b class="mono">' + esc(rec.recipient) + "</b></div>" +
+    '<div class="kv"><span>Transaction hash</span><b class="mono">' +
+      (rec.hash ? esc(rec.hash) : "None — nothing was submitted, so no hash exists.") + "</b></div>" +
+    (rec.hash
+      ? '<div class="notice good"><b>Blockchain proof.</b> This hash is the Stellar testnet transaction. Verify it independently in the explorer; AgentPay does not ask you to trust its own label.</div>'
+      : '<div class="notice warn"><b>No blockchain verification is claimed.</b> This record is a payment decision or attempt only. A payment exists only when a Stellar transaction is confirmed with its hash.</div>') +
+    '<div class="actions">' +
+      (rec.hash ? '<button class="copy-btn" type="button" data-copy-hash="' + esc(rec.hash) + '">Copy hash</button>' +
+        '<a class="btn ghost" href="' + EXPLORER + esc(rec.hash) + '" target="_blank" rel="noopener">Stellar explorer ↗</a>' : "") +
+      (rec.decision ? '<button class="btn" type="button" data-tx-receipt="' + esc(rec.id) + '">Decision Receipt</button>' : "") +
+      '<button class="btn ghost" type="button" id="txDetailDone">Done</button></div>';
+  $("overlay").classList.add("on");
+  $("txDetailDone").addEventListener("click", closeModal);
+}
 document.addEventListener("click", async e => {
+  const f = e.target.closest("[data-history-filter]");
+  if (f){ state.historyFilter = f.dataset.historyFilter; renderHistory(); return; }
+  const d = e.target.closest("[data-tx-detail]");
+  if (d){ openTxDetail(d.dataset.txDetail); return; }
+  const r = e.target.closest("[data-tx-receipt]");
+  if (r){
+    const rec = state.sessionTransactions.find(x => x.id === r.dataset.txReceipt);
+    if (rec && rec.decision){ setDecisionReceipt(rec.decision); closeModal(); goto("assistant");
+      setTimeout(() => $("decisionReceipt").scrollIntoView({ behavior:"smooth", block:"start" }), 80); }
+    return;
+  }
   const b = e.target.closest("[data-copy-hash]"); if (!b) return;
   const ok = await copyText(b.dataset.copyHash);
   const old = b.textContent;
@@ -2351,8 +2803,10 @@ renderDashboardWallet();
 setMode(new URLSearchParams(location.search).get("mode") ||
   (() => { try { return localStorage.getItem("agentpayMode"); } catch(e){ return null; } })() || "demo", false);
 renderMarket();
+renderApprovedProviders();
 renderHistory();
 syncRules(false);
+renderRulesOverview();
 loadRules();
 detectWallet();
 loadNetwork();
@@ -2365,6 +2819,18 @@ if (["dash","assistant","market","rules","history"].includes(startView)) goto(st
 if (startView === "market" && startParts[1] && PROVIDERS.some(p => p.id === startParts[1])){
   state.marketDetailId = startParts[1];
   renderMarketDetail();
+}
+if (startView === "history" && startParts[1]) openTxDetail(startParts[1]);
+if (startView === "receipt"){
+  goto("assistant");
+  let tries = 0;
+  const scrollReceipt = setInterval(() => {
+    tries++;
+    if ($("decisionReceipt").classList.contains("on") || tries > 30){
+      clearInterval(scrollReceipt);
+      $("decisionReceipt").scrollIntoView({ behavior:"auto", block:"start" });
+    }
+  }, 300);
 }
 </script>
 </body>

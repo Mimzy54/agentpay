@@ -64,7 +64,7 @@ const DEFAULT_CORS_ORIGINS = [
 
 function createState() {
   return {
-    rules: { ...DEFAULT_RULES, approvedProviders: [] },
+    rules: { ...DEFAULT_RULES, approvedProviders: [...DEFAULT_RULES.approvedProviders] },
     // reservationId -> { id, amount, providerId, provider, mode, status,
     //                    createdAt, expiresAt, date }
     // status: reserved | released | expired. Only "reserved" and unexpired

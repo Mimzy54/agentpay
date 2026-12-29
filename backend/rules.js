@@ -16,7 +16,17 @@
 const DEFAULT_RULES = Object.freeze({
   maxPerTransaction: 2,
   dailyLimit: 10,
-  approvedProviders: [],
+  // Approved by default: the sample catalogue minus the two listings the
+  // page marks not approved (ClearVoice Studio, ScoutAPI). Empty list
+  // remains the explicit "restriction off" state a user can save.
+  approvedProviders: [
+    'Verbatim Audio (sample)', 'QuickScript (sample)', 'PixelForge (sample)',
+    'DraftCanvas (sample)', 'ReelCraft (sample)', 'Inkwell Copy (sample)',
+    'SnippetScribe (sample)', 'DataLens (sample)', 'CodeCompass (sample)',
+    'DeployDesk (sample)', 'ClearScript Sample', 'BudgetWords Sample',
+    'PremiumScribe Sample', 'PixelForge Sample', 'ClipCraft Sample',
+    'Draftly Sample', 'SheetWise Sample', 'APIBridge Sample',
+  ],
   approvalRequired: true,
   autoPayEnabled: false,
   currency: 'USDC',
