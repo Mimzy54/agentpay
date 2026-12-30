@@ -222,7 +222,7 @@ test('frontend sends the demo session and labels demo session rules', () => {
     const at = html.indexOf(anchor);
     assert.ok(at >= 0 && html.slice(at, at + span).includes(needle), anchor);
   };
-  near('$("blockedDemoBtn")', 'demoSessionHeaders()', 1200);
+  near('$("blockedDemoBtn").addEventListener', 'demoSessionHeaders()', 1200);
   near('async function approvePayment', 'demoSessionHeaders()', 600);
   near('/api/payments/release', 'demoSessionHeaders()', 300);
 });

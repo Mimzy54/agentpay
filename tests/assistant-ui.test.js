@@ -10,7 +10,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'index.html'), '
 const assistant = html.slice(html.indexOf('id="v-assistant"'), html.indexOf('id="v-market"'));
 
 test('assistant welcome explains a decision assistant, not a chatbot', () => {
-  for (const t of ['AI decision assistant', 'Tell AgentPay what you need. It will defend the choice.',
+  for (const t of ['Decision assistant', 'Tell AgentPay what you need. It will defend the choice.',
     'Understands', 'Compares', 'Explains', 'Stops at your rules',
     'never fakes AI', 'illustrative sample data'])
     assert.ok(assistant.includes(t), t);

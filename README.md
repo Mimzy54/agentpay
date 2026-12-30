@@ -241,13 +241,28 @@ signing and Stellar payments are unchanged.
 
 ## Dashboard
 
-The Dashboard is the first screen and leads with the AI, not the balances.
-A premium welcome explains the three steps — discover, evaluate and explain,
-approve and pay — followed by an AI decision overview counted from actual
-session activity: providers evaluated, recommendations made, payments
-awaiting approval, and completed transactions. The latest explained
-recommendation is shown prominently with its score, price, budget remaining
-and trade-off; a recommendation is never presented as a payment.
+The Dashboard is the first screen and leads with the guided demo journey,
+not the balances. In Demo mode a three-step card sits at the top — **one
+blocked, one settled**: (1) one click asks for transcription inside a $2
+budget and shows the explained comparison, with the engine labelled exactly
+as the backend reports it (AI model + local decision engine when a model is
+configured, local decision engine when it is not); (2) one click attempts
+the $6.00 ReelCraft sample payment against your per-transaction maximum and
+the backend stops it, naming the exact rule that fired — if your edited
+rules allow $6, the step honestly stays unticked; (3) the historical
+1.25 USDC settled proof opens in History and the public explorer, labelled
+historical proof, not a payment you make now. Progress ticks are session
+state with a reset; the automatic first Assistant run on page load never
+ticks step 1. The journey card is hidden in Live mode.
+
+Below it, a premium welcome explains the three steps — discover, evaluate
+and explain, approve and pay — followed by a decision overview counted from
+actual session activity and labelled as such: providers evaluated,
+recommendations made, payments awaiting approval, and completed
+transactions, with zero counters de-emphasised rather than dressed up. The
+latest explained recommendation is shown prominently with its score, price,
+budget remaining and trade-off; a recommendation is never presented as a
+payment, and approved is never presented as settled.
 
 Wallet and spending overviews sit below the intelligence layer. The connected
 Freighter wallet's USDC and XLM balances are read live from Horizon (unknown

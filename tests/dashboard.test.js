@@ -42,10 +42,10 @@ test('spending overview: allowance, spent, remaining, progress from rules state'
   assert.match(html, /spendRemaining.*money\(left\)/);
 });
 
-test('AI decision overview counts actual session activity, per environment', () => {
+test('decision overview counts actual session activity, per environment', () => {
   for (const id of ['statEvaluated', 'statRecommendations', 'statAwaiting', 'statCompleted'])
     assert.ok(dash.includes('id="' + id + '"'), id);
-  for (const label of ['Providers evaluated', 'Recommendations', 'Payments awaiting approval', 'Completed transactions'])
+  for (const label of ['Providers evaluated · this session', 'Recommendations · this session', 'Awaiting approval · this session', 'Completed transactions'])
     assert.ok(dash.includes(label), label);
   assert.match(html, /stats: \{\s*demo:/);
   assert.match(html, /live: \{ evaluated:0/);
@@ -58,7 +58,7 @@ test('AI decision overview counts actual session activity, per environment', () 
 });
 
 test('latest AI recommendation prominent, honest empty and live states', () => {
-  assert.match(dash, /Latest AI recommendation/);
+  assert.match(dash, /Latest recommendation/);
   assert.match(dash, /id="latestRec"/);
   assert.match(html, /setLatestRecommendation/);
   assert.match(html, /No recommendation yet this session/);
@@ -78,7 +78,7 @@ test('recent transactions clear statuses, demo evidence, no fake live tx', () =>
 });
 
 test('recent AI activity and exact quick actions', () => {
-  assert.match(dash, /Recent AI activity/);
+  assert.match(dash, /Recent agent activity/);
   assert.match(dash, /id="activity"/);
   for (const label of ['Ask AgentPay', 'Explore Marketplace', 'View Transactions', 'Manage Spending Rules'])
     assert.ok(dash.includes(label), label);

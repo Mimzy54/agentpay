@@ -198,6 +198,59 @@ footer{color:var(--faint);font-size:13.5px;line-height:1.7;padding:30px 0 26px;b
 .dash-step b{display:flex;align-items:center;gap:9px;font-size:15px}
 .dash-step .step-no{width:26px;height:26px;flex:0 0 26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--violet),var(--violet-deep));color:#fff;font-size:13px;font-weight:800}
 .dash-step p{margin:7px 0 0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.journey-card{padding:22px;margin-bottom:14px;background:linear-gradient(135deg,rgba(212,175,55,.14),rgba(124,92,255,.20) 55%,rgba(10,16,48,.25)),linear-gradient(160deg,var(--navy-700),var(--card2));border:1px solid rgba(212,175,55,.55)}
+body[data-mode="live"] .journey-card{display:none}
+.journey-card h2{font-size:clamp(21px,3.4vw,30px);line-height:1.18;margin:6px 0 4px;max-width:640px}
+.journey-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.journey-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.journey-bar{flex:1;min-width:140px;height:9px;border-radius:999px;background:rgba(6,10,28,.65);border:1px solid var(--line-soft);overflow:hidden}
+.journey-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold-bright));transition:width .35s var(--ease)}
+.journey-steps{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.journey-step{display:flex;gap:13px;align-items:flex-start;background:rgba(6,10,28,.52);border:1px solid var(--line-soft);border-radius:15px;padding:14px 16px}
+.journey-step.done{border-color:var(--green-line);background:linear-gradient(120deg,rgba(61,220,151,.10),rgba(6,10,28,.52))}
+.journey-tick{width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--violet),var(--violet-deep));color:#fff;font-size:14px;font-weight:800}
+.journey-step.done .journey-tick{background:var(--green-bg);border:1px solid var(--green-line);color:#9df0c6}
+.journey-copy{flex:1;min-width:0}
+.journey-copy b{display:block;font-size:15.5px}
+.journey-copy p{margin:3px 0 0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.journey-detail{margin-top:7px!important;color:#e6eaff!important}
+.journey-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.journey-actions .btn{white-space:nowrap}
+.journey-foot{margin:12px 0 0;color:var(--faint);font-size:13px;line-height:1.55}
+.stat-card.zero{opacity:.68}
+.stat-card.zero .stat-value{color:var(--faint)}
+@media(max-width:860px){
+  /* Compact phone header so the journey proof pair is above the fold:
+     status pills shrink, the duplicate top Connect button hides (the
+     wallet overview keeps its own), and the mode description folds
+     away — DEMO MODE, the toggle and the journey's own sample labels
+     still say exactly which environment this is. */
+  aside{padding:8px 16px}
+  main{padding-top:12px}
+  .topbar{margin-bottom:8px;gap:8px}
+  .topbar .pill{font-size:11.5px;padding:5px 9px;min-height:28px}
+  #connectBtn{display:none}
+  .modebar{padding:8px 12px;margin-bottom:10px}
+  .modebar .mode-desc{display:none}
+  .modebar{flex-wrap:nowrap}
+  .modebar .mode-toggle{width:auto;flex:0 0 auto}
+  #walletPill,#netPill{display:none}
+  .topbar .pill{font-size:10.5px;white-space:nowrap}
+  .journey-bar{min-width:70px}
+  .journey-card{padding:14px}
+  .journey-card h2{font-size:19px}
+  .journey-progress{margin-top:6px}
+  .journey-steps{margin-top:10px;gap:8px}
+  .journey-head .pill{font-size:10.5px;padding:5px 8px;white-space:nowrap}
+  .journey-copy p{line-height:1.45}
+  .journey-head .sub{display:none}
+  .journey-step{flex-wrap:nowrap;padding:11px 12px;gap:10px}
+  .journey-copy p{font-size:13px}
+  .journey-actions{width:106px;flex:0 0 106px;flex-direction:column;align-items:stretch}
+  .journey-actions .btn{flex:none;padding:10px 8px;white-space:normal;text-align:center;line-height:1.3}
+  #journeyStepBlocked .btn.ghost{display:none}
+  .journey-foot{font-size:12.5px}
+}
 .dash-section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin:26px 0 4px}
 .dash-section-head h2{margin:0;font-size:21px}
 .dash-section-head p{margin:3px 0 0;color:var(--muted);font-size:14px;max-width:640px}
@@ -470,6 +523,15 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
   .stat-card .stat-value{font-size:30px}
   .big{font-size:26px}
   th,td{padding:9px 7px}
+  /* Phase 3 phone compaction, last so it wins over the blocks above:
+     slim header, one status pill, mode description folded, journey
+     proof pair on the first screen. */
+  aside{padding:8px 16px}
+  main{padding:12px 16px 6px}
+  #connectBtn{display:none}
+  .modebar .mode-toggle{width:auto}
+  .journey-head{gap:6px}
+  .journey-progress .btn{padding:8px 12px;min-height:40px}
 }
 </style>
 </head>
@@ -523,7 +585,65 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
 
   <!-- ================= DASHBOARD ================= -->
   <section class="view on" id="v-dash">
-    <!-- 1 · Premium welcome: purpose first, AI intelligence prominent -->
+    <!-- Guided demo journey (Phase 3): the proof pair first.
+         One blocked, one settled — argue with the agent, watch the
+         rule stop it by name, then check the historical settled
+         proof in the explorer. Demo mode only; hidden in Live. -->
+    <div class="card journey-card" id="journeyCard" aria-label="Guided demo journey">
+      <div class="journey-head">
+        <div>
+          <div class="dash-eyebrow">Guided demo · about a minute</div>
+          <h2>Argue with the agent. It still cannot spend past you.</h2>
+          <p class="sub m-0">Three steps, in order: ask for a service, try to break your own spending rule, then check a payment that already settled. Sample providers throughout — no real money, nothing to install.</p>
+        </div>
+        <span class="pill sample">DEMO · SAMPLE PROVIDERS</span>
+      </div>
+      <div class="journey-progress">
+        <b id="journeyProgress">0 of 3 done</b>
+        <div class="journey-bar" role="progressbar" aria-label="Guided demo progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="journeyBar"><i id="journeyBarFill"></i></div>
+        <button class="btn ghost small-btn" type="button" id="journeyReset">Reset journey</button>
+      </div>
+      <ol class="journey-steps">
+        <li class="journey-step" id="journeyStepAsk">
+          <span class="journey-tick" aria-hidden="true">1</span>
+          <div class="journey-copy">
+            <b>Ask — and argue with the answer</b>
+            <p>Transcription inside a $2 budget. Sample providers compared on published weights — winner, rejected alternatives, trade-offs. Engine: <span id="journeyEngine">checking…</span></p>
+            <p class="journey-detail" id="journeyAskDetail" hidden></p>
+          </div>
+          <div class="journey-actions">
+            <button class="btn" type="button" id="journeyAskBtn">Ask: transcription · $2</button>
+          </div>
+        </li>
+        <li class="journey-step" id="journeyStepBlocked">
+          <span class="journey-tick" aria-hidden="true">2</span>
+          <div class="journey-copy">
+            <b>Try to break the rule — one blocked</b>
+            <p>Attempt the $6.00 ReelCraft sample payment against your <b id="journeyMax">$2.00</b> maximum. The backend must stop it and name the exact rule. No transaction is created.</p>
+            <p class="journey-detail" id="journeyBlockDetail" hidden></p>
+          </div>
+          <div class="journey-actions">
+            <button class="btn" type="button" id="journeyBlockBtn">Try the $6.00 payment</button>
+            <button class="btn ghost small-btn" type="button" data-goto="rules">Spending Rules</button>
+          </div>
+        </li>
+        <li class="journey-step" id="journeyStepProof">
+          <span class="journey-tick" aria-hidden="true">3</span>
+          <div class="journey-copy">
+            <b>See settled proof — one settled</b>
+            <p>Historical proof, not a payment you make now: <b>1.25 USDC settled</b> on Stellar testnet, 29 Dec 2026. Check hash <span class="mono">98b877d824…f73bfc</span> in the explorer.</p>
+            <p class="journey-detail" id="journeyProofDetail" hidden></p>
+          </div>
+          <div class="journey-actions">
+            <button class="btn" type="button" id="journeyProofBtn">See proof in History</button>
+            <a class="btn ghost" id="journeyExplorer" href="https://stellar.expert/explorer/testnet/tx/98b877d82493c625ffec3a5df0c47a121d095c7c00e484461364a142f5f73bfc" target="_blank" rel="noopener">Explorer ↗</a>
+          </div>
+        </li>
+      </ol>
+      <p class="journey-foot">Honest labels: providers and prices are <b>sample data</b>; the settled transaction is <b>historical testnet proof</b>, not your payment; and <b>approved is not settled</b> — a payment settles only when you sign in Freighter and Horizon confirms it.</p>
+    </div>
+
+    <!-- 1 · Premium welcome: purpose first, intelligence prominent -->
     <div class="card hero dash-hero">
       <img class="welcome-logo" src="assets/agentpay-logo.svg" alt="AgentPay — Pay smarter. Live better." width="880" height="603">
       <div class="dash-eyebrow">AgentPay · AI payment agent on Stellar</div>
@@ -541,24 +661,24 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
       </div>
     </div>
 
-    <!-- 4 + 7 · AI decision overview and latest recommendation -->
+    <!-- 4 + 7 · Decision overview (this session) and latest recommendation -->
     <div class="dash-section-head">
       <div>
-        <h2>AI decision overview</h2>
+        <h2>Decision overview — this session</h2>
         <p>What the agent has actually done in this session, counted from real comparisons and payments — not marketing figures. <span id="dashStatsScope">Demo session counts; sample providers.</span></p>
       </div>
       <span class="pill" id="dashEnginePill">Local decision engine — AI model not configured</span>
     </div>
-    <div class="stat-grid" aria-label="AI decision overview">
-      <div class="stat-card ai"><div class="stat-label">Providers evaluated</div><div class="stat-value" id="statEvaluated">0</div><div class="stat-note" id="statEvaluatedNote">Scored by the decision engine this session</div></div>
-      <div class="stat-card ai"><div class="stat-label">Recommendations</div><div class="stat-value gold" id="statRecommendations">0</div><div class="stat-note">Explained recommendations made this session</div></div>
-      <div class="stat-card"><div class="stat-label">Payments awaiting approval</div><div class="stat-value" id="statAwaiting">0</div><div class="stat-note">Waiting on your approval or wallet signature</div></div>
+    <div class="stat-grid" aria-label="Decision overview, this session">
+      <div class="stat-card ai"><div class="stat-label">Providers evaluated · this session</div><div class="stat-value" id="statEvaluated">0</div><div class="stat-note" id="statEvaluatedNote">Scored by the decision engine this session</div></div>
+      <div class="stat-card ai"><div class="stat-label">Recommendations · this session</div><div class="stat-value gold" id="statRecommendations">0</div><div class="stat-note">Explained recommendations made this session</div></div>
+      <div class="stat-card"><div class="stat-label">Awaiting approval · this session</div><div class="stat-value" id="statAwaiting">0</div><div class="stat-note">Waiting on your approval or wallet signature</div></div>
       <div class="stat-card"><div class="stat-label">Completed transactions</div><div class="stat-value" id="statCompleted">0</div><div class="stat-note" id="statCompletedNote">Settled and confirmed on Stellar testnet</div></div>
     </div>
 
     <div class="card latest-rec" id="latestRecCard">
       <div class="row between">
-        <h2 class="m-0">Latest AI recommendation</h2>
+        <h2 class="m-0">Latest recommendation</h2>
         <span class="pill sample" id="latestRecMode">DEMO · SAMPLE DATA</span>
       </div>
       <div id="latestRec">
@@ -624,7 +744,7 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
         <button class="btn ghost small-btn" type="button" data-goto="history">View Transactions</button>
       </div>
       <div class="card">
-        <div class="row between"><h2 class="m-0">Recent AI activity</h2><span class="pill">This session</span></div>
+        <div class="row between"><h2 class="m-0">Recent agent activity</h2><span class="pill">This session</span></div>
         <p class="sub">What the agent has been doing, in plain language — comparisons, explanations, blocks and approvals as they happen.</p>
         <ul class="list" id="activity">
           <li><b>Proof payment settled</b> — 1.25 USDC payment confirmed on Stellar testnet.<br><span class="when">Recorded proof · demo evidence · see History</span></li>
@@ -639,7 +759,7 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
   <section class="view" id="v-assistant">
     <div class="card assistant-hero">
       <div class="row between">
-        <span class="dash-eyebrow">AI decision assistant</span>
+        <span class="dash-eyebrow">Decision assistant</span>
         <span class="row"><span class="pill sample">SAMPLE PROVIDER DATA</span>
         <span class="pill" id="enginePill">Local decision engine — AI model not configured</span></span>
       </div>
@@ -1580,6 +1700,14 @@ const state = {
     live: { evaluated:0, recommendations:0, awaiting:0, completedSession:0 }
   },
   latestRecommendation: null,
+  engineLabel: "Local decision engine — AI model not configured",
+  /* Guided demo journey progress (Phase 3): session state only,
+     ticked as the judge completes each step in this browser
+     session. The automatic first Assistant run on page load does
+     not tick step 1 — only an explicit ask does. */
+  journey: { ask:false, blocked:false, proof:false,
+    askDetail:"", blockDetail:"", proofDetail:"" },
+  journeyAskArmed: false,
   userBalances: { usdc:null, xlm:null, note:"" },
   networkStatus: "Stellar testnet · checking…"
 };
@@ -1621,6 +1749,7 @@ function setMode(mode, announce){
   renderHistory();
   renderDashboardStats();
   renderDashboardWallet();
+  renderJourney();
   if (announce){
     notice($("globalNotice"), state.mode === "live" ? "warn" : "info",
       state.mode === "live"
@@ -1755,9 +1884,9 @@ function renderBackend(){
   }
   $("apiBase").value = state.backend.base;
   const engineText = state.backend.connected
-    ? (state.backend.aiConfigured ? "Backend decision engine · AI model configured" : "Backend decision engine · AI model not configured")
+    ? (state.backend.aiConfigured ? "AI model + local decision engine" : "Local decision engine — AI model not configured")
     : "Local decision engine — backend unreachable";
-  if ($("dashEnginePill")) $("dashEnginePill").textContent = engineText;
+  setEngineLabel(engineText);
   renderRulesOverview();
   if ($("dashRulesChip")){
     $("dashRulesChip").className = "status-chip " + (state.backend.connected ? "ok" : "warn");
@@ -1909,6 +2038,100 @@ function logActivity(title, detail){
 }
 function notice(el, kind, html){ el.innerHTML = '<div class="notice ' + kind + '">' + html + "</div>"; }
 
+/* ---------------- guided demo journey (Phase 3) ----------------
+   One blocked, one settled, above the fold on the dashboard.
+   Progress is session state (sessionStorage): ticks survive moving
+   between screens in this session, reset clears them, and nothing
+   here claims a payment happened — step 2 records the exact rule
+   that fired, step 3 points at historical proof labelled as such. */
+function loadJourney(){
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("agentpayJourney") || "null");
+    if (saved && typeof saved === "object")
+      for (const k of ["ask","blocked","proof","askDetail","blockDetail","proofDetail"])
+        if (k in saved) state.journey[k] = saved[k];
+  } catch(e){}
+}
+function saveJourney(){
+  try { sessionStorage.setItem("agentpayJourney", JSON.stringify(state.journey)); } catch(e){}
+}
+function setEngineLabel(text){
+  if (!text) return;
+  state.engineLabel = text;
+  if ($("enginePill")) $("enginePill").textContent = text;
+  if ($("dashEnginePill")) $("dashEnginePill").textContent = text;
+  if ($("journeyEngine")) $("journeyEngine").textContent = text;
+}
+function renderJourney(){
+  if (!$("journeyCard")) return;
+  const steps = [["ask","journeyStepAsk","journeyAskDetail","askDetail","1"],
+    ["blocked","journeyStepBlocked","journeyBlockDetail","blockDetail","2"],
+    ["proof","journeyStepProof","journeyProofDetail","proofDetail","3"]];
+  let done = 0;
+  for (const [key, liId, detailId, detailKey, num] of steps){
+    const li = $(liId); if (!li) continue;
+    const isDone = !!state.journey[key];
+    if (isDone) done++;
+    li.classList.toggle("done", isDone);
+    li.querySelector(".journey-tick").textContent = isDone ? "✓" : num;
+    const detail = $(detailId);
+    if (detail){
+      detail.hidden = !state.journey[detailKey];
+      detail.textContent = state.journey[detailKey] || "";
+    }
+  }
+  $("journeyProgress").textContent = done + " of 3 done" +
+    (done === 3 ? " — one blocked, one settled, both checkable" : "");
+  $("journeyBar").setAttribute("aria-valuenow", String(done));
+  $("journeyBarFill").style.width = (done / 3 * 100) + "%";
+  if ($("journeyMax")) $("journeyMax").textContent = money(state.rules.perTx);
+  if ($("journeyEngine")) $("journeyEngine").textContent = state.engineLabel;
+}
+function completeJourneyStep(key, detail){
+  state.journey[key] = true;
+  if (detail) state.journey[key === "ask" ? "askDetail" :
+    key === "blocked" ? "blockDetail" : "proofDetail"] = detail;
+  saveJourney(); renderJourney();
+}
+function journeyAskDone(name, price, engineText){
+  if (!state.journeyAskArmed) return; /* page-load auto-run never ticks */
+  state.journeyAskArmed = false;
+  completeJourneyStep("ask", "Done — " + name + " recommended at " + money(price) +
+    " (sample price) inside the $2 budget, via " + engineText +
+    ". Argue with it in the Assistant: ask why you should trust it, or change the budget.");
+}
+$("journeyAskBtn").addEventListener("click", () => {
+  if (state.mode !== "demo") setMode("demo", true);
+  state.journeyAskArmed = true;
+  state.pendingRequest = null;
+  $("askInput").value = "Find a transcription service for my audio file. My maximum budget is $2.";
+  goto("assistant");
+  runAssistant();
+});
+$("journeyBlockBtn").addEventListener("click", () => {
+  if (state.mode !== "demo") setMode("demo", true);
+  goto("rules");
+  $("blockedDemoBtn").click();
+});
+$("journeyProofBtn").addEventListener("click", () => {
+  if (state.mode !== "demo") setMode("demo", true);
+  completeJourneyStep("proof",
+    "Done — historical proof opened in History. It settled on Stellar testnet before this session; it is not a payment you made now.");
+  goto("history");
+  setTimeout(() => openTxDetail("AP-DEMO-07"), 60);
+});
+$("journeyExplorer").addEventListener("click", () => {
+  completeJourneyStep("proof",
+    "Done — historical proof opened in the public explorer. It settled on Stellar testnet before this session; it is not a payment you made now.");
+});
+$("journeyReset").addEventListener("click", () => {
+  state.journey = { ask:false, blocked:false, proof:false,
+    askDetail:"", blockDetail:"", proofDetail:"" };
+  state.journeyAskArmed = false;
+  saveJourney(); renderJourney();
+  logActivity("Guided demo reset", "Journey progress cleared for this session. No records were deleted.");
+});
+
 /* ---------------- dashboard (premium step 2) ----------------
    Figures come from actual app state: session counters, backend
    rules/reservations, Horizon wallet reads and the recorded proof
@@ -1930,6 +2153,10 @@ function renderDashboardStats(){
   $("statEvaluated").textContent = s.evaluated;
   $("statRecommendations").textContent = s.recommendations;
   $("statAwaiting").textContent = s.awaiting;
+  for (const [id, n] of [["statEvaluated", s.evaluated],
+      ["statRecommendations", s.recommendations], ["statAwaiting", s.awaiting],
+      ["statCompleted", live ? s.completedSession : HISTORY.length + s.completedSession]])
+    $(id).closest(".stat-card").classList.toggle("zero", n === 0);
   /* Completed: in Demo, the settled recorded proof set plus any
      session-confirmed payment, labelled as demo evidence. In Live,
      only session-confirmed live payments count — never proof data. */
@@ -2288,6 +2515,7 @@ function renderAllowance(){
       ? "Bounded auto-pay is on (opted in); signature still required."
       : "Auto-pay is off — you approve every payment.");
   $("demoRuleAmt").textContent = money(state.rules.perTx);
+  renderJourney();
   renderRulesOverview();
 }
 function syncRules(fromUI){
@@ -2384,6 +2612,10 @@ $("blockedDemoBtn").addEventListener("click", async () => {
     updateSessionTx({ status:"pending", statusLabel:"Pending — awaiting wallet signature",
       what:"Backend spending rules passed this demo payment. Approved is not settled; no transaction has been submitted." });
     logActivity("Backend allowed demo payment", money(demo.price) + " passed server rules; status " + decision.status + ", not settled.");
+    state.journey.blocked = false;
+    state.journey.blockDetail = "Not blocked — your edited rules allow " + money(demo.price) +
+      " (maximum " + money(state.rules.perTx) + "), so the backend approved it pending wallet signature. Approved is not settled. Lower the maximum below $6.00 in Spending Rules and try again.";
+    saveJourney(); renderJourney();
     showReceipt(demo, demo.price, {
       state:"approved-awaiting-signature",
       statusLabel:"Approved by backend — awaiting wallet signature. Not settled.",
@@ -2401,6 +2633,9 @@ $("blockedDemoBtn").addEventListener("click", async () => {
         rule: e.body.ruleLabel || e.body.rule,
         what:"Blocked by the backend: " + e.body.reason + " No transaction was created and nothing was signed." });
       logActivity("Payment blocked by backend", "A " + money(demo.price) + " demo payment was stopped server-side by the " + (e.body.ruleLabel || e.body.rule) + " rule.");
+      completeJourneyStep("blocked", "Done — blocked by the backend. Rule fired: " +
+        (e.body.ruleLabel || e.body.rule) + " (" + money(demo.price) + " attempted, your maximum " +
+        money(state.rules.perTx) + "). No transaction was created and nothing was signed.");
       return;
     }
     state.backend.connected = false; renderBackend();
@@ -2409,6 +2644,9 @@ $("blockedDemoBtn").addEventListener("click", async () => {
       updateSessionTx({ status:"rejected", statusLabel:"Rejected — blocked locally (backend unreachable)",
         rule: blocked.rule,
         what:"Backend unreachable; local demo rule check blocked this attempt. The backend did not govern it and no transaction exists." });
+      completeJourneyStep("blocked", "Blocked locally only — the backend was unreachable, so it did not govern this. Rule fired locally: " +
+        blocked.rule + " (" + money(demo.price) + " attempted, your maximum " + money(state.rules.perTx) +
+        "). Retry when the backend answers for the server-side proof.");
       notice($("blockedOut"), "bad", "<b>Backend unreachable — local demo check only.</b> " + blocked.message +
         '<br><span class="small">Rule fired locally: <b>' + esc(blocked.rule) + "</b>. The backend did not govern this.</span>");
     } else {
@@ -2544,8 +2782,7 @@ async function runAssistant(){
     }) });
     state.backend.connected = true;
     state.backend.aiConfigured = Boolean(turn.aiConfigured);
-    $("enginePill").textContent = turn.engineLabel || "Local decision engine";
-    if ($("dashEnginePill")) $("dashEnginePill").textContent = $("enginePill").textContent;
+    setEngineLabel(turn.engineLabel || "Local decision engine");
     renderBackend();
     state.lastTurn = turn;
     if (turn.status === "needs_clarification"){
@@ -2587,8 +2824,7 @@ async function runAssistant(){
   } catch(e){
     thinkingDone();
     state.backend.connected = false; renderBackend();
-    $("enginePill").textContent = "Local decision engine — backend unreachable";
-    if ($("dashEnginePill")) $("dashEnginePill").textContent = $("enginePill").textContent;
+    setEngineLabel("Local decision engine — backend unreachable");
     runAssistantLocal(text);
     logActivity("Assistant fallback", "Backend unreachable; local demo comparison shown and labelled.");
   } finally { $("askBtn").disabled = false; }
@@ -2678,7 +2914,7 @@ function renderBackendRecommendation(text, data, turn){
           request: "Why should I trust this recommendation?", mode: state.mode,
           context: { recommendation: data }
         }) });
-        $("enginePill").textContent = turn.engineLabel || $("enginePill").textContent;
+        setEngineLabel(turn.engineLabel || state.engineLabel);
         notice($("trustOut"), "info", "<b>" + esc(turn.engineLabel) + ".</b> " + esc(turn.reply));
       } catch(e){
         notice($("trustOut"), "info", "<b>Because the working is shown and the server decides.</b> Weights are published, every provider carries disadvantages and risk, over-budget providers stay visible but cannot be recommended, and payment approval is checked again on the backend against your spending rules. <b>Honest limit:</b> provider records are labelled sample data, so scores demonstrate the method, not a real provider's quality.");
@@ -2690,7 +2926,8 @@ function renderBackendRecommendation(text, data, turn){
     $("assistantOut").innerHTML = html;
   }
   bumpStat("evaluated", (data.providers || []).length);
-  if (best) bumpStat("recommendations", 1);
+  if (best){ bumpStat("recommendations", 1);
+    journeyAskDone(best.name, best.price, (turn && turn.engineLabel) || state.engineLabel); }
   logActivity("Providers compared by backend", (data.providers || []).length + " sample providers scored server-side" +
     (best ? "; " + best.name + " recommended at " + money(best.price) + "." : "; nothing recommended."));
 }
@@ -2812,13 +3049,14 @@ function runAssistantLocal(providedText){
       "<b>And the honest limit:</b> in this demo the provider records are labelled sample data, so the scores demonstrate the method rather than prove a real provider's quality. In production those scores must come from verified delivery and payment history — and the settled Stellar proof transactions in History are real and independently checkable today.");
     logActivity("Trust explanation opened", "The Assistant explained its weights, evidence and limits for " + best.p.name + ".");
   });
+  journeyAskDone(best.p.name, best.p.price, "the local decision engine (backend unreachable)");
   logActivity("Providers compared", scored.length + " sample " + (catLabel ? catLabel.toLowerCase() : "") +
     " providers scored" + (budget ? " against a " + money(budget) + " budget" : "") +
     "; " + best.p.name + " recommended at " + money(best.p.price) + " (" + best.s.total + " / 100).");
 }
-$("askBtn").addEventListener("click", runAssistant);
+$("askBtn").addEventListener("click", () => { state.journeyAskArmed = true; runAssistant(); });
 document.querySelectorAll("[data-example]").forEach(btn =>
-  btn.addEventListener("click", () => { $("askInput").value = btn.dataset.example; runAssistant(); }));
+  btn.addEventListener("click", () => { state.journeyAskArmed = true; $("askInput").value = btn.dataset.example; runAssistant(); }));
 $("askInput").addEventListener("keydown", e => {
   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) runAssistant();
 });
@@ -3592,6 +3830,8 @@ document.addEventListener("click", async e => {
 });
 
 /* ---------------- init ---------------- */
+loadJourney();
+renderJourney();
 renderWeights();
 renderDashboardStats();
 renderDashboardWallet();
