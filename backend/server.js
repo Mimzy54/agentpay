@@ -35,11 +35,21 @@
  *    A passing payment is "approved-pending-wallet-signature", never
  *    settled; signing happens in the user's own wallet.
  *
- * Honest limits: global and Demo-session rules, reservations, idempotency
- * records and rate-limit counters live in memory and reset on restart or
- * serverless cold start. Demo sessions are capped and expire; they are not
- * per-user accounts. That suits a testnet demo. Production needs a
- * persistent store (see README) before real money is involved.
+ * Demo rules also travel in a server-signed token (backend/security.js):
+ * PUT /api/rules for a Demo session returns one, the browser presents it
+ * on Demo approvals, and any instance verifies it with the ADMIN_TOKEN
+ * secret — so a rule edit binds even when the approval lands on a
+ * different serverless instance than the edit. Tampered, expired or
+ * session-mismatched tokens fail closed by name. Without a configured
+ * secret no token is issued and Demo rules are per-instance memory only,
+ * labelled as such.
+ *
+ * Honest limits: global rules, reservations, idempotency records and
+ * rate-limit counters live in memory and reset on restart or serverless
+ * cold start; Demo rules do too when no signing secret is configured.
+ * Demo sessions are capped and expire; they are not per-user accounts.
+ * That suits a testnet demo. Production needs a persistent store (see
+ * README) before real money is involved.
  */
 
 const http = require('node:http');
@@ -55,6 +65,9 @@ const {
   checkAdminToken,
   validIdempotencyKey,
   validDemoSessionId,
+  demoRulesTokenSecret,
+  signDemoRulesToken,
+  verifyDemoRulesToken,
   payloadFingerprint,
   validatePaymentPayload,
   createRateLimiter,
@@ -118,6 +131,49 @@ function invalidSessionBody() {
       '(16-128 characters: letters, digits, dot, underscore, colon or hyphen). ' +
       'Demo session rules were not read or changed.',
   };
+}
+
+/** Read the optional signed Demo rules token header. */
+function demoRulesTokenHeader(req) {
+  const raw = req.headers['x-agentpay-rules-token'];
+  if (raw === undefined) return { present: false, token: null };
+  return { present: true, token: String(raw).trim() };
+}
+
+function rulesTokenSecret(options) {
+  return demoRulesTokenSecret(options.adminToken ?? process.env.ADMIN_TOKEN);
+}
+
+/**
+ * Issue a signed token for a Demo session's current rules, or the
+ * labelled unavailable state when no signing secret is configured.
+ * Returns fields to merge into a rules response.
+ */
+function issueDemoRulesToken(sessionId, rules, options) {
+  const signed = signDemoRulesToken(
+    { sessionId, rules },
+    options.adminToken ?? process.env.ADMIN_TOKEN,
+    { ttlMs: options.demoRulesTokenTtlMs }
+  );
+  if (!signed) {
+    return {
+      rulesToken: null,
+      rulesTokenAvailable: false,
+      rulesTokenNote:
+        'No signing secret is configured on this backend, so Demo rules live in this instance memory only and may reset or differ between serverless instances.',
+    };
+  }
+  return {
+    rulesToken: signed.token,
+    rulesTokenAvailable: true,
+    rulesTokenExpiresAt: signed.expiresAt,
+  };
+}
+
+function demoRulesStorage(options) {
+  return rulesTokenSecret(options)
+    ? 'demo-session rules carried in a server-signed token the browser presents; verified by any backend instance, expires in 24 hours. Reservations remain in instance memory'
+    : 'demo-session rules in memory only (no signing secret configured); reset when the backend restarts or the serverless instance cold-starts';
 }
 
 /**
@@ -220,7 +276,7 @@ function corsHeaders(req, options) {
   const headers = {
     'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
     'Access-Control-Allow-Headers':
-      'Content-Type, Authorization, X-Admin-Token, X-AgentPay-Session, Idempotency-Key',
+      'Content-Type, Authorization, X-Admin-Token, X-AgentPay-Session, X-AgentPay-Rules-Token, Idempotency-Key',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -390,6 +446,7 @@ function healthBody(state, options) {
     reservedToday: summary.reservedToday,
     remainingToday: summary.remainingToday,
     demoSessionRules: true,
+    demoRulesToken: Boolean(rulesTokenSecret(options)),
     storage: 'in-memory; resets when the backend restarts or the serverless instance cold-starts',
     timestamp: new Date().toISOString(),
   };
@@ -603,15 +660,42 @@ function createHandler(state = createState(), options = {}) {
         const session = demoSessionHeader(req);
         if (!session.valid) return sendJson(req, res, 400, invalidSessionBody(), options);
         const scope = session.present ? getDemoSession(state, session.id, options) : state;
+        let rulesSource = session.present ? 'demo-session-memory' : 'global';
+        if (session.present) {
+          const presented = demoRulesTokenHeader(req);
+          if (presented.present) {
+            // A presented token is authoritative for this session's Demo
+            // rules on any instance — that is the point of signing it.
+            // An invalid one is refused by name, never silently replaced
+            // with defaults the user did not choose.
+            const verified = verifyDemoRulesToken(
+              presented.token, session.id,
+              options.adminToken ?? process.env.ADMIN_TOKEN
+            );
+            if (!verified.ok) {
+              return sendJson(req, res, 403, {
+                error: verified.error,
+                message: verified.message,
+                scope: 'demo-session',
+              }, options);
+            }
+            scope.rules = cloneRules(verified.rules);
+            rulesSource = 'signed-token';
+          }
+        }
         return sendJson(req, res, 200, {
           rules: scope.rules,
           scope: session.present ? 'demo-session' : 'global',
+          rulesSource,
+          ...(session.present
+            ? issueDemoRulesToken(session.id, scope.rules, options)
+            : { rulesToken: null, rulesTokenAvailable: false }),
           ...reservationSummary(scope),
           adminConfigured:
             adminTokenStatus(options.adminToken ?? process.env.ADMIN_TOKEN) ===
             'configured',
           storage: session.present
-            ? 'demo-session rules in memory; reset when the backend restarts or the serverless instance cold-starts'
+            ? demoRulesStorage(options)
             : 'in-memory; resets when the backend restarts or the serverless instance cold-starts',
         }, options);
       }
@@ -649,9 +733,16 @@ function createHandler(state = createState(), options = {}) {
         return sendJson(req, res, 200, {
           rules: scope.rules,
           scope: session.present ? 'demo-session' : 'global',
+          rulesSource: session.present ? 'demo-session-memory' : 'global',
+          // A Demo-session save returns the signed token the browser
+          // presents on approvals, so the edit binds on every instance.
+          // A global save never issues one: the token is Demo-only.
+          ...(session.present
+            ? issueDemoRulesToken(session.id, scope.rules, options)
+            : { rulesToken: null, rulesTokenAvailable: false }),
           ...reservationSummary(scope),
           storage: session.present
-            ? 'demo-session rules in memory; reset when the backend restarts or the serverless instance cold-starts'
+            ? demoRulesStorage(options)
             : 'in-memory; resets when the backend restarts or the serverless instance cold-starts',
         }, options);
       }
@@ -725,12 +816,50 @@ function createHandler(state = createState(), options = {}) {
         // Session rules govern Demo approvals only. A Live approval (which
         // this build refuses for lack of live providers) and a sessionless
         // approval always use the global scope, so editing Demo rules can
-        // never loosen Live.
+        // never loosen Live. The signed Demo rules token is likewise
+        // Demo-only: Live ignores it entirely, valid or not.
+        const isDemo = body.mode === undefined || body.mode === 'demo';
         const scope =
-          session.present && (body.mode === undefined || body.mode === 'demo')
+          session.present && isDemo
             ? getDemoSession(state, session.id, options)
             : state;
         const rulesScope = scope === state ? 'global' : 'demo-session';
+        let rulesSource = rulesScope === 'global' ? 'global' : 'demo-session-memory';
+        const presentedToken = demoRulesTokenHeader(req);
+        if (isDemo && presentedToken.present) {
+          // Fail closed: a presented token that does not verify for this
+          // session blocks the approval by name instead of falling back
+          // to defaults that might allow what the user forbade. The
+          // idempotency key is not consumed, so the page can re-save its
+          // rules for a fresh token and retry.
+          const verified = session.present
+            ? verifyDemoRulesToken(
+                presentedToken.token, session.id,
+                options.adminToken ?? process.env.ADMIN_TOKEN
+              )
+            : {
+                ok: false,
+                error: 'demo_rules_token_session_mismatch',
+                message:
+                  'A signed Demo rules token was presented without its Demo session id, so it cannot govern this approval. No payment was approved under it; re-save your Demo rules and try again.',
+              };
+          if (!verified.ok) {
+            return sendJson(req, res, 403, {
+              status: 'blocked',
+              allowed: false,
+              settled: false,
+              rule: verified.error,
+              ruleLabel: 'Signed Demo rules token',
+              reason: verified.message,
+              rulesScope: 'demo-session',
+              rulesSource: 'signed-token',
+            }, options);
+          }
+          // The token's rules govern on this instance, whatever this
+          // instance's session memory held.
+          scope.rules = cloneRules(verified.rules);
+          rulesSource = 'signed-token';
+        }
 
         const idempotencyKey =
           req.headers['idempotency-key'] || body.idempotencyKey || '';
@@ -762,6 +891,9 @@ function createHandler(state = createState(), options = {}) {
             body.userApproved === true ||
             body.approvedByUser === true ||
             body.approvalConfirmed === true,
+          // A retry under different governing rules is a different
+          // decision, not a replay of the old one.
+          rulesFingerprint: payloadFingerprint(scope.rules),
         });
         const prior = scope.idempotency.get(idempotencyKey);
         if (prior) {
@@ -784,6 +916,7 @@ function createHandler(state = createState(), options = {}) {
 
         const record = (status, decision) => {
           decision.rulesScope = rulesScope;
+          decision.rulesSource = rulesSource;
           scope.idempotency.set(idempotencyKey, {
             fingerprint,
             status,
@@ -850,6 +983,7 @@ function createHandler(state = createState(), options = {}) {
           };
         }
         decision.rulesScope = rulesScope;
+        decision.rulesSource = rulesSource;
         Object.assign(decision, reservationSummary(scope));
         return record(decision.allowed ? 200 : 403, decision);
       }
@@ -860,8 +994,38 @@ function createHandler(state = createState(), options = {}) {
         if (!session.valid) return sendJson(req, res, 400, invalidSessionBody(), options);
         // Reservations live in the scope that created them; the page sends
         // its Demo-session id so a Demo reservation is released from its
-        // own session, never from another visitor's allowance.
+        // own session, never from another visitor's allowance. A presented
+        // signed token is verified the same way as on approval, so the
+        // allowance summary uses the session's real daily limit on any
+        // instance; the reservation record itself remains in instance
+        // memory, as disclosed.
         const scope = session.present ? getDemoSession(state, session.id, options) : state;
+        let rulesSource = session.present ? 'demo-session-memory' : 'global';
+        const presentedToken = demoRulesTokenHeader(req);
+        if (presentedToken.present) {
+          const verified = session.present
+            ? verifyDemoRulesToken(
+                presentedToken.token, session.id,
+                options.adminToken ?? process.env.ADMIN_TOKEN
+              )
+            : {
+                ok: false,
+                error: 'demo_rules_token_session_mismatch',
+                message:
+                  'A signed Demo rules token was presented without its Demo session id, so the reservation was not released under it. Re-save your Demo rules and try again.',
+              };
+          if (!verified.ok) {
+            return sendJson(req, res, 403, {
+              error: verified.error,
+              message: verified.message,
+              settled: false,
+              rulesScope: 'demo-session',
+              rulesSource: 'signed-token',
+            }, options);
+          }
+          scope.rules = cloneRules(verified.rules);
+          rulesSource = 'signed-token';
+        }
         sweepState(scope);
         const reservationId =
           typeof body.reservationId === 'string' ? body.reservationId : '';
@@ -873,6 +1037,7 @@ function createHandler(state = createState(), options = {}) {
               'No reservation with that id. It may have expired, been released, or the backend restarted (reservations are in memory).',
             ...reservationSummary(scope),
             rulesScope: session.present ? 'demo-session' : 'global',
+            rulesSource,
           }, options);
         }
         // Releasing is idempotent: a second release reports the same state
@@ -892,7 +1057,8 @@ function createHandler(state = createState(), options = {}) {
             ? 'That reservation was already released or expired; allowance is unchanged.'
             : 'Reservation released. The amount no longer counts against today\'s daily limit. Nothing was settled by releasing it.',
           ...reservationSummary(scope),
-            rulesScope: session.present ? 'demo-session' : 'global',
+          rulesScope: session.present ? 'demo-session' : 'global',
+          rulesSource,
         }, options);
       }
 

@@ -776,7 +776,7 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
 
     <div class="card mt-14" id="rulesEditor">
       <h2>Review and modify your rules</h2>
-      <p class="sub" id="rulesEditorNote">In Demo mode these are your <b>demo session rules</b>: changes save through the backend <span class="mono">PUT /api/rules</span> for this browser session only — no admin token needed, and global/Live rules are untouched. They live in backend memory and reset if it restarts. If the backend refuses, the server values are reloaded so unsaved values never look saved.</p>
+      <p class="sub" id="rulesEditorNote">In Demo mode these are your <b>demo session rules</b>: changes save through the backend <span class="mono">PUT /api/rules</span> for this browser session only — no admin token needed, and global/Live rules are untouched. The backend returns them in a server-signed token this browser carries and presents on Demo approvals, so your edit binds on every backend instance for 24 hours; reservations still live in backend memory and can reset if it restarts. If the backend refuses, the server values are reloaded so unsaved values never look saved.</p>
       <div class="grid grid-rules">
         <div>
           <label for="rulePerTx">Maximum individual transaction (USDC)</label>
@@ -1102,8 +1102,29 @@ function demoSessionId(){
   try { localStorage.setItem("agentpayDemoSessionId", id); } catch(e){}
   return id;
 }
+function demoRulesToken(){
+  try { return localStorage.getItem("agentpayDemoRulesToken") || ""; } catch(e){ return ""; }
+}
+function storeDemoRulesToken(token){
+  try {
+    if (token) localStorage.setItem("agentpayDemoRulesToken", token);
+    else localStorage.removeItem("agentpayDemoRulesToken");
+  } catch(e){}
+}
+/* Demo requests carry the session id plus, once the backend has issued
+   one, the server-signed Demo rules token. The token is what makes an
+   edited limit bind on whichever backend instance answers the approval;
+   without it an instance that never saw the edit would govern by
+   defaults. It governs Demo approvals for this session only. */
 function demoSessionHeaders(){
-  return { "X-AgentPay-Session": demoSessionId() };
+  const headers = { "X-AgentPay-Session": demoSessionId() };
+  const token = demoRulesToken();
+  if (token) headers["X-AgentPay-Rules-Token"] = token;
+  return headers;
+}
+function isDemoRulesTokenError(e){
+  return !!(e && e.body && typeof e.body.error === "string" &&
+    e.body.error.indexOf("demo_rules_token") === 0);
 }
 function newIdempotencyKey(){
   try { return crypto.randomUUID(); }
@@ -1150,6 +1171,13 @@ function renderBackend(){
 const BACKEND_APPROVED = BACKEND_SAMPLE_NAMES;
 function applyBackendRules(body){
   if (typeof body.adminConfigured === "boolean") state.backend.adminConfigured = body.adminConfigured;
+  if (body.scope === "demo-session"){
+    /* Keep the signed token (or clear a stale one the backend says it
+       cannot issue) and a local snapshot of the rules, so an expired
+       token can be refreshed by re-saving the same rules. */
+    storeDemoRulesToken(body.rulesToken || "");
+    try { localStorage.setItem("agentpayDemoRules", JSON.stringify(body.rules)); } catch(e){}
+  }
   const r = body.rules;
   state.rules.perTx = r.maxPerTransaction;
   state.rules.daily = r.dailyLimit;
@@ -1173,19 +1201,72 @@ async function loadRules(){
     state.backend.connected = true;
     applyBackendRules(body);
   } catch(e){
-    state.backend.connected = false;
+    if (state.mode === "demo" && isDemoRulesTokenError(e)){
+      /* Expired/tampered token: clear it and re-save the last known Demo
+         rules for a fresh signed token, instead of silently reverting
+         to defaults the user did not choose. */
+      storeDemoRulesToken("");
+      try {
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem("agentpayDemoRules") || "null"); } catch(err){}
+        const body = saved
+          ? await api("/api/rules", { method:"PUT",
+              headers: { "X-AgentPay-Session": demoSessionId() },
+              body: JSON.stringify(saved) })
+          : await api("/api/rules", { headers: demoSessionHeaders() });
+        state.backend.connected = true;
+        applyBackendRules(body);
+        notice($("rulesNotice"), "info",
+          "<b>Demo rules token refreshed.</b> The previous signed token was no longer accepted, so your saved Demo rules were re-saved for a fresh one. Your limits are unchanged.");
+      } catch(err){
+        state.backend.connected = false;
+      }
+    } else {
+      state.backend.connected = false;
+    }
   }
   renderBackend();
 }
-async function saveRules(){
-  syncRules(true);
-  const payload = {
+function rulesPayload(){
+  return {
     maxPerTransaction: state.rules.perTx,
     dailyLimit: state.rules.daily,
     approvedProviders: state.rules.approvedOnly ? state.rules.approvedNames.slice() : [],
     approvalRequired: state.rules.approvalRequired,
     autoPayEnabled: state.rules.autoPay
   };
+}
+/* Re-save the current Demo rules to obtain a fresh signed token. Used
+   when the backend refuses an approval because the presented token
+   expired or was altered: fail closed first, then refresh and retry. */
+async function refreshDemoRulesToken(){
+  storeDemoRulesToken("");
+  const body = await api("/api/rules", { method:"PUT",
+    headers: { "X-AgentPay-Session": demoSessionId() },
+    body: JSON.stringify(rulesPayload()) });
+  state.backend.connected = true;
+  applyBackendRules(body);
+  return body;
+}
+/* Demo approval through the backend gate, with one token-refresh retry.
+   A token refusal never falls back to defaults: the rules are re-saved
+   for a fresh signed token and the same payment is judged again. */
+async function demoApprove(payload, idempotencyKey){
+  const attempt = () => api("/api/payments/approve", { method:"POST",
+    headers: { "Idempotency-Key": idempotencyKey, ...demoSessionHeaders() },
+    body: JSON.stringify(payload) });
+  try {
+    return await attempt();
+  } catch(e){
+    if (!isDemoRulesTokenError(e)) throw e;
+    await refreshDemoRulesToken();
+    idempotencyKey = newIdempotencyKey();
+    return attempt();
+  }
+}
+async function saveRules(){
+  syncRules(true);
+  const payload = rulesPayload();
   const demo = state.mode === "demo";
   try {
     const token = adminToken();
@@ -1203,7 +1284,7 @@ async function saveRules(){
       ", approval required " + (state.rules.approvalRequired ? "on" : "off") +
       ", auto-pay " + (state.rules.autoPay ? "on (you opted in)" : "off") + "." +
       (demo
-        ? " The server now enforces these on this browser session's Demo approvals, including the blocked-payment demo below. Global and Live rules are unchanged, and demo session rules reset if the backend restarts."
+        ? " The server now enforces these on this browser session's Demo approvals, including the blocked-payment demo below, through a server-signed token this browser carries — so the edit binds on every backend instance for 24 hours. Global and Live rules are unchanged; reservations still reset if the backend restarts."
         : " The server now enforces these on every payment approval."));
     logActivity("Spending rules saved", "Backend confirmed per-transaction " + money(state.rules.perTx) + ", daily " + money(state.rules.daily) + (demo ? " for this demo session." : "."));
   } catch(e){
@@ -1534,7 +1615,7 @@ function renderRulesOverview(){
   $("rulesModePill").textContent = modeLabel() + (state.mode === "demo" ? " session rules · Stellar testnet" : " · global rules · no live providers configured");
   if ($("adminTokenBox")) $("adminTokenBox").style.display = state.mode === "demo" ? "none" : "";
   if ($("rulesEditorNote")) $("rulesEditorNote").innerHTML = state.mode === "demo"
-    ? "In Demo mode these are your <b>demo session rules</b>: changes save through the backend <span class=\"mono\">PUT /api/rules</span> for this browser session only — no admin token needed, and global/Live rules are untouched. They live in backend memory and reset if it restarts. If the backend refuses, the server values are reloaded so unsaved values never look saved."
+    ? "In Demo mode these are your <b>demo session rules</b>: changes save through the backend <span class=\"mono\">PUT /api/rules</span> for this browser session only — no admin token needed, and global/Live rules are untouched. The backend returns them in a server-signed token this browser carries and presents on Demo approvals, so your edit binds on every backend instance for 24 hours; reservations still live in backend memory and can reset if it restarts. If the backend refuses, the server values are reloaded so unsaved values never look saved."
     : "In Live mode these are the <b>global rules</b>: changes save through the backend <span class=\"mono\">PUT /api/rules</span> and need the admin token below. Demo session edits never change them. If the backend refuses, the server values are reloaded so unsaved values never look saved.";
   $("protectionTitle").textContent = state.rules.approvalRequired
     ? "Your spending is protected — you approve every payment"
@@ -1695,12 +1776,10 @@ $("blockedDemoBtn").addEventListener("click", async () => {
     what:"Rule test: attempted approval of the ReelCraft sample payment against the current spending rules.",
     status:"pending", statusLabel:"Pending — rule check running" });
   try {
-    const decision = await api("/api/payments/approve", { method:"POST",
-      headers: { "Idempotency-Key": newIdempotencyKey(), ...demoSessionHeaders() },
-      body: JSON.stringify({ amount:demo.price, provider:demo.name, providerId:demo.id,
+    const decision = await demoApprove({ amount:demo.price, provider:demo.name, providerId:demo.id,
         recipient: PROVIDER_ACCT, mode:"demo", currency:"USDC",
         network:"stellar-testnet", assetCode:"USDC", assetIssuer:USDC_ISSUER,
-        userApproved:true }) });
+        userApproved:true }, newIdempotencyKey()); /* sends demoSessionHeaders() incl. signed token */
     state.backend.connected = true; renderBackend();
     if (typeof decision.reservedToday === "number"){ state.spentToday = decision.reservedToday; renderAllowance(); }
     state.reservationId = decision.reservation ? decision.reservation.id : null;
@@ -2518,13 +2597,15 @@ async function approvePayment(provider, amount, reason){
   const btn = $("approveBtn");
   if (btn) btn.disabled = true;
   try {
-    const decision = await api("/api/payments/approve", { method:"POST",
-      headers: { "Idempotency-Key": state.approvalKey || newIdempotencyKey(),
-        ...(state.mode === "demo" ? demoSessionHeaders() : {}) },
-      body: JSON.stringify({ amount, provider:provider.name, providerId:provider.id || "",
+    const payload = { amount, provider:provider.name, providerId:provider.id || "",
         recipient: provider.recipient || PROVIDER_ACCT, mode: state.mode,
         currency:"USDC", network:"stellar-testnet", assetCode:"USDC",
-        assetIssuer:USDC_ISSUER, userApproved:true }) });
+        assetIssuer:USDC_ISSUER, userApproved:true };
+    const decision = state.mode === "demo"
+      ? await demoApprove(payload, state.approvalKey || newIdempotencyKey()) /* demoSessionHeaders() + signed token */
+      : await api("/api/payments/approve", { method:"POST",
+          headers: { "Idempotency-Key": state.approvalKey || newIdempotencyKey() },
+          body: JSON.stringify(payload) });
     state.backend.connected = true; renderBackend();
     if (typeof decision.reservedToday === "number") state.spentToday = decision.reservedToday;
     state.reservationId = decision.reservation ? decision.reservation.id : null;
@@ -2622,9 +2703,18 @@ function showReceipt(provider, amount, r){
     if (state.reservationId && !state.reservationSubmitted){
       const id = state.reservationId; state.reservationId = null;
       try {
-        const rel = await api("/api/payments/release", { method:"POST",
-          headers: demoSessionHeaders(),
-          body: JSON.stringify({ reservationId: id }) });
+        let rel;
+        try {
+          rel = await api("/api/payments/release", { method:"POST",
+            headers: demoSessionHeaders(),
+            body: JSON.stringify({ reservationId: id }) });
+        } catch(e){
+          if (!isDemoRulesTokenError(e)) throw e;
+          await refreshDemoRulesToken();
+          rel = await api("/api/payments/release", { method:"POST",
+            headers: demoSessionHeaders(),
+            body: JSON.stringify({ reservationId: id }) });
+        }
         if (typeof rel.reservedToday === "number"){ state.spentToday = rel.reservedToday; renderAllowance(); }
         logActivity("Reservation released", "Walked away before signing; the reserved amount no longer counts against today's limit.");
       } catch(e){ /* expiry will free it; never trap the user in the modal */ }

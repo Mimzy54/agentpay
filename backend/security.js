@@ -14,6 +14,7 @@
 
 const crypto = require('node:crypto');
 const { SAMPLE_PROVIDERS, MARKETPLACE_PROVIDERS } = require('./decision');
+const { DEFAULT_RULES, validateRules } = require('./rules');
 
 const USDC_ISSUER_TESTNET =
   'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
@@ -345,6 +346,143 @@ function createRateLimiter({ windowMs = 60_000 } = {}) {
   };
 }
 
+/**
+ * Server-signed Demo rules token.
+ *
+ * Why: on Vercel each route can land on a different warm instance, so a
+ * Demo rule edit saved in one instance's memory was forgotten by the
+ * approval instance, which then governed by defaults — a limit the user
+ * set silently did not bind. The fix is stateless: PUT /api/rules for a
+ * Demo session returns the saved rules inside an HMAC-SHA256 signed
+ * token; the browser stores it and presents it on Demo approvals, and
+ * any instance can verify it with the shared server secret.
+ *
+ * The signing secret is ADMIN_TOKEN from the backend environment,
+ * domain-separated by hashing so the token signature can never be
+ * confused with the admin credential itself. The secret is never sent
+ * to the client; the token carries only the session id, the Demo rules
+ * and issue/expiry times. It can govern Demo approvals for that one
+ * session only — it cannot change global or Live rules, and rule bounds
+ * are re-validated on verify, so even a correctly signed payload with
+ * out-of-bounds rules is refused. Without a configured secret no token
+ * is issued and Demo rules fall back to per-instance memory, labelled
+ * as such by the caller.
+ */
+const DEMO_RULES_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+const DEMO_RULES_TOKEN_MAX_BYTES = 8192;
+
+function demoRulesTokenSecret(configured) {
+  return adminTokenStatus(configured) === 'configured' ? String(configured) : null;
+}
+
+function demoRulesSigningKey(secret) {
+  return sha256('agentpay-demo-rules-token-v1\0' + secret);
+}
+
+function base64UrlEncode(buffer) {
+  return Buffer.from(buffer).toString('base64url');
+}
+
+function signDemoRulesToken({ sessionId, rules }, configured, { now = Date.now(), ttlMs = DEMO_RULES_TOKEN_TTL_MS } = {}) {
+  const secret = demoRulesTokenSecret(configured);
+  if (!secret) return null;
+  if (!validDemoSessionId(sessionId)) return null;
+  const checked = validateRules(rules, DEFAULT_RULES);
+  if (!checked.ok) return null;
+  const payload = {
+    v: 1,
+    sid: sessionId,
+    rules: checked.rules,
+    iat: now,
+    exp: now + ttlMs,
+  };
+  const body = base64UrlEncode(JSON.stringify(payload));
+  const signature = crypto
+    .createHmac('sha256', demoRulesSigningKey(secret))
+    .update('v1.' + body)
+    .digest();
+  return {
+    token: 'v1.' + body + '.' + base64UrlEncode(signature),
+    expiresAt: new Date(payload.exp).toISOString(),
+  };
+}
+
+function demoRulesTokenFailure(error, message) {
+  return { ok: false, error, message };
+}
+
+/**
+ * verifyDemoRulesToken(token, sessionId, configured, { now })
+ * -> { ok:true, rules, expiresAt } or { ok:false, error, message } with
+ * a named reason: invalid, expired, or session mismatch. Signature
+ * comparison is constant-time; expiry and rule bounds are checked after
+ * the signature, never trusted from an unsigned payload.
+ */
+function verifyDemoRulesToken(token, sessionId, configured, { now = Date.now() } = {}) {
+  const secret = demoRulesTokenSecret(configured);
+  if (!secret) {
+    return demoRulesTokenFailure(
+      'demo_rules_token_unavailable',
+      'This backend has no signing secret configured, so signed Demo rules tokens cannot be verified. Re-save your Demo rules to continue with in-memory session rules.'
+    );
+  }
+  const invalid = () => demoRulesTokenFailure(
+    'demo_rules_token_invalid',
+    'The signed Demo rules token was not accepted (it may have been altered). No payment was approved under it; re-save your Demo rules to get a fresh token and try again.'
+  );
+  if (typeof token !== 'string' || !token || token.length > DEMO_RULES_TOKEN_MAX_BYTES) {
+    return invalid();
+  }
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[0] !== 'v1' || !parts[1] || !parts[2]) return invalid();
+  let presented;
+  try {
+    presented = Buffer.from(parts[2], 'base64url');
+  } catch {
+    return invalid();
+  }
+  const expected = crypto
+    .createHmac('sha256', demoRulesSigningKey(secret))
+    .update('v1.' + parts[1])
+    .digest();
+  if (presented.length !== expected.length ||
+      !crypto.timingSafeEqual(presented, expected)) {
+    return invalid();
+  }
+  let payload;
+  try {
+    payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+  } catch {
+    return invalid();
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+      payload.v !== 1 || !validDemoSessionId(payload.sid) ||
+      !Number.isFinite(payload.iat) || !Number.isFinite(payload.exp) ||
+      payload.exp - payload.iat > DEMO_RULES_TOKEN_TTL_MS + 5 * 60 * 1000 ||
+      payload.iat > now + 5 * 60 * 1000) {
+    return invalid();
+  }
+  if (payload.sid !== sessionId) {
+    return demoRulesTokenFailure(
+      'demo_rules_token_session_mismatch',
+      'The signed Demo rules token belongs to a different Demo session, so it cannot govern this one. No payment was approved under it; re-save your Demo rules to get a token for this session.'
+    );
+  }
+  if (payload.exp <= now) {
+    return demoRulesTokenFailure(
+      'demo_rules_token_expired',
+      'The signed Demo rules token has expired. No payment was approved under it; re-save your Demo rules to get a fresh token and try again.'
+    );
+  }
+  const checked = validateRules(payload.rules, DEFAULT_RULES);
+  if (!checked.ok) return invalid();
+  return {
+    ok: true,
+    rules: checked.rules,
+    expiresAt: new Date(payload.exp).toISOString(),
+  };
+}
+
 module.exports = {
   CATALOGUE,
   USDC_ISSUER_TESTNET,
@@ -355,4 +493,8 @@ module.exports = {
   payloadFingerprint,
   validatePaymentPayload,
   createRateLimiter,
+  DEMO_RULES_TOKEN_TTL_MS,
+  demoRulesTokenSecret,
+  signDemoRulesToken,
+  verifyDemoRulesToken,
 };

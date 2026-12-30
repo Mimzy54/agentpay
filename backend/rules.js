@@ -91,9 +91,13 @@ function validateRules(input, base = DEFAULT_RULES) {
 
   if (!isFiniteNumber(rules.maxPerTransaction) || rules.maxPerTransaction <= 0) {
     errors.push('maxPerTransaction must be a number greater than 0.');
+  } else if (rules.maxPerTransaction > 1000000) {
+    errors.push('maxPerTransaction must not exceed 1000000.');
   }
   if (!isFiniteNumber(rules.dailyLimit) || rules.dailyLimit <= 0) {
     errors.push('dailyLimit must be a number greater than 0.');
+  } else if (rules.dailyLimit > 1000000) {
+    errors.push('dailyLimit must not exceed 1000000.');
   }
   if (
     isFiniteNumber(rules.maxPerTransaction) &&
@@ -111,6 +115,11 @@ function validateRules(input, base = DEFAULT_RULES) {
     errors.push(
       'approvedProviders must be an array of provider names (empty means all sample providers).'
     );
+  } else if (
+    rules.approvedProviders.length > 100 ||
+    rules.approvedProviders.some((p) => p.trim().length > 120)
+  ) {
+    errors.push('approvedProviders must list at most 100 names of at most 120 characters each.');
   } else {
     rules.approvedProviders = rules.approvedProviders.map((p) => p.trim());
   }
