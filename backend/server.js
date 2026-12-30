@@ -4,6 +4,7 @@
  * AgentPay backend — Node.js built-ins only (node:http), no dependencies.
  *
  *   GET  /api/health            service, network and pinned-asset status
+ *   GET  /api/catalogue         the single-source sample catalogue + weights
  *   POST /api/recommend         scored sample providers with reasoning
  *   POST /api/payments/approve  catalogue + spending-rule gate (idempotent)
  *   POST /api/payments/release  release an unused approval reservation
@@ -57,6 +58,7 @@ const fs = require('node:fs');
 const pathMod = require('node:path');
 const crypto = require('node:crypto');
 const { recommend } = require('./decision');
+const { cataloguePayload } = require('./catalogue');
 const { assist, AI_ENGINE_LABEL } = require('./assistant');
 const { DEFAULT_RULES, validateRules, evaluatePayment } = require('./rules');
 const {
@@ -656,6 +658,10 @@ function createHandler(state = createState(), options = {}) {
         return sendJson(req, res, 200, healthBody(state, options), options);
       }
 
+      if (path === '/api/catalogue' && req.method === 'GET') {
+        return sendJson(req, res, 200, cataloguePayload(), options);
+      }
+
       if (path === '/api/rules' && req.method === 'GET') {
         const session = demoSessionHeader(req);
         if (!session.valid) return sendJson(req, res, 400, invalidSessionBody(), options);
@@ -1070,6 +1076,7 @@ function createHandler(state = createState(), options = {}) {
       const knownPaths = [
         '/',
         '/api/health',
+        '/api/catalogue',
         '/api/rules',
         '/api/recommend',
         '/api/payments/approve',

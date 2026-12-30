@@ -73,6 +73,7 @@ The suite covers decision scoring inside budget, each spending rule blocking wit
 | Endpoint | What it does |
 | --- | --- |
 | `GET /api/health` | Service status, network, pinned asset, whether the AI proxy is configured |
+| `GET /api/catalogue` | The single-source sample catalogue (`backend/catalogue.js`) with the published scoring weights; the page loads this when the backend answers and falls back to its generated embedded snapshot when it does not |
 | `POST /api/recommend` | Scored sample providers for `{ request, budget, category }`, with why, disadvantages, risk and evidence for each |
 | `POST /api/payments/approve` | Validates `{ amount, providerId, recipient, mode, userApproved }` against the **server catalogue** (edited prices/recipients are refused), then checks your rules. Requires an `Idempotency-Key` header; returns `blocked` with the exact rule, or `approved-pending-wallet-signature` with a reservation |
 | `POST /api/payments/release` | Releases an unused approval reservation by id, freeing today's allowance. Idempotent; settles nothing |
@@ -210,7 +211,7 @@ Set `PORT` if your host does not provide one, set `CORS_ORIGIN` to your GitHub P
 
 The browser is not trusted, and the backend is written that way:
 
-- **Catalogue-authoritative approval.** `POST /api/payments/approve` re-checks provider, amount, recipient, mode and asset against the server catalogue in `backend/decision.js`. An edited price, a swapped recipient, a lookalike USDC issuer, an unknown provider or a Live-mode payment against sample data is refused by name. A client-reported `spentToday` is ignored; the server's reservation total governs the daily limit.
+- **Catalogue-authoritative approval.** `POST /api/payments/approve` re-checks provider, amount, recipient, mode and asset against the server catalogue in `backend/catalogue.js`. An edited price, a swapped recipient, a lookalike USDC issuer, an unknown provider or a Live-mode payment against sample data is refused by name. A client-reported `spentToday` is ignored; the server's reservation total governs the daily limit.
 - **Signed Demo rules token.** A Demo-session `PUT /api/rules` returns the saved rules inside an HMAC-SHA256 token signed with a domain-separated key derived from `ADMIN_TOKEN` (the secret never reaches the browser; the token carries only the session id, the Demo rules and issue/expiry times). The page stores it in `localStorage` and presents it as `X-AgentPay-Rules-Token` on Demo approvals, the blocked-payment demo and reservation release, so any backend instance can verify it in constant time and govern by the edited rules — an edit saved on one serverless instance can no longer be forgotten by the approval instance. Tampered, expired or session-mismatched tokens fail closed with a named reason and never fall back to defaults; the page then re-saves its rules for a fresh token and retries. Rule bounds are re-validated on verify. The token governs Demo approvals for its one session only: Live ignores it entirely and it cannot change global rules. Without a configured `ADMIN_TOKEN` no token is issued and Demo rules are per-instance memory, labelled as such in every response.
 - **Global rule changes need the admin token; Demo-session edits do not.** `PUT /api/rules` without a session header requires `Authorization: Bearer <ADMIN_TOKEN>`, compared in constant time. No token configured (or under 16 characters) means global changes are disabled entirely — fail closed, never silently open. With a browser-generated `X-AgentPay-Session` id (stored in `localStorage`, validated, capped at 1,000 sessions, expiring after 24 hours idle), the same endpoint edits only that browser's Demo rules and reservations, seeded from the defaults. Session rules govern Demo approvals only: Live approvals and sessionless approvals always use the global scope, so a Demo edit can never loosen Live. `GET /api/rules` stays readable and reports its scope and whether an admin token is configured, never the token. In the page, the token field appears only in Live mode and is kept in `sessionStorage` only.
 - **Idempotent approvals.** Every approval carries an `Idempotency-Key`. A retry or double-tap returns the original decision (`idempotentReplay: true`) without reserving allowance twice; the same key with a different payload is a `409` conflict.
@@ -361,7 +362,8 @@ with the extension; headless QA cannot exercise that popup.
 
 ## Honest limits
 
-- **Sample providers.** The catalogue in `backend/decision.js` is illustrative demo data — prices, quality and reliability scores, availability. They are labelled as samples in every response. Live provider integrations are the next step, not a hidden feature.
+- **Sample providers.** The catalogue in `backend/catalogue.js` is illustrative demo data — prices, quality and reliability scores, availability. They are labelled as samples in every response. Live provider integrations are the next step, not a hidden feature.
+- **One catalogue, one scoring model.** `backend/catalogue.js` is the single source of truth: the decision engine scores it, approval validation checks against it, default approved-provider rules derive from it, and `GET /api/catalogue` serves it. The frontend's embedded fallback snapshot is generated from it (`node scripts/generate-frontend-catalogue.js`) and a drift test fails if the two disagree. Backend and frontend fallback use identical factors, weights (price value 30%, quality 25%, reliability 20%, availability 15%, fit 10%) and formulas, parity-tested, so a provider scores the same locally and server-side for the same budget and request. Every category compares at least three sample providers. Compatibility, security and value are display fields from the sample record; they inform the reader and the Best Value badge, not the decision score.
 - **Testnet only.** No mainnet and no real money. The proof payments above are genuine Stellar testnet transactions, which means they prove the flow and carry no monetary value.
 - **In-memory state.** Global rules, reservations, idempotency records and rate-limit counters live in the backend process and reset on restart or serverless cold start, so a reservation made on one Vercel instance may not be releasable from another (it expires on its own in 15 minutes). Demo rules are carried in the signed token described above and survive across instances for 24 hours when `ADMIN_TOKEN` is set; without it they are per-instance memory like the rest. Demo sessions are per-browser, capped and expiring, not per-user accounts. The persistence path is a small database (SQLite for a single instance, Postgres beyond that) holding rules, reservations with expiry, and idempotency keys with their decisions, plus per-user identity in front of the admin token. Until then this is a testnet demo backend, and it says so.
 - **Admin token is a shared secret, not user auth.** It protects global rule changes for a demo deployment; Demo-session ids are opaque browser identifiers, not identity. Real users need real accounts and per-user rules before real money.
@@ -379,10 +381,11 @@ agentpay/
     server.js            HTTP API, CORS, rate limits, reservations, assistant endpoint
     security.js          catalogue validation, admin-token check, idempotency, rate limiter
     assistant.js         Transparent local parser: category, budget, constraints, clarification, trust answer
-    decision.js          sample catalogue and explained scoring
+    catalogue.js         single-source sample catalogue + published scoring weights
+    decision.js          explained scoring over the catalogue
     rules.js             spending-rule validation and enforcement
   tests/                 node:test suites (decision, rules, API, payment module)
-  scripts/               testnet proof tooling
+  scripts/               testnet proof tooling + frontend catalogue snapshot generator
   proof.json             recorded testnet transaction hashes
 ```
 

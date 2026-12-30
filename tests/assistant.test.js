@@ -73,7 +73,7 @@ test('trust answer is built from evidence and states the sample limit', () => {
   });
   const answer = trustExplanation(turn.recommendation);
   assert.match(answer, /published weights/);
-  assert.match(answer, /BudgetWords Sample/);
+  assert.match(answer, /Verbatim Audio \(sample\)/);
   assert.match(answer, /disadvantages are stated/);
   assert.match(answer, /sample/);
   const viaAssist = assist({

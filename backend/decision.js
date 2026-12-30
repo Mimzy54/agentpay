@@ -11,147 +11,7 @@
  * budget can never quietly become the recommendation.
  */
 
-const SAMPLE_RECIPIENT =
-  'GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU';
-
-const SAMPLE_PROVIDERS = [
-  {
-    id: 'clearscript',
-    name: 'ClearScript Sample',
-    category: 'AI transcription',
-    price: 1.25,
-    currency: 'USDC',
-    quality: 92,
-    reliability: 95,
-    turnaround: '~10 min',
-    availability: 'Available',
-    tags: ['audio', 'transcription', 'timestamps'],
-    limitation:
-      'Sample listing. English audio only in this demo data; no live quote.',
-    recipient: SAMPLE_RECIPIENT,
-  },
-  {
-    id: 'budgetwords',
-    name: 'BudgetWords Sample',
-    category: 'AI transcription',
-    price: 0.6,
-    currency: 'USDC',
-    quality: 74,
-    reliability: 80,
-    turnaround: '~2 hours',
-    availability: 'Available',
-    tags: ['audio', 'transcription'],
-    limitation:
-      'Sample listing. Cheapest, but slower and lower sample quality score; no timestamps.',
-    recipient: SAMPLE_RECIPIENT,
-  },
-  {
-    id: 'premiumscribe',
-    name: 'PremiumScribe Sample',
-    category: 'AI transcription',
-    price: 3.4,
-    currency: 'USDC',
-    quality: 97,
-    reliability: 98,
-    turnaround: '~5 min',
-    availability: 'Waitlist',
-    tags: ['audio', 'transcription', 'timestamps', 'multilingual'],
-    limitation:
-      'Sample listing. Best sample quality, but over a $2 budget and waitlisted.',
-    recipient: SAMPLE_RECIPIENT,
-  },
-  {
-    id: 'pixelforge',
-    name: 'PixelForge Sample',
-    category: 'Image generation',
-    price: 0.8,
-    currency: 'USDC',
-    quality: 88,
-    reliability: 90,
-    turnaround: '~1 min',
-    availability: 'Available',
-    tags: ['image', 'art'],
-    limitation: 'Sample listing, illustrative price.',
-    recipient: SAMPLE_RECIPIENT,
-  },
-  {
-    id: 'clipcraft',
-    name: 'ClipCraft Sample',
-    category: 'Video generation',
-    price: 4.5,
-    currency: 'USDC',
-    quality: 85,
-    reliability: 82,
-    turnaround: '~20 min',
-    availability: 'Available',
-    tags: ['video'],
-    limitation: 'Sample listing, illustrative price.',
-    recipient: SAMPLE_RECIPIENT,
-  },
-  {
-    id: 'draftly',
-    name: 'Draftly Sample',
-    category: 'AI writing',
-    price: 0.5,
-    currency: 'USDC',
-    quality: 83,
-    reliability: 91,
-    turnaround: '~2 min',
-    availability: 'Available',
-    tags: ['writing', 'text'],
-    limitation: 'Sample listing, illustrative price.',
-    recipient: SAMPLE_RECIPIENT,
-  },
-  {
-    id: 'sheetwise',
-    name: 'SheetWise Sample',
-    category: 'Data processing',
-    price: 1.1,
-    currency: 'USDC',
-    quality: 89,
-    reliability: 93,
-    turnaround: '~5 min',
-    availability: 'Available',
-    tags: ['data', 'csv', 'spreadsheet'],
-    limitation: 'Sample listing, illustrative price.',
-    recipient: SAMPLE_RECIPIENT,
-  },
-  {
-    id: 'apibridge',
-    name: 'APIBridge Sample',
-    category: 'Developer APIs',
-    price: 0.25,
-    currency: 'USDC',
-    quality: 90,
-    reliability: 96,
-    turnaround: 'Instant',
-    availability: 'Available',
-    tags: ['api', 'developer'],
-    limitation: 'Sample listing, illustrative price per call.',
-    recipient: SAMPLE_RECIPIENT,
-  },
-];
-
-/**
- * Marketplace sample listings, mirrored server-side so payment approval can
- * validate amount/provider/recipient against a catalogue the browser cannot
- * edit (step 4). Same sample recipient; prices must match docs/index.html.
- * These are not scored by recommend() — the Assistant catalogue above is.
- */
-const MARKETPLACE_PROVIDERS = [
-  { id: 'verbatim', name: 'Verbatim Audio (sample)', category: 'AI transcription', price: 1.4, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
-  { id: 'quickscript', name: 'QuickScript (sample)', category: 'AI transcription', price: 0.85, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
-  { id: 'clearvoice', name: 'ClearVoice Studio (sample)', category: 'AI transcription', price: 1.95, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
-  { id: 'pixelforge-market', name: 'PixelForge (sample)', category: 'Image generation', price: 1.2, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
-  { id: 'draftcanvas', name: 'DraftCanvas (sample)', category: 'Image generation', price: 0.6, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
-  { id: 'reelcraft', name: 'ReelCraft (sample)', category: 'Video generation', price: 6, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
-  { id: 'inkwell', name: 'Inkwell Copy (sample)', category: 'AI writing', price: 1.8, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
-  { id: 'snippetscribe', name: 'SnippetScribe (sample)', category: 'AI writing', price: 0.45, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
-  { id: 'datalens', name: 'DataLens (sample)', category: 'Data processing', price: 1.1, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
-  { id: 'scoutapi', name: 'ScoutAPI (sample)', category: 'Data processing', price: 0.3, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
-  { id: 'codecompass', name: 'CodeCompass (sample)', category: 'Developer APIs', price: 1.6, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
-  { id: 'deploydesk', name: 'DeployDesk (sample)', category: 'Developer APIs', price: 0.9, currency: 'USDC', recipient: SAMPLE_RECIPIENT, sample: true },
-];
+const { CATALOGUE, CATEGORIES, SCORE_WEIGHTS } = require('./catalogue');
 
 const CATEGORY_HINTS = [
   ['AI transcription', /\b(transcri\w*|audio|speech|voice note)\b/i],
@@ -161,15 +21,6 @@ const CATEGORY_HINTS = [
   ['Data processing', /\b(data|csv|spreadsheet|excel)\b/i],
   ['Developer APIs', /\b(api|developer|endpoint)\b/i],
 ];
-
-/** Weights are public on purpose: a score nobody can inspect is an opinion. */
-const SCORE_WEIGHTS = {
-  priceValue: 0.3,
-  quality: 0.25,
-  reliability: 0.2,
-  availability: 0.15,
-  fit: 0.1,
-};
 
 function inferCategory(request) {
   const text = String(request || '');
@@ -246,7 +97,7 @@ function scoreProvider(provider, { budget = null, request = '', constraints = {}
     budget && budget > 0
       ? Math.max(0, 100 - (provider.price / budget) * 60)
       : 70;
-  const availabilityScore = provider.availability === 'Available' ? 100 : 40;
+  const availabilityScore = provider.availabilityStatus === 'Available' ? 100 : 40;
 
   const words = String(request).toLowerCase();
   const tagHits = provider.tags.filter((tag) => words.includes(tag)).length;
@@ -291,7 +142,7 @@ function scoreProvider(provider, { budget = null, request = '', constraints = {}
   if (provider.reliability >= 90) {
     why.push(`Strong sample reliability score (${provider.reliability}/100).`);
   }
-  if (provider.availability === 'Available') {
+  if (provider.availabilityStatus === 'Available') {
     why.push(`Listed as available, turnaround ${provider.turnaround}.`);
   }
   if (provider.tags.includes('timestamps')) {
@@ -307,8 +158,8 @@ function scoreProvider(provider, { budget = null, request = '', constraints = {}
       `Over budget: ${money(provider.price)} against your ${money(budget)} maximum.`
     );
   }
-  if (provider.availability !== 'Available') {
-    disadvantages.push(`Not immediately available (${provider.availability}).`);
+  if (provider.availabilityStatus !== 'Available') {
+    disadvantages.push(`Not immediately available (${provider.availabilityStatus}).`);
   }
   if (provider.quality < 80) {
     disadvantages.push(
@@ -344,7 +195,7 @@ function scoreProvider(provider, { budget = null, request = '', constraints = {}
   }
 
   let riskLevel = 'low';
-  if (!withinBudget || provider.availability !== 'Available' || tooSlow) riskLevel = 'high';
+  if (!withinBudget || provider.availabilityStatus !== 'Available' || tooSlow) riskLevel = 'high';
   else if (provider.reliability < 85 || provider.quality < 80) riskLevel = 'medium';
 
   const risk =
@@ -363,11 +214,11 @@ function scoreProvider(provider, { budget = null, request = '', constraints = {}
     price: provider.price,
     currency: provider.currency,
     turnaround: provider.turnaround,
-    availability: provider.availability,
+    availability: provider.availabilityStatus,
     recipient: provider.recipient,
     sample: true,
     withinBudget,
-    eligible: withinBudget && provider.availability === 'Available' && !tooSlow,
+    eligible: withinBudget && provider.availabilityStatus === 'Available' && !tooSlow,
     score,
     scoreComponents: components,
     scoreWeights: SCORE_WEIGHTS,
@@ -380,7 +231,7 @@ function scoreProvider(provider, { budget = null, request = '', constraints = {}
     valueForMoney: valueForMoney(provider, budget, priceValue),
     evidence: {
       sample: true,
-      source: 'Bundled sample catalogue in backend/decision.js',
+      source: 'Bundled sample catalogue in backend/catalogue.js (single source of truth)',
       qualityScore: provider.quality,
       reliabilityScore: provider.reliability,
       note: 'Illustrative sample data for the testnet demo. Not a live quote, review, or availability check.',
@@ -398,10 +249,13 @@ function recommend({ request = '', budget = null, category = null, constraints =
     budget === null || budget === undefined ? parseBudget(request) : Number(budget);
   const resolvedCategory = category || inferCategory(request);
 
-  let pool = SAMPLE_PROVIDERS;
+  let pool = CATALOGUE;
   if (resolvedCategory) {
-    const filtered = SAMPLE_PROVIDERS.filter(
-      (p) => p.category.toLowerCase() === String(resolvedCategory).toLowerCase()
+    const wanted = String(resolvedCategory).toLowerCase();
+    const byKey = CATEGORIES.find((c) => c.key === wanted);
+    const label = byKey ? byKey.label : resolvedCategory;
+    const filtered = CATALOGUE.filter(
+      (p) => p.category.toLowerCase() === String(label).toLowerCase()
     );
     // An unknown category should say so through an empty pool the caller can
     // see, not silently substitute a different kind of service.
@@ -476,8 +330,7 @@ function recommend({ request = '', budget = null, category = null, constraints =
 }
 
 module.exports = {
-  SAMPLE_PROVIDERS,
-  MARKETPLACE_PROVIDERS,
+  CATALOGUE,
   SCORE_WEIGHTS,
   inferCategory,
   parseBudget,

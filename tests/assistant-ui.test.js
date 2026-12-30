@@ -58,9 +58,9 @@ test('decision engine returns value, ratings and comparison from sample fields',
   assert.match(best.reliabilityRating, /\(sample\)$/);
   assert.match(best.valueForMoney.label, /\(sample\)$/);
   assert.match(best.valueForMoney.detail, /63% of your \$2\.00 budget/);
-  assert.equal(best.comparison.runnerUp.name, 'BudgetWords Sample');
-  assert.match(best.comparison.whyBetter, /beats BudgetWords Sample by/);
-  assert.match(best.comparison.whyBetter, /quality \(92 vs 74\)/);
+  assert.equal(best.comparison.runnerUp.name, 'Verbatim Audio (sample)');
+  assert.match(best.comparison.whyBetter, /beats Verbatim Audio \(sample\) by/);
+  assert.match(best.comparison.whyBetter, /cheaper than Verbatim Audio \(sample\)/);
   // Every provider carries the same labelled fields.
   for (const pr of turn.recommendation.providers) {
     assert.match(pr.qualityRating, /\(sample\)$/);
@@ -77,11 +77,12 @@ test('value and rating helpers never claim real-world data', () => {
   assert.match(noBudget.detail, /No budget was stated/);
 });
 
-test('single-provider category admits there is no runner-up', () => {
+test('every category comparison has a real runner-up (Phase 2)', () => {
   const rec = recommend({ request: 'image generation', budget: 2, category: 'Image generation' });
   assert.ok(rec.recommended);
-  assert.equal(rec.recommended.comparison.runnerUp, null);
-  assert.match(rec.recommended.comparison.whyBetter, /only sample provider/);
+  assert.ok(rec.providers.length >= 3, 'image category compares at least three sample providers');
+  assert.ok(rec.recommended.comparison.runnerUp, 'runner-up exists');
+  assert.match(rec.recommended.comparison.whyBetter, /beats .* by/);
 });
 
 test('clarification, trust and live block still wired to actual logic', () => {

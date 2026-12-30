@@ -1,5 +1,7 @@
 'use strict';
 
+const { CATALOGUE } = require('./catalogue');
+
 /**
  * AgentPay spending rules — the server-side gate.
  *
@@ -19,14 +21,7 @@ const DEFAULT_RULES = Object.freeze({
   // Approved by default: the sample catalogue minus the two listings the
   // page marks not approved (ClearVoice Studio, ScoutAPI). Empty list
   // remains the explicit "restriction off" state a user can save.
-  approvedProviders: [
-    'Verbatim Audio (sample)', 'QuickScript (sample)', 'PixelForge (sample)',
-    'DraftCanvas (sample)', 'ReelCraft (sample)', 'Inkwell Copy (sample)',
-    'SnippetScribe (sample)', 'DataLens (sample)', 'CodeCompass (sample)',
-    'DeployDesk (sample)', 'ClearScript Sample', 'BudgetWords Sample',
-    'PremiumScribe Sample', 'PixelForge Sample', 'ClipCraft Sample',
-    'Draftly Sample', 'SheetWise Sample', 'APIBridge Sample',
-  ],
+  approvedProviders: CATALOGUE.filter((p) => p.approved).map((p) => p.name),
   approvalRequired: true,
   autoPayEnabled: false,
   currency: 'USDC',

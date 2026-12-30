@@ -13,16 +13,14 @@
  */
 
 const crypto = require('node:crypto');
-const { SAMPLE_PROVIDERS, MARKETPLACE_PROVIDERS } = require('./decision');
+const { CATALOGUE: SAMPLE_CATALOGUE } = require('./catalogue');
 const { DEFAULT_RULES, validateRules } = require('./rules');
 
 const USDC_ISSUER_TESTNET =
   'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 
 /** Every provider the server will approve a demo payment for, by id. */
-const CATALOGUE = new Map(
-  [...SAMPLE_PROVIDERS, ...MARKETPLACE_PROVIDERS].map((p) => [p.id, p])
-);
+const CATALOGUE = new Map(SAMPLE_CATALOGUE.map((p) => [p.id, p]));
 
 function sha256(value) {
   return crypto.createHash('sha256').update(String(value)).digest();

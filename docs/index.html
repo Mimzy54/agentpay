@@ -930,47 +930,615 @@ const HISTORY = [
   ["8 · Step-2 payment", "0.25 USDC settled through the step-2 payment module (docs/stellar-pay.js, same code path as the Freighter flow; demo keypair signed in the test environment), memo AgentPay step2.", "98fb9c7f22d87f333c43bd784a612bb9297cae9483fc1b3515bc6e3b3a030c67", "Settled · demo evidence", "0.25 USDC", "29 Dec 2026", "Historical proof provider"]
 ];
 
-/* Decision weights — published on the Assistant page. Total 100. */
-const WEIGHTS = { price:25, quality:20, reliability:20, availability:10, compatibility:10, security:10, value:5 };
-const WEIGHT_LABELS = { price:"Price vs budget", quality:"Quality", reliability:"Reliability", availability:"Availability", compatibility:"Compatibility", security:"Security", value:"Value" };
-
-/* Sample provider catalogue. Illustrative data only — names, prices and
-   scores are invented for this demo and labelled SAMPLE everywhere. */
-const PROVIDERS = [
-  { id:"verbatim", name:"Verbatim Audio (sample)", category:"transcription", service:"Audio transcription, speaker labels included", price:1.40, unit:"per audio file",
-    quality:92, reliability:94, availability:96, compatibility:90, security:88, value:90, turnaround:"about 4 minutes", approved:true,
-    strength:"Highest quality and reliability scores in this sample set, with speaker labels included in the price.",
-    weakness:"Not the cheapest option — a budget provider undercuts it by $0.55 on this job.",
-    risk:"Sample record only: in production this score would come from verified delivery history, not a listing claim." },
-  { id:"quickscript", name:"QuickScript (sample)", category:"transcription", service:"Audio transcription, plain text", price:0.85, unit:"per audio file",
-    quality:74, reliability:81, availability:98, compatibility:78, security:72, value:95, turnaround:"about 2 minutes", approved:true,
-    strength:"Cheapest and fastest in the sample set; best raw value score.",
-    weakness:"Lowest quality and security scores here; no speaker labels, and accented speech is where budget transcription usually slips.",
-    risk:"Sample record only: a low price with thin security detail is exactly what the weighting is meant to surface." },
-  { id:"clearvoice", name:"ClearVoice Studio (sample)", category:"transcription", service:"Audio transcription with human review pass", price:1.95, unit:"per audio file",
-    quality:97, reliability:90, availability:70, compatibility:85, security:93, value:68, turnaround:"about 45 minutes", approved:false,
-    strength:"Best quality and security scores in the sample set, thanks to the human review pass.",
-    weakness:"Uses almost your whole $2 budget, is the slowest option, and is not on your approved-provider list.",
-    risk:"Sample record only: with “approved providers only” switched on, AgentPay would block this payment outright." },
-  { id:"pixelforge-market", name:"PixelForge (sample)", category:"image", service:"Image generation, commercial licence", price:1.20, unit:"per image set", quality:90, reliability:92, availability:95, compatibility:88, security:86, value:87, turnaround:"about 1 minute", approved:true,
-    strength:"Strong all-round sample scores with a commercial licence included.", weakness:"Style range is narrower than premium image tools.", risk:"Sample record only." },
-  { id:"draftcanvas", name:"DraftCanvas (sample)", category:"image", service:"Image generation, drafts and mock-ups", price:0.60, unit:"per image set", quality:72, reliability:85, availability:97, compatibility:80, security:74, value:93, turnaround:"under a minute", approved:true,
-    strength:"Very cheap for early drafts.", weakness:"Output quality suits mock-ups, not final artwork.", risk:"Sample record only." },
-  { id:"reelcraft", name:"ReelCraft (sample)", category:"video", service:"Short video generation, 10-second clip", price:6.00, unit:"per clip", quality:88, reliability:84, availability:76, compatibility:82, security:80, value:70, turnaround:"about 12 minutes", approved:true,
-    strength:"Good sample quality for short clips.", weakness:"At $6.00 it breaks the default $2 per-transaction rule — try it and watch the rule fire.", risk:"Sample record only." },
-  { id:"inkwell", name:"Inkwell Copy (sample)", category:"writing", service:"Writing and editing, up to 800 words", price:1.80, unit:"per piece", quality:91, reliability:93, availability:90, compatibility:92, security:89, value:84, turnaround:"about 20 minutes", approved:true,
-    strength:"High quality and reliability with broad format support.", weakness:"Slower than instant AI-only writing tools.", risk:"Sample record only." },
-  { id:"snippetscribe", name:"SnippetScribe (sample)", category:"writing", service:"Short-form writing, captions and hooks", price:0.45, unit:"per batch", quality:76, reliability:88, availability:98, compatibility:84, security:78, value:94, turnaround:"about 1 minute", approved:true,
-    strength:"Fast and inexpensive for short copy.", weakness:"Not suited to long or technical pieces.", risk:"Sample record only." },
-  { id:"datalens", name:"DataLens (sample)", category:"data", service:"Data cleaning and enrichment API", price:1.10, unit:"per 1,000 rows", quality:89, reliability:95, availability:94, compatibility:91, security:90, value:86, turnaround:"about 3 minutes", approved:true,
-    strength:"Most reliable sample record in the data category.", weakness:"Pricing steps up sharply beyond 10,000 rows.", risk:"Sample record only." },
-  { id:"scoutapi", name:"ScoutAPI (sample)", category:"data", service:"Web data lookup API", price:0.30, unit:"per 100 calls", quality:80, reliability:83, availability:96, compatibility:87, security:76, value:92, turnaround:"instant", approved:false,
-    strength:"Cheap per-call pricing.", weakness:"Not on your approved-provider list, so the approved-only rule blocks it.", risk:"Sample record only." },
-  { id:"codecompass", name:"CodeCompass (sample)", category:"dev", service:"Code review API, per pull request", price:1.60, unit:"per review", quality:93, reliability:91, availability:92, compatibility:94, security:92, value:82, turnaround:"about 6 minutes", approved:true,
-    strength:"Excellent sample security and compatibility scores.", weakness:"Priced per review, so busy repositories add up.", risk:"Sample record only." },
-  { id:"deploydesk", name:"DeployDesk (sample)", category:"dev", service:"Deployment checks API", price:0.90, unit:"per deployment", quality:85, reliability:90, availability:93, compatibility:89, security:88, value:88, turnaround:"about 2 minutes", approved:true,
-    strength:"Balanced scores at a fair sample price.", weakness:"Fewer integrations than larger platforms.", risk:"Sample record only." }
+/* Decision weights + sample catalogue: ONE source of truth in
+   backend/catalogue.js. The block below is the generated offline
+   fallback snapshot (scripts/generate-frontend-catalogue.js, drift-
+   tested); when the backend answers, loadCatalogue() replaces it with
+   GET /api/catalogue — same data, same weights, same scoring formula
+   as the backend, so local and server scores agree. */
+const WEIGHT_LABELS = { priceValue:"Price value vs budget", quality:"Quality", reliability:"Reliability", availability:"Availability", fit:"Fit to request" };
+/* BEGIN GENERATED CATALOGUE — scripts/generate-frontend-catalogue.js from backend/catalogue.js; do not edit by hand */
+let WEIGHTS = {"priceValue":30,"quality":25,"reliability":20,"availability":15,"fit":10};
+let PROVIDERS = [
+  {
+    "id": "clearscript",
+    "name": "ClearScript Sample",
+    "category": "transcription",
+    "categoryLabel": "AI transcription",
+    "service": "Audio transcription with timestamps",
+    "price": 1.25,
+    "currency": "USDC",
+    "unit": "per audio file",
+    "quality": 92,
+    "reliability": 95,
+    "availability": 96,
+    "availabilityStatus": "Available",
+    "compatibility": 90,
+    "security": 89,
+    "value": 88,
+    "turnaround": "~10 min",
+    "approved": true,
+    "tags": [
+      "audio",
+      "transcription",
+      "timestamps"
+    ],
+    "strength": "Strong quality and reliability with timestamps, inside a $2 budget.",
+    "weakness": "Sample listing. English audio only in this demo data; no live quote.",
+    "risk": "Sample record only: scores demonstrate the method, not verified delivery history.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "budgetwords",
+    "name": "BudgetWords Sample",
+    "category": "transcription",
+    "categoryLabel": "AI transcription",
+    "service": "Audio transcription, plain text",
+    "price": 0.6,
+    "currency": "USDC",
+    "unit": "per audio file",
+    "quality": 74,
+    "reliability": 80,
+    "availability": 95,
+    "availabilityStatus": "Available",
+    "compatibility": 76,
+    "security": 74,
+    "value": 94,
+    "turnaround": "~2 hours",
+    "approved": true,
+    "tags": [
+      "audio",
+      "transcription"
+    ],
+    "strength": "Cheapest transcription option in the sample set.",
+    "weakness": "Sample listing. Cheapest, but slower and lower sample quality score; no timestamps.",
+    "risk": "Sample record only: scores demonstrate the method, not verified delivery history.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "premiumscribe",
+    "name": "PremiumScribe Sample",
+    "category": "transcription",
+    "categoryLabel": "AI transcription",
+    "service": "Premium transcription, multilingual",
+    "price": 3.4,
+    "currency": "USDC",
+    "unit": "per audio file",
+    "quality": 97,
+    "reliability": 98,
+    "availability": 55,
+    "availabilityStatus": "Waitlist",
+    "compatibility": 92,
+    "security": 94,
+    "value": 64,
+    "turnaround": "~5 min",
+    "approved": true,
+    "tags": [
+      "audio",
+      "transcription",
+      "timestamps",
+      "multilingual"
+    ],
+    "strength": "Best sample quality and reliability, with multilingual support.",
+    "weakness": "Sample listing. Best sample quality, but over a $2 budget and waitlisted.",
+    "risk": "Sample record only: scores demonstrate the method, not verified delivery history.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "pixelforge",
+    "name": "PixelForge Sample",
+    "category": "image",
+    "categoryLabel": "Image generation",
+    "service": "Image generation, standard set",
+    "price": 0.8,
+    "currency": "USDC",
+    "unit": "per image set",
+    "quality": 88,
+    "reliability": 90,
+    "availability": 94,
+    "availabilityStatus": "Available",
+    "compatibility": 87,
+    "security": 85,
+    "value": 90,
+    "turnaround": "~1 min",
+    "approved": true,
+    "tags": [
+      "image",
+      "art"
+    ],
+    "strength": "Fast, inexpensive image generation with solid sample scores.",
+    "weakness": "Sample listing, illustrative price.",
+    "risk": "Sample record only: scores demonstrate the method, not verified delivery history.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "clipcraft",
+    "name": "ClipCraft Sample",
+    "category": "video",
+    "categoryLabel": "Video generation",
+    "service": "Video generation, short clip",
+    "price": 4.5,
+    "currency": "USDC",
+    "unit": "per clip",
+    "quality": 85,
+    "reliability": 82,
+    "availability": 88,
+    "availabilityStatus": "Available",
+    "compatibility": 84,
+    "security": 82,
+    "value": 72,
+    "turnaround": "~20 min",
+    "approved": true,
+    "tags": [
+      "video"
+    ],
+    "strength": "Good sample quality for short generated clips.",
+    "weakness": "Sample listing, illustrative price.",
+    "risk": "Sample record only: scores demonstrate the method, not verified delivery history.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "draftly",
+    "name": "Draftly Sample",
+    "category": "writing",
+    "categoryLabel": "AI writing",
+    "service": "AI writing and drafting",
+    "price": 0.5,
+    "currency": "USDC",
+    "unit": "per piece",
+    "quality": 83,
+    "reliability": 91,
+    "availability": 96,
+    "availabilityStatus": "Available",
+    "compatibility": 90,
+    "security": 86,
+    "value": 92,
+    "turnaround": "~2 min",
+    "approved": true,
+    "tags": [
+      "writing",
+      "text"
+    ],
+    "strength": "Fast, inexpensive drafting with strong reliability.",
+    "weakness": "Sample listing, illustrative price.",
+    "risk": "Sample record only: scores demonstrate the method, not verified delivery history.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "sheetwise",
+    "name": "SheetWise Sample",
+    "category": "data",
+    "categoryLabel": "Data processing",
+    "service": "Spreadsheet and CSV processing",
+    "price": 1.1,
+    "currency": "USDC",
+    "unit": "per file",
+    "quality": 89,
+    "reliability": 93,
+    "availability": 93,
+    "availabilityStatus": "Available",
+    "compatibility": 91,
+    "security": 90,
+    "value": 86,
+    "turnaround": "~5 min",
+    "approved": true,
+    "tags": [
+      "data",
+      "csv",
+      "spreadsheet"
+    ],
+    "strength": "Reliable spreadsheet processing in the sample set.",
+    "weakness": "Sample listing, illustrative price.",
+    "risk": "Sample record only: scores demonstrate the method, not verified delivery history.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "apibridge",
+    "name": "APIBridge Sample",
+    "category": "dev",
+    "categoryLabel": "Developer APIs",
+    "service": "Developer API access",
+    "price": 0.25,
+    "currency": "USDC",
+    "unit": "per call",
+    "quality": 90,
+    "reliability": 96,
+    "availability": 98,
+    "availabilityStatus": "Available",
+    "compatibility": 93,
+    "security": 91,
+    "value": 95,
+    "turnaround": "Instant",
+    "approved": true,
+    "tags": [
+      "api",
+      "developer"
+    ],
+    "strength": "Instant, very low per-call sample price.",
+    "weakness": "Sample listing, illustrative price per call.",
+    "risk": "Sample record only: scores demonstrate the method, not verified delivery history.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "verbatim",
+    "name": "Verbatim Audio (sample)",
+    "category": "transcription",
+    "categoryLabel": "AI transcription",
+    "service": "Audio transcription, speaker labels included",
+    "price": 1.4,
+    "currency": "USDC",
+    "unit": "per audio file",
+    "quality": 92,
+    "reliability": 94,
+    "availability": 96,
+    "availabilityStatus": "Available",
+    "compatibility": 90,
+    "security": 88,
+    "value": 90,
+    "turnaround": "about 4 minutes",
+    "approved": true,
+    "tags": [
+      "audio",
+      "transcription",
+      "speaker-labels"
+    ],
+    "strength": "Highest quality and reliability scores in this sample set, with speaker labels included in the price.",
+    "weakness": "Not the cheapest option — a budget provider undercuts it by $0.55 on this job.",
+    "risk": "Sample record only: in production this score would come from verified delivery history, not a listing claim.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "quickscript",
+    "name": "QuickScript (sample)",
+    "category": "transcription",
+    "categoryLabel": "AI transcription",
+    "service": "Audio transcription, plain text",
+    "price": 0.85,
+    "currency": "USDC",
+    "unit": "per audio file",
+    "quality": 74,
+    "reliability": 81,
+    "availability": 98,
+    "availabilityStatus": "Available",
+    "compatibility": 78,
+    "security": 72,
+    "value": 95,
+    "turnaround": "about 2 minutes",
+    "approved": true,
+    "tags": [
+      "audio",
+      "transcription"
+    ],
+    "strength": "Cheapest and fastest in the sample set; best raw value score.",
+    "weakness": "Lowest quality and security scores here; no speaker labels, and accented speech is where budget transcription usually slips.",
+    "risk": "Sample record only: a low price with thin security detail is exactly what the weighting is meant to surface.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "clearvoice",
+    "name": "ClearVoice Studio (sample)",
+    "category": "transcription",
+    "categoryLabel": "AI transcription",
+    "service": "Audio transcription with human review pass",
+    "price": 1.95,
+    "currency": "USDC",
+    "unit": "per audio file",
+    "quality": 97,
+    "reliability": 90,
+    "availability": 70,
+    "availabilityStatus": "Limited",
+    "compatibility": 85,
+    "security": 93,
+    "value": 68,
+    "turnaround": "about 45 minutes",
+    "approved": false,
+    "tags": [
+      "audio",
+      "transcription",
+      "human-review"
+    ],
+    "strength": "Best quality and security scores in the sample set, thanks to the human review pass.",
+    "weakness": "Uses almost your whole $2 budget, is the slowest option, and is not on your approved-provider list.",
+    "risk": "Sample record only: with “approved providers only” switched on, AgentPay would block this payment outright.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "pixelforge-market",
+    "name": "PixelForge (sample)",
+    "category": "image",
+    "categoryLabel": "Image generation",
+    "service": "Image generation, commercial licence",
+    "price": 1.2,
+    "currency": "USDC",
+    "unit": "per image set",
+    "quality": 90,
+    "reliability": 92,
+    "availability": 95,
+    "availabilityStatus": "Available",
+    "compatibility": 88,
+    "security": 86,
+    "value": 87,
+    "turnaround": "about 1 minute",
+    "approved": true,
+    "tags": [
+      "image",
+      "art",
+      "commercial-licence"
+    ],
+    "strength": "Strong all-round sample scores with a commercial licence included.",
+    "weakness": "Style range is narrower than premium image tools.",
+    "risk": "Sample record only.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "draftcanvas",
+    "name": "DraftCanvas (sample)",
+    "category": "image",
+    "categoryLabel": "Image generation",
+    "service": "Image generation, drafts and mock-ups",
+    "price": 0.6,
+    "currency": "USDC",
+    "unit": "per image set",
+    "quality": 72,
+    "reliability": 85,
+    "availability": 97,
+    "availabilityStatus": "Available",
+    "compatibility": 80,
+    "security": 74,
+    "value": 93,
+    "turnaround": "under a minute",
+    "approved": true,
+    "tags": [
+      "image",
+      "art"
+    ],
+    "strength": "Very cheap for early drafts.",
+    "weakness": "Output quality suits mock-ups, not final artwork.",
+    "risk": "Sample record only.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "reelcraft",
+    "name": "ReelCraft (sample)",
+    "category": "video",
+    "categoryLabel": "Video generation",
+    "service": "Short video generation, 10-second clip",
+    "price": 6,
+    "currency": "USDC",
+    "unit": "per clip",
+    "quality": 88,
+    "reliability": 84,
+    "availability": 76,
+    "availabilityStatus": "Available",
+    "compatibility": 82,
+    "security": 80,
+    "value": 70,
+    "turnaround": "about 12 minutes",
+    "approved": true,
+    "tags": [
+      "video",
+      "clip"
+    ],
+    "strength": "Good sample quality for short clips.",
+    "weakness": "At $6.00 it breaks the default $2 per-transaction rule — try it and watch the rule fire.",
+    "risk": "Sample record only.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "inkwell",
+    "name": "Inkwell Copy (sample)",
+    "category": "writing",
+    "categoryLabel": "AI writing",
+    "service": "Writing and editing, up to 800 words",
+    "price": 1.8,
+    "currency": "USDC",
+    "unit": "per piece",
+    "quality": 91,
+    "reliability": 93,
+    "availability": 90,
+    "availabilityStatus": "Available",
+    "compatibility": 92,
+    "security": 89,
+    "value": 84,
+    "turnaround": "about 20 minutes",
+    "approved": true,
+    "tags": [
+      "writing",
+      "text"
+    ],
+    "strength": "High quality and reliability with broad format support.",
+    "weakness": "Slower than instant AI-only writing tools.",
+    "risk": "Sample record only.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "snippetscribe",
+    "name": "SnippetScribe (sample)",
+    "category": "writing",
+    "categoryLabel": "AI writing",
+    "service": "Short-form writing, captions and hooks",
+    "price": 0.45,
+    "currency": "USDC",
+    "unit": "per batch",
+    "quality": 76,
+    "reliability": 88,
+    "availability": 98,
+    "availabilityStatus": "Available",
+    "compatibility": 84,
+    "security": 78,
+    "value": 94,
+    "turnaround": "about 1 minute",
+    "approved": true,
+    "tags": [
+      "writing",
+      "text"
+    ],
+    "strength": "Fast and inexpensive for short copy.",
+    "weakness": "Not suited to long or technical pieces.",
+    "risk": "Sample record only.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "datalens",
+    "name": "DataLens (sample)",
+    "category": "data",
+    "categoryLabel": "Data processing",
+    "service": "Data cleaning and enrichment API",
+    "price": 1.1,
+    "currency": "USDC",
+    "unit": "per 1,000 rows",
+    "quality": 89,
+    "reliability": 95,
+    "availability": 94,
+    "availabilityStatus": "Available",
+    "compatibility": 91,
+    "security": 90,
+    "value": 86,
+    "turnaround": "about 3 minutes",
+    "approved": true,
+    "tags": [
+      "data",
+      "csv"
+    ],
+    "strength": "Most reliable sample record in the data category.",
+    "weakness": "Pricing steps up sharply beyond 10,000 rows.",
+    "risk": "Sample record only.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "scoutapi",
+    "name": "ScoutAPI (sample)",
+    "category": "data",
+    "categoryLabel": "Data processing",
+    "service": "Web data lookup API",
+    "price": 0.3,
+    "currency": "USDC",
+    "unit": "per 100 calls",
+    "quality": 80,
+    "reliability": 83,
+    "availability": 96,
+    "availabilityStatus": "Available",
+    "compatibility": 87,
+    "security": 76,
+    "value": 92,
+    "turnaround": "instant",
+    "approved": false,
+    "tags": [
+      "data",
+      "api"
+    ],
+    "strength": "Cheap per-call pricing.",
+    "weakness": "Not on your approved-provider list, so the approved-only rule blocks it.",
+    "risk": "Sample record only.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "codecompass",
+    "name": "CodeCompass (sample)",
+    "category": "dev",
+    "categoryLabel": "Developer APIs",
+    "service": "Code review API, per pull request",
+    "price": 1.6,
+    "currency": "USDC",
+    "unit": "per review",
+    "quality": 93,
+    "reliability": 91,
+    "availability": 92,
+    "availabilityStatus": "Available",
+    "compatibility": 94,
+    "security": 92,
+    "value": 82,
+    "turnaround": "about 6 minutes",
+    "approved": true,
+    "tags": [
+      "api",
+      "developer",
+      "code"
+    ],
+    "strength": "Excellent sample security and compatibility scores.",
+    "weakness": "Priced per review, so busy repositories add up.",
+    "risk": "Sample record only.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "deploydesk",
+    "name": "DeployDesk (sample)",
+    "category": "dev",
+    "categoryLabel": "Developer APIs",
+    "service": "Deployment checks API",
+    "price": 0.9,
+    "currency": "USDC",
+    "unit": "per deployment",
+    "quality": 85,
+    "reliability": 90,
+    "availability": 93,
+    "availabilityStatus": "Available",
+    "compatibility": 89,
+    "security": 88,
+    "value": 88,
+    "turnaround": "about 2 minutes",
+    "approved": true,
+    "tags": [
+      "api",
+      "developer",
+      "deploy"
+    ],
+    "strength": "Balanced scores at a fair sample price.",
+    "weakness": "Fewer integrations than larger platforms.",
+    "risk": "Sample record only.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  },
+  {
+    "id": "frameloop",
+    "name": "FrameLoop (sample)",
+    "category": "video",
+    "categoryLabel": "Video generation",
+    "service": "Short video generation, looped clip",
+    "price": 2.8,
+    "currency": "USDC",
+    "unit": "per clip",
+    "quality": 82,
+    "reliability": 86,
+    "availability": 90,
+    "availabilityStatus": "Available",
+    "compatibility": 84,
+    "security": 81,
+    "value": 78,
+    "turnaround": "about 8 minutes",
+    "approved": true,
+    "tags": [
+      "video",
+      "clip",
+      "animation"
+    ],
+    "strength": "Cheapest video option in the sample set, with a faster turnaround than the premium clip tools.",
+    "weakness": "Lower sample quality than the other video listings, and still over the default $2 per-transaction rule.",
+    "risk": "Sample record only: scores demonstrate the method, not verified delivery history.",
+    "recipient": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "sample": true
+  }
 ];
+/* END GENERATED CATALOGUE */
 const CATEGORIES = [
   ["all","All"],["transcription","Transcription"],["image","Image"],["video","Video"],
   ["writing","Writing"],["data","Data APIs"],["dev","Dev APIs"]
@@ -985,8 +1553,7 @@ const CATEGORY_WORDS = [
 ];
 
 /* ---------------- state ---------------- */
-const BACKEND_SAMPLE_NAMES = ["ClearScript Sample","BudgetWords Sample","PremiumScribe Sample","PixelForge Sample","ClipCraft Sample","Draftly Sample","SheetWise Sample","APIBridge Sample"];
-const DEFAULT_APPROVED_NAMES = PROVIDERS.filter(p => p.approved).map(p => p.name).concat(BACKEND_SAMPLE_NAMES);
+const DEFAULT_APPROVED_NAMES = PROVIDERS.filter(p => p.approved).map(p => p.name);
 const state = {
   rules: { perTx:2, daily:10, approvedOnly:true, approvalRequired:true, autoPay:false,
     approvedNames: DEFAULT_APPROVED_NAMES.slice() },
@@ -1001,6 +1568,7 @@ const state = {
   marketCompareIds: [],
   marketDetailId: null,
   backend: { connected:false, base:"", aiConfigured:false, adminConfigured:false },
+  catalogueSource: "embedded catalogue snapshot",
   approvalKey: null, reservationId: null, reservationSubmitted: false,
   pendingRequest: null,
   lastTurn: null,
@@ -1144,6 +1712,34 @@ async function api(path, options){
   if (!body) throw new Error("The backend address did not return AgentPay JSON. Check the API address in Spending Rules.");
   return body;
 }
+/* Catalogue: backend is the source of truth. When it answers, replace
+   the embedded generated snapshot with GET /api/catalogue (identical
+   data by construction, drift-tested); when it does not, the snapshot
+   keeps the labelled local demo working offline. */
+function frontendProvider(p){
+  return { id:p.id, name:p.name, category:p.categoryKey, categoryLabel:p.category,
+    service:p.service, price:p.price, currency:p.currency, unit:p.unit,
+    quality:p.quality, reliability:p.reliability, availability:p.availabilityScore,
+    availabilityStatus:p.availabilityStatus, compatibility:p.compatibility,
+    security:p.security, value:p.value, turnaround:p.turnaround, approved:p.approved,
+    tags:p.tags, strength:p.strength, weakness:p.weakness, risk:p.risk,
+    recipient:p.recipient, sample:true };
+}
+async function loadCatalogue(){
+  try {
+    const body = await api("/api/catalogue");
+    if (!body || body.sample !== true || !Array.isArray(body.providers) || !body.providers.length)
+      throw new Error("Catalogue payload not recognised");
+    PROVIDERS = body.providers.map(frontendProvider);
+    if (body.scoreWeights)
+      WEIGHTS = Object.fromEntries(Object.entries(body.scoreWeights)
+        .map(([k, v]) => [k, Math.round(v * 100)]));
+    state.catalogueSource = "backend catalogue (single source of truth)";
+    renderWeights(); renderMarket(); renderApprovedProviders();
+  } catch(e){
+    state.catalogueSource = "embedded catalogue snapshot (backend unreachable)";
+  }
+}
 function renderBackend(){
   const pill = $("backendPill"), text = $("backendText");
   if (state.backend.connected){
@@ -1168,7 +1764,6 @@ function renderBackend(){
     $("dashRulesChip").textContent = state.backend.connected ? "Enforced by backend" : "Local demo values";
   }
 }
-const BACKEND_APPROVED = BACKEND_SAMPLE_NAMES;
 function applyBackendRules(body){
   if (typeof body.adminConfigured === "boolean") state.backend.adminConfigured = body.adminConfigured;
   if (body.scope === "demo-session"){
@@ -1652,8 +2247,7 @@ document.addEventListener("click", e => {
   if (el){ el.scrollIntoView({ behavior:"smooth", block:"center" }); el.focus({ preventScroll:true }); }
 });
 function approvedCatalogue(){
-  return PROVIDERS.map(p => ({ name:p.name, note:p.service + " · sample listing, not verified" }))
-    .concat(BACKEND_SAMPLE_NAMES.map(name => ({ name, note:"Assistant catalogue · sample listing, not verified" })));
+  return PROVIDERS.map(p => ({ name:p.name, note:p.service + " · sample listing, not verified" }));
 }
 function renderApprovedProviders(){
   const box = $("approvedProviderList"); if (!box) return;
@@ -1825,19 +2419,42 @@ $("blockedDemoBtn").addEventListener("click", async () => {
   }
 });
 
-/* ---------------- decision engine ---------------- */
-function priceScore(price, budget){
-  if (!budget || budget <= 0) return 50;
-  return Math.max(0, Math.min(100, Math.round(100 - (price / budget) * 55)));
+/* ---------------- decision engine ----------------
+   Identical factors, weights and formulas to backend/decision.js
+   (parity-tested in tests/catalogue.test.js): price value 30%,
+   quality 25%, reliability 20%, availability 15%, fit 10%. The local
+   fallback therefore scores a provider exactly as the backend does
+   for the same budget and request. */
+function round1(n){ return Math.round(n * 10) / 10; }
+function turnaroundMinutes(turnaround){
+  const t = String(turnaround || "").toLowerCase();
+  if (t.includes("instant")) return 0;
+  const m = t.match(/(\d+(?:\.\d+)?)\s*(min|hour|hr)/);
+  if (!m) return null;
+  return /hour|hr/.test(m[2]) ? Number(m[1]) * 60 : Number(m[1]);
 }
-function scoreProvider(p, budget){
+function scoreProvider(p, budget, request, constraints){
+  constraints = constraints || {};
+  const priceValue = budget && budget > 0
+    ? Math.max(0, 100 - (p.price / budget) * 60) : 70;
+  const availability = p.availabilityStatus === "Available" ? 100 : 40;
+  const words = String(request || "").toLowerCase();
+  const tagHits = (p.tags || []).filter(tag => words.includes(tag)).length;
+  let fit = Math.min(100, 70 + tagHits * 15);
+  const minutes = turnaroundMinutes(p.turnaround);
+  if (constraints.needsTimestamps) fit += (p.tags || []).includes("timestamps") ? 10 : -25;
+  if (constraints.language && constraints.language !== "english")
+    fit += (p.tags || []).includes("multilingual") ? 10 : -25;
+  if (constraints.maxTurnaroundMinutes != null && minutes !== null)
+    fit += minutes > constraints.maxTurnaroundMinutes ? -25 : 5;
+  fit = Math.max(0, Math.min(100, fit));
   const parts = {
-    price: priceScore(p.price, budget), quality:p.quality, reliability:p.reliability,
-    availability:p.availability, compatibility:p.compatibility, security:p.security, value:p.value
+    priceValue: round1(priceValue), quality:p.quality, reliability:p.reliability,
+    availability, fit
   };
   let total = 0;
-  for (const k in WEIGHTS) total += parts[k] * WEIGHTS[k] / 100;
-  return { total: Math.round(total * 10) / 10, parts };
+  for (const k in WEIGHTS) total += parts[k] * (WEIGHTS[k] / 100); /* same arithmetic order as backend, rounding included */
+  return { total: round1(total), parts };
 }
 function parseRequest(text){
   const lower = text.toLowerCase();
@@ -2099,8 +2716,9 @@ function runAssistantLocal(providedText){
     ' <span class="small">All providers below are labelled sample data.</span>');
 
   const pool = category ? PROVIDERS.filter(p => p.category === category) : PROVIDERS.slice();
-  const scored = pool.map(p => ({ p, s: scoreProvider(p, budget) }))
-                     .sort((a, b) => b.s.total - a.s.total);
+  const scored = pool.map(p => ({ p, s: scoreProvider(p, budget, text),
+      eligible: (budget === null || p.price <= budget) && p.availabilityStatus === "Available" }))
+                     .sort((a, b) => (a.eligible !== b.eligible ? (a.eligible ? -1 : 1) : b.s.total - a.s.total));
   if (!scored.length){
     $("assistantOut").innerHTML = '<div class="notice warn mt-14">No sample providers exist in that category yet. Try transcription, image, video, writing, data or dev services.</div>';
     return;
@@ -2123,15 +2741,15 @@ function runAssistantLocal(providedText){
     "<tr" + (i === 0 ? ' class="row-best"' : "") + ">" +
     "<td><b>" + esc(p.name) + '</b> <span class="pill sample pill-mini">SAMPLE</span><br><span class="small">' + esc(p.service) + " · " + esc(p.turnaround) + (p.approved ? " · approved list" : " · not on approved list") + "</span></td>" +
     "<td><b>" + money(p.price) + '</b><br><span class="small">' + esc(p.unit) + "</span></td>" +
-    "<td>" + s.parts.price + "</td><td>" + s.parts.quality + "</td><td>" + s.parts.reliability + "</td>" +
-    "<td>" + s.parts.availability + "</td><td>" + s.parts.compatibility + "</td><td>" + s.parts.security + "</td><td>" + s.parts.value + "</td>" +
+    "<td>" + s.parts.priceValue + "</td><td>" + s.parts.quality + "</td><td>" + s.parts.reliability + "</td>" +
+    "<td>" + s.parts.availability + "</td><td>" + s.parts.fit + "</td>" +
     '<td class="score">' + s.total + "</td></tr>").join("");
 
   const margin = runner ? Math.round((best.s.total - runner.s.total) * 10) / 10 : 0;
   const better = runner
     ? "It beats " + esc(runner.p.name) + " by " + margin + " points overall (" + best.s.total + " vs " + runner.s.total + "). " +
       (best.p.price > runner.p.price
-        ? "It costs " + money(best.p.price - runner.p.price) + " more, and the score says the quality (" + best.p.quality + " vs " + runner.p.quality + "), reliability (" + best.p.reliability + " vs " + runner.p.reliability + ") and security (" + best.p.security + " vs " + runner.p.security + ") gains are worth that difference inside your budget."
+        ? "It costs " + money(best.p.price - runner.p.price) + " more, and the score says the quality (" + best.p.quality + " vs " + runner.p.quality + "), reliability (" + best.p.reliability + " vs " + runner.p.reliability + ") gains are worth that difference inside your budget."
         : "It is also " + money(runner.p.price - best.p.price) + " cheaper, so there is no price trade-off to accept.")
     : "It is the only sample provider in this category, so there is no runner-up to compare against — treat the recommendation with extra caution.";
   const valueLine = budget
@@ -2158,7 +2776,7 @@ function runAssistantLocal(providedText){
     '<div class="decision-panel"><h3>Why this provider was selected</h3><p>' + esc(best.p.strength) + "</p></div>" +
     '<div class="decision-panel"><h3>Why it beats the alternatives</h3><p>' + better + "</p></div>" +
     '<div class="decision-panel warn-panel"><h3>Risks and limitations</h3><ul><li>' + esc(best.p.weakness) + "</li><li>" + esc(best.p.risk) + "</li></ul></div>" +
-    '<div class="decision-panel"><h3>Evidence quality</h3><p>The factor scores in the table above, weighted price 25%, quality 20%, reliability 20%, availability 10%, compatibility 10%, security 10%, value 5%. Sample records in this demo; verified delivery history in production. Ratings are sample scores, not verified reviews.</p></div>' +
+    '<div class="decision-panel"><h3>Evidence quality</h3><p>The factor scores in the table above, weighted price value 30%, quality 25%, reliability 20%, availability 15%, fit 10%. Sample records in this demo; verified delivery history in production. Ratings are sample scores, not verified reviews.</p></div>' +
     "</div>" +
     (scored.length > 1 ? '<h3 class="mt-18">Alternatives considered</h3><div class="alt-list">' +
       scored.slice(1).map(({p, s}) => '<div class="alt-card"><span><b>' + esc(p.name) + '</b> <span class="pill sample pill-mini">SAMPLE</span><br><span class="small">' +
@@ -2173,7 +2791,7 @@ function runAssistantLocal(providedText){
     "</div>" +
         '<div class="card mt-14"><h2>Comparison — sample providers, same weights for all</h2>' +
     '<p class="sub">Scores are out of 100 per factor. Price is scored against your stated budget; the rest come from the sample provider records. Nothing here is a real review.</p>' +
-    '<div class="tblwrap"><table><thead><tr><th>Provider (sample)</th><th>Price</th><th>Price score</th><th>Quality</th><th>Reliability</th><th>Availability</th><th>Compatibility</th><th>Security</th><th>Value</th><th>Total</th></tr></thead><tbody>' +
+    '<div class="tblwrap"><table><thead><tr><th>Provider (sample)</th><th>Price</th><th>Price value</th><th>Quality</th><th>Reliability</th><th>Availability</th><th>Fit</th><th>Total</th></tr></thead><tbody>' +
     rows + "</tbody></table></div></div>";
 
   setDecisionReceipt({
@@ -2183,14 +2801,14 @@ function runAssistantLocal(providedText){
     explanation: best.p.strength + " " + better.replace(/<[^>]+>/g, ""),
     tradeoffs: best.p.weakness + " " + valueLine,
     risk: best.p.risk,
-    evidenceQuality: "Local decision engine (backend did not govern this comparison) with published weights: price 25%, quality 20%, reliability 20%, availability 10%, compatibility 10%, security 10%, value 5%. Provider records are labelled sample data, unverified, and not live quotes."
+    evidenceQuality: "Local decision engine (backend did not govern this comparison) with published weights: price value 30%, quality 25%, reliability 20%, availability 15%, fit 10%. Provider records are labelled sample data, unverified, and not live quotes."
   });
   $("reviewBtn").addEventListener("click", () => requestPayment(best.p,
     "The Assistant recommended " + best.p.name + " for your " + (catLabel ? catLabel.toLowerCase() : "service") +
     " request" + (budget ? " within your " + money(budget) + " budget" : "") + ", scoring " + best.s.total + " / 100 against the published weights."));
   $("trustBtn").addEventListener("click", () => {
     notice($("trustOut"), "info",
-      "<b>Because you can check the working.</b> The weights are published on this page (price 25%, quality 20%, reliability 20%, availability 10%, compatibility 10%, security 10%, value 5%) and applied identically to every provider — the table shows each factor score, so you can recompute the total yourself. The recommendation names its own disadvantages and risks instead of only selling the winner. Your spending rules are checked before any approval screen appears, auto-pay is off unless you switch it on, and nothing is paid without your explicit approval. " +
+      "<b>Because you can check the working.</b> The weights are published on this page (price value 30%, quality 25%, reliability 20%, availability 15%, fit 10%) and applied identically to every provider — the table shows each factor score, so you can recompute the total yourself. The recommendation names its own disadvantages and risks instead of only selling the winner. Your spending rules are checked before any approval screen appears, auto-pay is off unless you switch it on, and nothing is paid without your explicit approval. " +
       "<b>And the honest limit:</b> in this demo the provider records are labelled sample data, so the scores demonstrate the method rather than prove a real provider's quality. In production those scores must come from verified delivery and payment history — and the settled Stellar proof transactions in History are real and independently checkable today.");
     logActivity("Trust explanation opened", "The Assistant explained its weights, evidence and limits for " + best.p.name + ".");
   });
@@ -2459,7 +3077,7 @@ function renderMarketDetail(){
     '</div>' +
     '<div class="recommendation-banner"><div class="row between"><b>AgentPay recommendation</b><span class="pill ' + (isPick ? 'ok' : 'sample') + '">' + (isPick ? 'Best match in category · sample scores' : 'Not the top pick · sample scores') + '</span></div>' +
       '<p class="sub">' + (isPick
-        ? esc(p.name) + ' is recommended in this sample category because it has the highest overall decision score (' + marketScore(p) + '/100) on the published weights, balancing price, quality, reliability, availability, compatibility, security and value.'
+        ? esc(p.name) + ' is recommended in this sample category because it has the highest overall decision score (' + marketScore(p) + '/100) on the published weights, balancing price value, quality, reliability, availability and fit.'
         : esc(pick.name) + ' scores higher overall in this sample category (' + marketScore(pick) + '/100 vs ' + marketScore(p) + '/100). ' + esc(p.name) + ' may still suit you if its price, turnaround or specific strength matters more, but AgentPay would not call it the best overall match.') + '</p></div>' +
     '<div class="decision-grid">' +
       '<div class="decision-panel"><h3>Why this provider?</h3><p>' + esc(p.strength) + '</p></div>' +
@@ -2489,7 +3107,7 @@ function renderMarket(){
     '<button type="button" class="chip' + (state.marketCategory === id ? " on" : "") + '" data-cat="' + id + '">' + label + "</button>").join("");
   const items = marketFiltered();
   const badges = marketBadges(items);
-  $("marketCount").textContent = items.length + (items.length === 1 ? " sample provider shown" : " sample providers shown") + " · scores are sample data";
+  $("marketCount").textContent = items.length + (items.length === 1 ? " sample provider shown" : " sample providers shown") + " · scores are sample data · " + state.catalogueSource;
   $("marketEmpty").style.display = items.length ? "none" : "block";
   $("marketEmpty").innerHTML = "No sample providers match those filters. Clear a filter or try a different keyword or category.";
   $("marketGrid").innerHTML = items.map(p => providerCard(p, badges)).join("");
@@ -2984,6 +3602,7 @@ renderApprovedProviders();
 renderHistory();
 syncRules(false);
 renderRulesOverview();
+loadCatalogue();
 loadRules();
 detectWallet();
 loadNetwork();
