@@ -1075,7 +1075,9 @@ function liveBlockedNotice(el){
 function resolveApiBase(){
   const q = new URLSearchParams(location.search).get("api");
   if (q) return q.replace(/\/+$/,"");
-  try { return (localStorage.getItem("agentpayApiBase") || "").replace(/\/+$/,""); } catch(e){ return ""; }
+  try { const saved = (localStorage.getItem("agentpayApiBase") || "").replace(/\/+$/,""); if (saved) return saved; } catch(e){}
+  if (location.hostname === "mimzy54.github.io") return "https://agentpay-backend-six.vercel.app";
+  return "";
 }
 state.backend.base = resolveApiBase();
 function adminToken(){
