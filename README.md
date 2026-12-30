@@ -220,7 +220,7 @@ The browser is not trusted, and the backend is written that way:
 
 ### Interface polish
 
-The interface keeps its dark navy and violet identity, with practical fixes for real use. On desktop the full sidebar stays; on mobile it becomes a collapsible hamburger menu so the content uses the full width. Transaction History is a table on desktop and readable cards on mobile, each with status, amount, recipient, date, a copyable hash and an explorer link. Secondary text is larger, contrast is stronger, and buttons and controls meet comfortable tap sizes with no horizontal scrolling in normal use.
+The interface keeps its dark navy and violet identity, with practical fixes for real use. On desktop the sidebar collapses to an icon rail; on mobile it becomes a hamburger menu so the content uses the full width. Transaction History is a table on desktop and readable cards on mobile, each with status, amount, recipient, date, a copyable hash and an explorer link. Secondary text is larger, contrast is stronger, and buttons and controls meet comfortable tap sizes with no horizontal scrolling in normal use.
 
 Demo clarity is explicit throughout: the historical proof payer and its balances are labelled **demo evidence — not your wallet**, kept separate from your live connected Freighter wallet. The recommended provider is shown prominently with its score, budget remaining, benefits, disadvantages, risk, evidence and the alternatives considered, with sample-data warnings kept visible.
 
@@ -228,16 +228,39 @@ Each completed comparison also produces a **Decision Receipt**: a shareable, pri
 
 ## Design system
 
-The interface uses one shared design language across Dashboard, Assistant,
-Marketplace, Spending Rules and History: a deep-navy foundation, rich purple
-for primary actions, and gold used sparingly as a premium highlight (logo,
-score, active navigation indicator). Amber stays reserved for Demo and
-warning states, so gold is never confused with a warning. Spacing, radius,
-elevation and typography are formalised as CSS tokens; financial figures use
-tabular numbers; navigation and quick-access icons are inline SVG with a
-consistent stroke. Reduced-motion preferences are respected. This foundation
-changes presentation only — business logic, Demo/Live separation, Freighter
-signing and Stellar payments are unchanged.
+AgentPay has one premium visual identity across Dashboard, Assistant,
+Marketplace, Spending Rules and History. The logo is an original vector
+mark — a rounded shield holding a decision path: one gold node splitting
+into two routes, the rejected route ending in a muted dot and the chosen
+route checked through in champagne gold. It ships as an inline SVG symbol
+in the sidebar, a standalone mark (`docs/assets/agentpay-mark.svg`), an
+app-icon favicon (`docs/assets/favicon.svg`) and a horizontal lockup with
+the AgentPay wordmark (`docs/assets/agentpay-logo.svg`), all true vector
+and legible at 16px. No robot, brain, coin or generic letterform.
+
+Colour is tokenised in CSS custom properties: deep midnight navy
+background, dark indigo surfaces, electric purple for interactive
+elements, white and soft grey text, subtle green for confirmed success,
+amber for warnings and pending states, red for errors and blocked
+actions. Champagne gold is jewellery, not paint — logo accent, the
+selected recommendation edge and a key-figure underline only, never
+buttons, warnings, body text, charts or large backgrounds. Surfaces are
+flat: no gradients, no glow, nothing behind the numbers. Typography is a
+system sans stack (no web-font dependency) with a clear hierarchy for
+page headings, section headings, card titles, descriptions and labels;
+financial figures use tabular lining numbers. Cards, buttons, search
+fields, provider cards, status indicators, wallet panels, transaction
+records, modals, confirmation screens and empty/loading/error states all
+draw from the same tokens. The desktop sidebar collapses to an icon rail
+(preference remembered); mobile keeps the menu and bottom navigation.
+
+Demo and Live are distinguishable in words, not colour alone. Demo keeps
+a persistent amber-edged banner, sample labels and an always-visible
+Stellar testnet chip. Live shows a green live dot, names the network
+explicitly, and its confirmation screen warns in plain words that real
+money will move. Reduced-motion preferences are respected. The identity
+changes presentation only — business logic, Demo/Live separation,
+Freighter signing and Stellar payments are unchanged.
 
 ## Dashboard
 

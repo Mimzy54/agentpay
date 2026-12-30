@@ -19,3 +19,16 @@ test('inline styles moved into the design system',()=>{
  for(const c of ['.mt-14','.between','.kv-wide','.pill-mini','.grid-wide']) assert.ok(html.includes(c),c);
 });
 test('reduced motion is respected',()=>{assert.match(html,/prefers-reduced-motion:reduce/);});
+test('identity: flat surfaces, gold as jewellery, collapsible sidebar, mode words',()=>{
+ assert.ok(!html.includes('gradient('),'no gradients anywhere in the identity');
+ assert.match(html,/gold is jewellery, not paint/i);
+ assert.match(html,/--surface-1:/); assert.match(html,/--interactive:/); assert.match(html,/--champagne:/);
+ assert.match(html,/id="collapseBtn"[^>]*aria-expanded="true"/);
+ assert.match(html,/body\.sidebar-collapsed aside\{width:82px/);
+ assert.match(html,/agentpaySidebarCollapsed/);
+ for(const c of ['.state-empty','.state-loading','.state-error','.state-success','.search-field','.wallet-card']) assert.ok(html.includes(c),c);
+ assert.match(html,/#netPill\{display:inline-flex\}/,'testnet chip stays visible on mobile');
+ assert.match(html,/LIVE MODE — real money/,'live confirmation warns in words, not colour alone');
+ assert.match(html,/\.modebar\.demo\{[^}]*border-left:5px solid var\(--amber-deep\)/);
+ assert.match(html,/body\[data-mode="live"\] \.mode-name::before\{background:var\(--green\)\}/);
+});
