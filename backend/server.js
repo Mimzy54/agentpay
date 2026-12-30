@@ -180,6 +180,28 @@ function sendJson(req, res, status, body, options, extraHeaders = {}) {
 }
 
 function readJsonBody(req) {
+  // Vercel's Node runtime may parse a JSON body before the handler runs,
+  // leaving nothing on the stream. Accept that pre-parsed body (object or
+  // string) with the same validation; locally the stream path below runs.
+  if (req.body !== undefined && req.body !== null && req.body !== '') {
+    if (typeof req.body === 'object' && !Array.isArray(req.body)) {
+      return Promise.resolve(req.body);
+    }
+    if (typeof req.body === 'string') {
+      try {
+        const parsed = JSON.parse(req.body);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return Promise.resolve(parsed);
+        }
+      } catch { /* fall through to the invalid_json rejection */ }
+    }
+    return Promise.reject(
+      Object.assign(new Error('Request body must be a JSON object.'), {
+        status: 400,
+        error: 'invalid_json',
+      })
+    );
+  }
   return new Promise((resolve, reject) => {
     const contentType = String(req.headers['content-type'] || '');
     if (!/^application\/json\b/i.test(contentType)) {
@@ -261,7 +283,7 @@ function clientKey(req, options) {
       .trim();
     if (forwarded) return forwarded;
   }
-  return req.socket.remoteAddress || 'unknown';
+  return (req.socket && req.socket.remoteAddress) || 'unknown';
 }
 
 function healthBody(state, options) {
@@ -282,7 +304,7 @@ function healthBody(state, options) {
       'configured',
     reservedToday: summary.reservedToday,
     remainingToday: summary.remainingToday,
-    storage: 'in-memory; resets when the backend restarts',
+    storage: 'in-memory; resets when the backend restarts or the serverless instance cold-starts',
     timestamp: new Date().toISOString(),
   };
 }
@@ -410,7 +432,14 @@ function serveStatic(req, res, relativePath, contentType, options) {
   }
 }
 
-function createServer(state = createState(), options = {}) {
+/**
+ * The request handler on its own, so the same code runs as a local
+ * node:http server (createServer below) and as a Vercel Node serverless
+ * function (api/[...path].js). State is passed in and held by the caller:
+ * on Vercel it lives in the warm function instance and resets on cold
+ * start, which the health endpoint and README state plainly.
+ */
+function createHandler(state = createState(), options = {}) {
   const rateCheck = createRateLimiter();
   const limits = {
     api: options.rateLimitApi ?? Number(process.env.RATE_LIMIT_API_PER_MINUTE) ?? 120,
@@ -429,7 +458,7 @@ function createServer(state = createState(), options = {}) {
     }
   }
 
-  return http.createServer(async (req, res) => {
+  return async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const path = url.pathname.replace(/\/+$/, '') || '/';
     const isApi = path.startsWith('/api/');
@@ -491,7 +520,7 @@ function createServer(state = createState(), options = {}) {
           adminConfigured:
             adminTokenStatus(options.adminToken ?? process.env.ADMIN_TOKEN) ===
             'configured',
-          storage: 'in-memory; resets when the backend restarts',
+          storage: 'in-memory; resets when the backend restarts or the serverless instance cold-starts',
         }, options);
       }
 
@@ -765,7 +794,11 @@ function createServer(state = createState(), options = {}) {
           : 'Something failed on the server. Check the backend logs.',
       }, options);
     }
-  });
+  };
+}
+
+function createServer(state = createState(), options = {}) {
+  return http.createServer(createHandler(state, options));
 }
 
 if (require.main === module) {
@@ -787,6 +820,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  createHandler,
   createServer,
   createState,
   reservedToday,

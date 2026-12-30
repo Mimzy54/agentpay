@@ -194,7 +194,11 @@ The two halves deploy separately, which is the point: a static page anyone can o
 
 **Frontend — GitHub Pages.** Push the repository, then in the repository settings choose *Pages → Deploy from a branch*, select your branch and the `/docs` folder. The page in `docs/index.html` is self-contained and needs no build step.
 
-**Backend — any Node host.** Render, Railway, Fly.io or a plain VPS all work; there is nothing to install. The start command is:
+**Backend — Vercel (free tier) or any Node host.** The backend handler (`backend/server.js`, `createHandler`) runs unchanged in both places. On Vercel, `api/[...path].js` exposes every `/api/*` route as one Node serverless function and `vercel.json` points the deployment root at `/api/health`; import the repository, keep the framework preset on "Other", and deploy — no build command and no card on the free plan. Set `ADMIN_TOKEN` (a long random value) in the Vercel project environment so rule changes work and stay protected, and `CORS_ORIGIN` if your frontend origin differs from the built-in allowlist, which already includes the GitHub Pages deployment. Then open the page, paste the Vercel deployment address into "Backend API address", and save; the page reports backend-governed rules only once `/api/health` answers.
+
+Serverless honesty: on Vercel the rules, reservations, idempotency records and rate-limit counters live in the warm function instance's memory and reset on cold start or redeploy — the health endpoint says exactly that. Sample providers stay labelled sample, Live mode still recommends nothing without real provider integrations, and an approved payment still means "approved, pending wallet signature", never settled. That is the right size for a Stellar testnet demo; production needs a persistent store and per-user accounts before real money.
+
+On a traditional Node host (a VPS or similar), the start command is:
 
 ```bash
 node backend/server.js
