@@ -286,6 +286,22 @@ body[data-mode="live"] .latest-rec{border-color:var(--green-line);box-shadow:0 0
 .proof-note{border-top:1px dashed var(--line2);margin-top:14px;padding-top:12px}
 
 
+/* Dashboard command centre: status tiles, intelligence grid. */
+.welcome-line{color:var(--champagne);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:12.5px;margin:0}
+.command-status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:11px;margin:18px 0 4px;position:relative;z-index:1}
+.status-tile{background:rgba(6,10,28,.55);border:1px solid var(--line-soft);border-radius:14px;padding:13px 15px;min-width:0}
+.status-tile span{display:block;color:var(--faint);font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.status-tile b{display:block;margin-top:3px;font-size:15px;overflow-wrap:anywhere}
+.status-tile.demo-tile{border-color:var(--amber-line)} .status-tile.demo-tile b{color:var(--amber)}
+body[data-mode="live"] .status-tile.demo-tile{border-color:var(--green-line)} body[data-mode="live"] .status-tile.demo-tile b{color:#9df0c6}
+.intel-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:14px 0}
+.intel-grid .stat-card{padding:16px} .intel-grid .stat-value{font-size:32px}
+.wallet-address{font-family:var(--font-mono);font-size:12px;overflow-wrap:anywhere;text-align:right}
+.featured-rec{margin-top:14px}
+@media(max-width:1020px){.intel-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:860px){.intel-grid{grid-template-columns:1fr 1fr}.intel-grid .stat-card:last-child{grid-column:span 2}.command-status{grid-template-columns:1fr 1fr}.dash-hero{padding:22px}}
+@media(max-width:420px){.command-status{grid-template-columns:1fr}.intel-grid .stat-value{font-size:27px}}
+
 /* Premium Assistant: a financial decision assistant, not a chatbot.
    Chat carries the conversation; structured panels carry the decision. */
 .assistant-hero{padding:30px;background:var(--surface-3);border:1px solid var(--line2);position:relative;overflow:hidden}
@@ -702,13 +718,20 @@ input[type="search"],.market-search input{background:var(--navy-900)}
     <!-- 1 · Premium welcome: purpose first, intelligence prominent -->
     <div class="card hero dash-hero">
       <div class="welcome-logo" role="img" aria-label="AgentPay — Pay smarter. Live better."><svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-hidden="true" focusable="false"><title>AgentPay</title><path d="M32 5 53 12.5V30c0 13.5-8.6 22.8-21 29C19.6 52.8 11 43.5 11 30V12.5Z" fill="#0a1030" stroke="#7c5cff" stroke-width="5.2" stroke-linejoin="round"/><circle cx="32" cy="19" r="4.8" fill="#e8c766"/><path d="M32 23.5 22.5 35" stroke="#a3add6" stroke-width="4.6" stroke-linecap="round"/><circle cx="21.5" cy="37.5" r="2.6" fill="#a3add6"/><path d="M32 23.5 39.5 34.5" stroke="#f2f4ff" stroke-width="4.6" stroke-linecap="round"/><path d="m35.5 39 3.8 3.8 6.5-7.5" fill="none" stroke="#e8c766" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div class="welcome-wordmark">Agent<span>Pay</span></div><div class="welcome-tagline">Pay smarter. Live better.</div></div></div>
-      <div class="dash-eyebrow">AgentPay · AI payment agent on Stellar</div>
+      <p class="welcome-line">Welcome to AgentPay</p>
+      <div class="dash-eyebrow mt-10">AgentPay · AI payment agent on Stellar</div>
       <h1>Intelligent payments. Explained decisions. Complete control.</h1>
       <p class="sub">AgentPay intelligently <b>discovers</b> digital services, <b>evaluates</b> providers on price, quality and risk, explains exactly why it recommends one — then facilitates the Stellar payment only after your spending rules pass and you approve. The agent does the searching and the maths. You keep the final word on every payment.</p>
       <div class="dash-steps">
         <div class="dash-step"><b><span class="step-no">1</span>Discover</b><p>Describe what you need and your budget. The agent searches the provider catalogue for matches.</p></div>
         <div class="dash-step"><b><span class="step-no">2</span>Evaluate &amp; explain</b><p>Every provider is scored on published weights. You see the winner, the rejected alternatives, the trade-offs and the risk.</p></div>
         <div class="dash-step"><b><span class="step-no">3</span>Approve &amp; pay</b><p>Your spending rules are checked first. Nothing is paid until you approve and sign in your wallet.</p></div>
+      </div>
+      <div class="command-status" aria-label="Current AgentPay status">
+        <div class="status-tile demo-tile"><span>Operating mode</span><b id="welcomeMode">DEMO MODE · sample providers</b></div>
+        <div class="status-tile"><span>Stellar network</span><b id="welcomeNetwork">Stellar testnet · checking…</b></div>
+        <div class="status-tile"><span>Wallet connection</span><b id="welcomeWallet">Wallet not connected</b></div>
+        <div class="status-tile"><span>Decision engine</span><b id="welcomeEngine">Checking backend…</b></div>
       </div>
       <div class="row mt-16">
         <button class="btn" type="button" data-goto="assistant">Ask AgentPay</button>
@@ -717,24 +740,18 @@ input[type="search"],.market-search input{background:var(--navy-900)}
       </div>
     </div>
 
-    <!-- 4 + 7 · Decision overview (this session) and latest recommendation -->
-    <div class="dash-section-head">
-      <div>
-        <h2>Decision overview — this session</h2>
-        <p>What the agent has actually done in this session, counted from real comparisons and payments — not marketing figures. <span id="dashStatsScope">Demo session counts; sample providers.</span></p>
-      </div>
-      <span class="pill" id="dashEnginePill">Local decision engine — AI model not configured</span>
-    </div>
-    <div class="stat-grid" aria-label="Decision overview, this session">
-      <div class="stat-card ai"><div class="stat-label">Providers evaluated · this session</div><div class="stat-value" id="statEvaluated">0</div><div class="stat-note" id="statEvaluatedNote">Scored by the decision engine this session</div></div>
-      <div class="stat-card ai"><div class="stat-label">Recommendations · this session</div><div class="stat-value gold" id="statRecommendations">0</div><div class="stat-note">Explained recommendations made this session</div></div>
-      <div class="stat-card"><div class="stat-label">Awaiting approval · this session</div><div class="stat-value" id="statAwaiting">0</div><div class="stat-note">Waiting on your approval or wallet signature</div></div>
-      <div class="stat-card"><div class="stat-label">Completed transactions</div><div class="stat-value" id="statCompleted">0</div><div class="stat-note" id="statCompletedNote">Settled and confirmed on Stellar testnet</div></div>
+    <!-- 8 · Quick actions -->
+    <div class="dash-section-head"><div><h2>Quick actions</h2></div></div>
+    <div class="quick-actions">
+      <button class="quick-action" type="button" data-goto="assistant"><span class="qa-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/></svg></span><span><b>Ask AgentPay</b><span>Describe a need and a budget; get an explained recommendation</span></span></button>
+      <button class="quick-action" type="button" data-goto="market"><span class="qa-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l1.5-3h13L20 7"/><path d="M4 7h16v3a3 3 0 0 1-6 0 3 3 0 0 1-4 0 3 3 0 0 1-6 0z"/><path d="M5 13v8h14v-8"/></svg></span><span><b>Explore Marketplace</b><span>Browse services an agent can buy on your behalf</span></span></button>
+      <button class="quick-action" type="button" data-goto="history"><span class="qa-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14"/><path d="M4 5h13"/><path d="M4 12h16"/><path d="M4 19h10"/><circle cx="19" cy="17" r="3.2"/><path d="M19 15.2V17l1.3 1"/></svg></span><span><b>View Transaction History</b><span>Settled proof transactions, verifiable in the explorer</span></span></button>
+      <button class="quick-action" type="button" data-goto="rules"><span class="qa-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M12 6H5m7 0h7"/><path d="M5 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/><path d="M19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></svg></span><span><b>View Spending Rules</b><span>Limits and approvals the agent can never talk past</span></span></button>
     </div>
 
-    <div class="card latest-rec" id="latestRecCard">
+    <div class="card latest-rec featured-rec" id="latestRecCard">
       <div class="row between">
-        <h2 class="m-0">Latest recommendation</h2>
+        <h2 class="m-0">Featured recommendation</h2>
         <span class="pill sample" id="latestRecMode">DEMO · SAMPLE DATA</span>
       </div>
       <div id="latestRec">
@@ -743,32 +760,26 @@ input[type="search"],.market-search input{background:var(--navy-900)}
       </div>
     </div>
 
-    <!-- 8 · Quick actions -->
-    <div class="dash-section-head"><div><h2>Quick actions</h2></div></div>
-    <div class="quick-actions">
-      <button class="quick-action" type="button" data-goto="assistant"><span class="qa-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/></svg></span><span><b>Ask AgentPay</b><span>Describe a need and a budget; get an explained recommendation</span></span></button>
-      <button class="quick-action" type="button" data-goto="market"><span class="qa-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l1.5-3h13L20 7"/><path d="M4 7h16v3a3 3 0 0 1-6 0 3 3 0 0 1-4 0 3 3 0 0 1-6 0z"/><path d="M5 13v8h14v-8"/></svg></span><span><b>Explore Marketplace</b><span>Browse services an agent can buy on your behalf</span></span></button>
-      <button class="quick-action" type="button" data-goto="history"><span class="qa-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14"/><path d="M4 5h13"/><path d="M4 12h16"/><path d="M4 19h10"/><circle cx="19" cy="17" r="3.2"/><path d="M19 15.2V17l1.3 1"/></svg></span><span><b>View Transactions</b><span>Settled proof transactions, verifiable in the explorer</span></span></button>
-      <button class="quick-action" type="button" data-goto="rules"><span class="qa-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M12 6H5m7 0h7"/><path d="M5 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/><path d="M19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></svg></span><span><b>Manage Spending Rules</b><span>Limits and approvals the agent can never talk past</span></span></button>
-    </div>
-
     <!-- 2 + 3 · Wallet and spending overviews -->
     <div class="dash-split-even">
       <div class="card">
         <div class="row between"><h2 class="m-0">Wallet overview</h2><span class="status-chip warn" id="dashWalletChip">Not connected</span></div>
-        <h3 class="mt-14">Your connected wallet (live)</h3>
+        <h3 class="mt-14">Your connected wallet</h3>
         <div class="big big-md" id="walletState">Not connected</div>
         <p class="sub" id="walletDetail">Checking whether the Freighter wallet extension is available in this browser…</p>
         <div class="balance-pair">
           <div class="balance-box"><div class="bal-label">Your USDC balance</div><div class="bal-value" id="userUsdc">—</div><div class="bal-note" id="userUsdcNote">Connect Freighter to read your wallet balance from Horizon</div></div>
           <div class="balance-box"><div class="bal-label">Your XLM balance</div><div class="bal-value" id="userXlm">—</div><div class="bal-note" id="userXlmNote">Connect Freighter to read your wallet balance from Horizon</div></div>
         </div>
-        <div class="kv"><span>Stellar network status</span><b id="dashNetwork">Stellar testnet · checking…</b></div>
+        <div class="kv"><span>Wallet address</span><b class="wallet-address" id="dashWalletAddress">Not connected</b></div>
+        <div class="kv"><span>Asset denomination</span><b>USDC · Circle testnet issuer pinned · XLM for fees</b></div>
+        <div class="kv"><span>Network</span><b id="dashNetwork">Stellar testnet · checking…</b></div>
+        <div class="kv"><span>Connection status</span><b id="dashWalletStatus">Not connected</b></div>
         <p class="small" id="netDetail">Contacting Horizon, Stellar's public API, for a live status check…</p>
         <button class="btn ghost small-btn" id="connectBtn2" type="button">Connect Freighter</button>
         <div class="proof-note">
-          <h3>Historical proof payer — demo evidence</h3>
-          <p class="sub"><b>Not your wallet.</b> These balances belong to AgentPay’s historical testnet proof account. They are demo evidence only and never belong to your connected wallet.</p>
+          <h3>Demo wallet balance — historical proof payer, illustrative demo evidence</h3>
+          <p class="sub"><b>Not your wallet.</b> These illustrative demo balances belong to AgentPay’s historical testnet proof account, read from Horizon. They are demo evidence only, are not your money, and never belong to your connected wallet.</p>
           <div id="balances"><p class="sub">Loading proof-account balances from Horizon…</p></div>
           <p class="small mono" id="payerAddr"></p>
         </div>
@@ -782,22 +793,41 @@ input[type="search"],.market-search input{background:var(--navy-900)}
         <div class="kv"><span>Amount spent / reserved today</span><b id="spendSpent">$0.00</b></div>
         <div class="kv"><span>Remaining allowance</span><b id="spendRemaining">$10.00</b></div>
         <div class="kv"><span>Maximum per transaction</span><b id="spendPerTx">$2.00</b></div>
+        <div class="kv"><span>Payments made · this session</span><b id="spendPaymentsMade">0</b></div>
+        <div class="kv"><span>Awaiting approval / signature</span><b id="spendAwaiting">0</b></div>
+        <p class="small" id="spendScopeNote">Demo session rules and reservations. Reservations can reset if the backend restarts; approved is not settled.</p>
         <p class="sub" id="allowDetail"></p>
-        <button class="btn ghost small-btn" type="button" data-goto="rules">Manage Spending Rules</button>
+        <button class="btn ghost small-btn" type="button" data-goto="rules">View Spending Rules</button>
         <div class="notice info mb-0">
           <b>Where x402 fits.</b> AgentPay is x402-ready. x402 handles the machine-to-machine payment request; AgentPay is the policy and explanation layer above it — comparing providers, enforcing your budget rules, and telling you why. We prove the classic USDC payment first, then the x402 route plugs into the same approval screen.
         </div>
       </div>
     </div>
 
+    <!-- AI intelligence overview: real session counters, zero is honest -->
+    <div class="dash-section-head">
+      <div>
+        <h2>AI intelligence overview — this session</h2>
+        <p>What the agent has actually done in this session, counted from real comparisons and payments — not marketing figures. <span id="dashStatsScope">Demo session counts; sample providers.</span></p>
+      </div>
+      <span class="pill" id="dashEnginePill">Local decision engine — AI model not configured</span>
+    </div>
+    <div class="intel-grid" aria-label="AI intelligence overview, this session">
+      <div class="stat-card ai"><div class="stat-label">Provider evaluations · this session</div><div class="stat-value" id="statEvaluated">0</div><div class="stat-note" id="statEvaluatedNote">Sample providers scored by the decision engine this session</div></div>
+      <div class="stat-card ai"><div class="stat-label">Recommendations · this session</div><div class="stat-value gold" id="statRecommendations">0</div><div class="stat-note">Explained recommendations made this session</div></div>
+      <div class="stat-card"><div class="stat-label">Payment decisions · this session</div><div class="stat-value" id="statDecisions">0</div><div class="stat-note" id="statDecisionsNote">Approvals judged by spending rules this session</div></div>
+      <div class="stat-card"><div class="stat-label">Blocked by spending rules · this session</div><div class="stat-value" id="statBlocked">0</div><div class="stat-note">Stopped by a named rule before signing</div></div>
+      <div class="stat-card"><div class="stat-label">Successful demo payments · this session</div><div class="stat-value" id="statSuccessful">0</div><div class="stat-note" id="statSuccessfulNote">Confirmed settled this session. Historical proof is counted separately below.</div></div>
+    </div>
+
     <!-- 5 + 6 · Recent transactions and recent AI activity -->
     <div class="dash-split-even">
       <div class="card">
-        <div class="row between"><h2 class="m-0">Recent transactions</h2><span class="pill sample" id="recentTxMode">DEMO EVIDENCE</span></div>
-        <p class="sub" id="recentTxIntro">Settled Stellar testnet proof transactions from the historical proof payer account (<b>demo evidence, not your wallet</b>). Every line links to the public explorer. No live transactions are invented here.</p>
+        <div class="row between"><h2 class="m-0">Recent activity</h2><span class="pill sample" id="recentTxMode">DEMO EVIDENCE</span></div>
+        <p class="sub" id="recentTxIntro">Your session payment decisions first, then settled Stellar testnet proof transactions from the historical proof payer account (<b>historical demo evidence, not your wallet</b>). Hashes appear only where a transaction exists. No live transactions are invented here.</p>
         <ul class="list" id="recentTx"><li class="sub">Loading…</li></ul>
         <p class="small" id="recentTxLive">Checking Horizon for the proof account’s latest activity…</p>
-        <button class="btn ghost small-btn" type="button" data-goto="history">View Transactions</button>
+        <button class="btn ghost small-btn" type="button" data-goto="history">View Transaction History</button>
       </div>
       <div class="card">
         <div class="row between"><h2 class="m-0">Recent agent activity</h2><span class="pill">This session</span></div>
@@ -1752,8 +1782,8 @@ const state = {
   /* Dashboard counters: actual session activity, kept separate per
      environment so Demo numbers are never presented as Live figures. */
   stats: {
-    demo: { evaluated:0, recommendations:0, awaiting:0, completedSession:0 },
-    live: { evaluated:0, recommendations:0, awaiting:0, completedSession:0 }
+    demo: { evaluated:0, recommendations:0, awaiting:0, decisions:0, blocked:0, completedSession:0 },
+    live: { evaluated:0, recommendations:0, awaiting:0, decisions:0, blocked:0, completedSession:0 }
   },
   latestRecommendation: null,
   engineLabel: "Local decision engine — AI model not configured",
@@ -2117,6 +2147,7 @@ function setEngineLabel(text){
   if ($("enginePill")) $("enginePill").textContent = text;
   if ($("dashEnginePill")) $("dashEnginePill").textContent = text;
   if ($("journeyEngine")) $("journeyEngine").textContent = text;
+  if ($("welcomeEngine")) $("welcomeEngine").textContent = text;
 }
 function renderJourney(){
   if (!$("journeyCard")) return;
@@ -2208,19 +2239,22 @@ function renderDashboardStats(){
   if (!$("statEvaluated")) return;
   $("statEvaluated").textContent = s.evaluated;
   $("statRecommendations").textContent = s.recommendations;
-  $("statAwaiting").textContent = s.awaiting;
+  $("statDecisions").textContent = s.decisions;
+  $("statBlocked").textContent = s.blocked;
+  /* Successful: only payments confirmed settled in THIS session.
+     Historical settled proof (1.25 + 0.25 USDC) is named in the note,
+     never folded into the session figure to pad a zero. */
+  $("statSuccessful").textContent = s.completedSession;
   for (const [id, n] of [["statEvaluated", s.evaluated],
-      ["statRecommendations", s.recommendations], ["statAwaiting", s.awaiting],
-      ["statCompleted", live ? s.completedSession : HISTORY.length + s.completedSession]])
+      ["statRecommendations", s.recommendations], ["statDecisions", s.decisions],
+      ["statBlocked", s.blocked], ["statSuccessful", s.completedSession]])
     $(id).closest(".stat-card").classList.toggle("zero", n === 0);
-  /* Completed: in Demo, the settled recorded proof set plus any
-     session-confirmed payment, labelled as demo evidence. In Live,
-     only session-confirmed live payments count — never proof data. */
-  $("statCompleted").textContent = live ? s.completedSession : HISTORY.length + s.completedSession;
-  $("statCompletedNote").textContent = live
-    ? "Live payments confirmed this session. Demo proof transactions are not counted here."
-    : HISTORY.length + " settled testnet proof transactions (demo evidence)" +
-      (s.completedSession ? " + " + s.completedSession + " confirmed this session" : "");
+  $("statSuccessfulNote").textContent = live
+    ? "Live payments confirmed settled this session. Demo proof is never counted here."
+    : "Demo payments confirmed settled this session, plus 2 historical settled USDC proof payments (1.25 + 0.25, demo evidence in History).";
+  $("statDecisionsNote").textContent = s.awaiting
+    ? "Approvals judged by spending rules this session · " + s.awaiting + " awaiting approval or signature now"
+    : "Approvals judged by spending rules this session";
   $("statEvaluatedNote").textContent = live
     ? "Live providers evaluated this session (none configured yet)"
     : "Sample providers scored by the decision engine this session";
@@ -2230,27 +2264,47 @@ function renderDashboardStats(){
   $("dashModePill").textContent = live
     ? "LIVE MODE · real providers only · none configured yet"
     : "DEMO MODE · sample providers · Stellar testnet";
+  if ($("welcomeMode")) $("welcomeMode").textContent = live
+    ? "LIVE MODE · real providers only · none configured yet"
+    : "DEMO MODE · sample providers · no real money";
+  if ($("spendPaymentsMade")) $("spendPaymentsMade").textContent = s.completedSession;
+  if ($("spendAwaiting")) $("spendAwaiting").textContent = s.awaiting;
+  if ($("spendScopeNote")) $("spendScopeNote").textContent = live
+    ? "Global rules. No live providers are configured, so no live payment can be made yet."
+    : "Demo session rules and reservations, enforced by the backend when it answers. Reservations can reset if the backend restarts; approved is not settled.";
   $("latestRecMode").textContent = live ? "LIVE" : "DEMO · SAMPLE DATA";
   $("latestRecMode").className = live ? "pill" : "pill sample";
   $("recentTxMode").textContent = live ? "NO LIVE TRANSACTIONS" : "DEMO EVIDENCE";
   $("recentTxMode").className = live ? "pill" : "pill sample";
   $("recentTxIntro").innerHTML = live
     ? "No live transactions exist yet, and none are invented here. Historical testnet proof transactions belong to Demo mode and are shown there, labelled as demo evidence."
-    : "Settled Stellar testnet proof transactions from the historical proof payer account (<b>demo evidence, not your wallet</b>). Every line links to the public explorer. No live transactions are invented here.";
+    : "Your session payment decisions first, then settled Stellar testnet proof transactions from the historical proof payer account (<b>historical demo evidence, not your wallet</b>). Hashes appear only where a transaction exists. No live transactions are invented here.";
   renderRecentTx();
   renderLatestRecommendation();
 }
 function renderRecentTx(){
   const list = $("recentTx"); if (!list) return;
+  const session = state.sessionTransactions.filter(r => r.mode === state.mode).slice(0, 4);
+  const sessionRows = session.map(rec =>
+    '<li><div class="tx-row"><span><b>' + esc(rec.provider || rec.title) + '</b> ' +
+    '<span class="tx-status ' + esc(rec.status) + '">' + esc(rec.statusLabel) + "</span>" +
+    '<br><span class="when">' + esc(rec.dateLabel) + " · " + esc(rec.evidence) +
+    (rec.rule ? " · rule: " + esc(rec.rule) : "") + "</span>" +
+    '<br><span class="small mono">Ref ' + esc(rec.id) + "</span>" +
+    (rec.hash ? ' · <a href="' + EXPLORER + esc(rec.hash) + '" target="_blank" rel="noopener" class="mono">' + esc(shortHash(rec.hash)) + " ↗</a>"
+              : ' · <span class="small">no transaction hash — nothing submitted</span>') +
+    '</span><span class="tx-amt">' + esc(rec.amountLabel) + "</span></div></li>").join("");
   if (state.mode === "live"){
-    list.innerHTML = '<li class="sub"><b>No live transactions yet.</b> When a real provider is connected and you approve and sign a live payment, its confirmed status will appear here. Nothing is simulated.</li>';
+    list.innerHTML = sessionRows ||
+      '<li class="sub"><b>No live transactions yet.</b> When a real provider is connected and you approve and sign a live payment, its confirmed status will appear here. Nothing is simulated.</li>';
     return;
   }
-  list.innerHTML = HISTORY.slice(-5).reverse().map(([step, what, hash, status, amount, date, recipient]) =>
-    '<li><div class="tx-row"><span><b>' + esc(step) + '</b> <span class="status-chip ok">Settled</span>' +
-    '<br><span class="when">' + esc(date) + ' · Stellar testnet · demo evidence · to ' + esc(recipient) + '</span>' +
+  const proofRows = HISTORY.slice(-4).reverse().map(([step, what, hash, status, amount, date, recipient]) =>
+    '<li><div class="tx-row"><span><b>' + esc(step) + '</b> <span class="status-chip ok">Settled · historical</span>' +
+    '<br><span class="when">' + esc(date) + ' · Stellar testnet · historical demo evidence · to ' + esc(recipient) + '</span>' +
     '<br><a href="' + EXPLORER + hash + '" target="_blank" rel="noopener" class="mono">' + esc(shortHash(hash)) + ' ↗</a></span>' +
     '<span class="tx-amt">' + esc(amount) + "</span></div></li>").join("");
+  list.innerHTML = sessionRows + proofRows;
 }
 function setLatestRecommendation(rec){
   state.latestRecommendation = rec;
@@ -2274,10 +2328,10 @@ function renderLatestRecommendation(){
     (rec.budget ? " · inside your " + money(rec.budget) + " budget, " + money(Math.max(0, rec.budget - rec.price)) + " remaining" : "") +
     " · via " + esc(rec.source) + "</p></div>" +
     '<div class="score-badge"><b>' + esc(rec.score) + '</b><span>score / 100</span></div></div>' +
-    '<div class="kv"><span>Why the agent chose it</span><b class="kv-wide">' + esc(rec.why || "") + "</b></div>" +
-    (rec.disadvantages ? '<div class="kv"><span>Trade-off to know</span><b class="kv-wide">' + esc(rec.disadvantages) + "</b></div>" : "") +
+    '<div class="kv"><span>Why AgentPay selected it</span><b class="kv-wide">' + esc(rec.why || "") + "</b></div>" +
+    (rec.disadvantages ? '<div class="kv"><span>Important trade-offs</span><b class="kv-wide">' + esc(rec.disadvantages) + "</b></div>" : "") +
     '<div class="row mt-16"><button class="btn" type="button" id="latestReviewBtn">Review payment — ' + money(rec.price) + "</button>" +
-    '<button class="btn ghost" type="button" data-goto="assistant">See the full decision</button></div>' +
+    '<button class="btn ghost" type="button" data-goto="assistant">View the full decision</button></div>' +
     '<p class="small mt-10">A recommendation is not a payment. Your spending rules and approval screen still come first, and nothing settles until you sign in Freighter.</p>';
   const btn = $("latestReviewBtn");
   if (btn) btn.addEventListener("click", () => requestPayment(rec.provider, rec.reason));
@@ -2299,6 +2353,15 @@ function renderDashboardWallet(){
   $("userUsdcNote").textContent = note;
   $("userXlmNote").textContent = note;
   $("dashNetwork").textContent = state.networkStatus;
+  if ($("welcomeNetwork")) $("welcomeNetwork").textContent = state.networkStatus;
+  if ($("dashWalletAddress")) $("dashWalletAddress").textContent =
+    state.wallet.connected && state.wallet.address ? state.wallet.address : "Not connected";
+  if ($("dashWalletStatus")) $("dashWalletStatus").textContent =
+    state.wallet.connected ? "Connected · Freighter · Stellar testnet"
+    : state.wallet.detected ? "Freighter detected · not connected" : "Not connected";
+  if ($("welcomeWallet")) $("welcomeWallet").textContent =
+    state.wallet.connected && state.wallet.address ? "Connected · " + shortAddr(state.wallet.address)
+    : state.wallet.detected ? "Freighter detected · not connected" : "Wallet not connected";
 }
 async function loadUserBalances(){
   if (!state.wallet.connected || !state.wallet.address) return;
@@ -2678,6 +2741,7 @@ $("blockedDemoBtn").addEventListener("click", async () => {
       " (not settled) and reserved against today's limit. The receipt is open; Done releases the reservation if you walk away.");
     updateSessionTx({ status:"pending", statusLabel:"Pending — awaiting wallet signature",
       what:"Backend spending rules passed this demo payment. Approved is not settled; no transaction has been submitted." });
+    bumpStat("decisions", 1);
     logActivity("Backend allowed demo payment", money(demo.price) + " passed server rules; status " + decision.status + ", not settled.");
     state.journey.blocked = false;
     state.journey.blockDetail = "Not blocked — your edited rules allow " + money(demo.price) +
@@ -2699,6 +2763,7 @@ $("blockedDemoBtn").addEventListener("click", async () => {
       updateSessionTx({ status:"rejected", statusLabel:"Rejected — blocked by rule",
         rule: e.body.ruleLabel || e.body.rule,
         what:"Blocked by the backend: " + e.body.reason + " No transaction was created and nothing was signed." });
+      bumpStat("decisions", 1); bumpStat("blocked", 1);
       logActivity("Payment blocked by backend", "A " + money(demo.price) + " demo payment was stopped server-side by the " + (e.body.ruleLabel || e.body.rule) + " rule.");
       completeJourneyStep("blocked", "Done — blocked by the backend. Rule fired: " +
         (e.body.ruleLabel || e.body.rule) + " (" + money(demo.price) + " attempted, your maximum " +
@@ -2711,6 +2776,7 @@ $("blockedDemoBtn").addEventListener("click", async () => {
       updateSessionTx({ status:"rejected", statusLabel:"Rejected — blocked locally (backend unreachable)",
         rule: blocked.rule,
         what:"Backend unreachable; local demo rule check blocked this attempt. The backend did not govern it and no transaction exists." });
+      bumpStat("decisions", 1); bumpStat("blocked", 1);
       completeJourneyStep("blocked", "Blocked locally only — the backend was unreachable, so it did not govern this. Rule fired locally: " +
         blocked.rule + " (" + money(demo.price) + " attempted, your maximum " + money(state.rules.perTx) +
         "). Retry when the backend answers for the server-side proof.");
@@ -3550,6 +3616,7 @@ async function approvePayment(provider, amount, reason){
       remaining: decision.remainingTodayAfter,
       signable: true
     });
+    bumpStat("decisions", 1);
     logActivity("Backend approved payment", money(amount) + " to " + provider.name + " passed server rules; awaiting wallet signature, not settled.");
   } catch(e){
     if (e.body && e.body.status === "blocked"){
@@ -3562,6 +3629,7 @@ async function approvePayment(provider, amount, reason){
       updateDecisionPayment(provider.name, { status:"Blocked by spending rule — not paid",
         amountPaid:null, userApproved:true,
         rulesSatisfied:"No — " + (e.body.ruleLabel || e.body.rule) + ": " + e.body.reason });
+      bumpStat("decisions", 1); bumpStat("blocked", 1);
       logActivity("Payment blocked by backend", provider.name + " at " + money(amount) + " stopped server-side: " + (e.body.ruleLabel || e.body.rule) + ".");
       if (btn) btn.disabled = false;
       return;
@@ -3575,6 +3643,7 @@ async function approvePayment(provider, amount, reason){
       updateDecisionPayment(provider.name, { status:"Blocked by local demo rule check — not paid",
         amountPaid:null, userApproved:true,
         rulesSatisfied:"No — local check only: " + blocked.rule });
+      bumpStat("decisions", 1); bumpStat("blocked", 1);
       notice($("approveOut"), "bad", "<b>Backend unreachable — local demo check only.</b> " + blocked.message +
         '<br><span class="small">The backend did not govern this decision.</span>');
       if (btn) btn.disabled = false;
@@ -3776,7 +3845,7 @@ function recordSessionTx(partial){
   };
   state.sessionTransactions.unshift(rec);
   state.currentTxId = rec.id;
-  renderHistory();
+  renderHistory(); renderRecentTx();
   return rec;
 }
 function updateSessionTx(patch, id){
@@ -3785,7 +3854,7 @@ function updateSessionTx(patch, id){
   Object.assign(rec, patch);
   if (state.lastDecision && !rec.decision && rec.provider === state.lastDecision.recommended.name)
     rec.decision = JSON.parse(JSON.stringify(state.lastDecision));
-  renderHistory();
+  renderHistory(); renderRecentTx();
   return rec;
 }
 function txStatusChip(rec){

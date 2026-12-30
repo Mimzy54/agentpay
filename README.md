@@ -278,29 +278,41 @@ historical proof, not a payment you make now. Progress ticks are session
 state with a reset; the automatic first Assistant run on page load never
 ticks step 1. The journey card is hidden in Live mode.
 
-Below it, a premium welcome explains the three steps — discover, evaluate
-and explain, approve and pay — followed by a decision overview counted from
-actual session activity and labelled as such: providers evaluated,
-recommendations made, payments awaiting approval, and completed
-transactions, with zero counters de-emphasised rather than dressed up. The
-latest explained recommendation is shown prominently with its score, price,
-budget remaining and trade-off; a recommendation is never presented as a
+Below it, the Dashboard is a command centre. A welcome section states the
+operating mode (Demo clearly labelled), Stellar network, wallet connection
+status and decision engine, with quick actions — Ask AgentPay, Explore
+Marketplace, View Spending Rules, View Transaction History — one tap away.
+The featured recommendation follows prominently with provider, service,
+sample price, score, why AgentPay selected it, important trade-offs and a
+button to view the full decision; a recommendation is never presented as a
 payment, and approved is never presented as settled.
 
-Wallet and spending overviews sit below the intelligence layer. The connected
-Freighter wallet's USDC and XLM balances are read live from Horizon (unknown
-until a wallet connects — never estimated, and never filled with proof-account
-figures), alongside Stellar network status. Spending shows the daily
-allowance, amount spent or reserved, remaining allowance and a progress
-indicator, all from the same rules state the backend enforces. Recent
-transactions carry clear settled statuses and explorer links, and recent AI
-activity narrates what the agent has done this session.
+Wallet and spending overviews carry the financial state. The wallet card
+shows address, connection status, network and asset denomination; the
+connected Freighter wallet's USDC and XLM balances are read live from
+Horizon (unknown until a wallet connects — never estimated, and never
+filled with proof-account figures), while the demo wallet balance is the
+historical proof payer's, labelled illustrative demo evidence and not the
+user's money. Spending shows daily limit, amount spent or reserved,
+remaining allowance, payments made this session and a progress indicator,
+all from the same demo-session rules state the backend enforces (edited
+limits included; reservations can reset if the backend restarts).
 
-Demo and Live figures are kept apart. Demo counts sample-provider comparisons
-and labels the settled proof set as demo evidence; Live counts only live
-session activity, shows no live transactions until real ones exist, and never
-invents them. Quick actions — Ask AgentPay, Explore Marketplace, View
-Transactions, Manage Spending Rules — are one tap from the top of the page.
+The AI intelligence overview counts actual session activity, per
+environment, with zero counters de-emphasised rather than dressed up:
+provider evaluations, recommendations, payment decisions judged by the
+spending rules, decisions blocked by a named rule, and successful demo
+payments confirmed settled this session — the two historical settled USDC
+proof payments are named in the note, never folded into the session figure.
+Recent activity lists session payment decisions first (provider, amount,
+date, status, reference, hash only where a transaction exists), then the
+historical settled proof labelled as such, beside the session agent
+activity narration.
+
+Demo and Live figures are kept apart. Demo counts sample-provider
+comparisons and labels the settled proof set as demo evidence; Live counts
+only live session activity, shows no live transactions until real ones
+exist, and never invents them.
 
 ## Assistant
 

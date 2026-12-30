@@ -86,9 +86,10 @@ test('engine wording follows the backend response, never claims AI decided local
 });
 
 test('zero counters are labelled this session and de-emphasised', () => {
-  for (const label of ['Providers evaluated · this session',
-    'Recommendations · this session', 'Awaiting approval · this session',
-    'Decision overview — this session'])
+  for (const label of ['Provider evaluations · this session',
+    'Recommendations · this session', 'Payment decisions · this session',
+    'Blocked by spending rules · this session',
+    'AI intelligence overview — this session'])
     assert.ok(dash.includes(label), label);
   assert.match(html, /\.stat-card\.zero\{opacity:\.68\}/);
   assert.match(html, /classList\.toggle\("zero", n === 0\)/);

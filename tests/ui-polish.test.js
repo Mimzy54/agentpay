@@ -28,8 +28,10 @@ test('history has desktop table and mobile cards with copyable hashes', () => {
 });
 
 test('demo proof account is separated from the connected wallet', () => {
-  assert.match(html, /Your connected wallet \(live\)/);
-  assert.match(html, /Historical proof payer — demo evidence/);
+  assert.match(html, /Your connected wallet/);
+  assert.match(html, /id="dashWalletAddress"/);
+  assert.match(html, /Asset denomination/);
+  assert.match(html, /Demo wallet balance — historical proof payer, illustrative demo evidence/);
   assert.match(html, /Not your wallet/);
   assert.match(html, /never belong to your connected wallet/);
   assert.match(html, /DEMO EVIDENCE/);
