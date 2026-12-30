@@ -10,11 +10,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Readable } = require('node:stream');
 const handler = require('../api/[...path].js');
+const approveHandler = require('../api/payments/approve.js');
+const releaseHandler = require('../api/payments/release.js');
 
 const RECIPIENT = 'GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU';
 const ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 
-function invoke({ method = 'GET', url, headers = {}, body, preParsed = false }) {
+function invoke({ method = 'GET', url, headers = {}, body, preParsed = false, entry = handler }) {
   return new Promise((resolve, reject) => {
     const raw = body === undefined ? '' : JSON.stringify(body);
     const req = Readable.from(raw && !preParsed ? [Buffer.from(raw)] : []);
@@ -42,7 +44,7 @@ function invoke({ method = 'GET', url, headers = {}, body, preParsed = false }) 
         }
       },
     };
-    Promise.resolve(handler(req, res)).catch(reject);
+    Promise.resolve(entry(req, res)).catch(reject);
   });
 }
 
@@ -112,4 +114,42 @@ test('vercel handler: approved payment waits for wallet signature, not settled',
   assert.equal(body.allowed, true);
   assert.equal(body.settled, false);
   assert.ok(body.reservation && body.reservation.id, 'allowance is reserved');
+});
+
+test('vercel explicit payment entries exist and share reservation state', async () => {
+  // Regression: plain-Node Vercel catch-all matched one segment only, so
+  // /api/payments/approve and /release 404'd live while tests stayed green.
+  const approved = await invoke({
+    method: 'POST',
+    url: '/api/payments/approve',
+    entry: approveHandler,
+    headers: { 'idempotency-key': 'vercel-test-explicit-1' },
+    body: {
+      amount: 1.25,
+      providerId: 'clearscript',
+      recipient: RECIPIENT,
+      mode: 'demo',
+      currency: 'USDC',
+      network: 'stellar-testnet',
+      assetIssuer: ISSUER,
+      userApproved: true,
+    },
+  });
+  assert.equal(approved.status, 200);
+  assert.equal(approved.body.settled, false);
+  const reservationId = approved.body.reservation.id;
+  const released = await invoke({
+    method: 'POST',
+    url: '/api/payments/release',
+    entry: releaseHandler,
+    body: { reservationId },
+  });
+  assert.equal(released.status, 200);
+  assert.equal(released.body.reservation.status, 'released');
+  assert.equal(released.body.settled, false);
+});
+
+test('vercel.json gives every api entry the same duration budget', () => {
+  const config = require('../vercel.json');
+  assert.equal(config.functions['api/**/*.js'].maxDuration, 30);
 });
