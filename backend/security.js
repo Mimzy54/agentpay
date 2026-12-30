@@ -77,6 +77,18 @@ function checkAdminToken(req, configured) {
 
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
 
+/**
+ * Demo-session ids are browser-generated opaque identifiers (the page uses
+ * crypto.randomUUID()). They scope Demo rules/reservations only; they are
+ * not accounts, credentials, or proof of identity, and they never unlock
+ * global/Live rule changes.
+ */
+const DEMO_SESSION_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{15,127}$/;
+
+function validDemoSessionId(id) {
+  return typeof id === 'string' && DEMO_SESSION_ID_RE.test(id);
+}
+
 function validIdempotencyKey(key) {
   return typeof key === 'string' && IDEMPOTENCY_KEY_RE.test(key);
 }
@@ -339,6 +351,7 @@ module.exports = {
   adminTokenStatus,
   checkAdminToken,
   validIdempotencyKey,
+  validDemoSessionId,
   payloadFingerprint,
   validatePaymentPayload,
   createRateLimiter,

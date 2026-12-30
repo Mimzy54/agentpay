@@ -776,7 +776,7 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
 
     <div class="card mt-14" id="rulesEditor">
       <h2>Review and modify your rules</h2>
-      <p class="sub">Changes save through the backend <span class="mono">PUT /api/rules</span> and need the admin token below. If the backend refuses, the server values are reloaded so unsaved values never look saved.</p>
+      <p class="sub" id="rulesEditorNote">In Demo mode these are your <b>demo session rules</b>: changes save through the backend <span class="mono">PUT /api/rules</span> for this browser session only — no admin token needed, and global/Live rules are untouched. They live in backend memory and reset if it restarts. If the backend refuses, the server values are reloaded so unsaved values never look saved.</p>
       <div class="grid grid-rules">
         <div>
           <label for="rulePerTx">Maximum individual transaction (USDC)</label>
@@ -804,10 +804,12 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
         <div><b>Automatic payment permission</b><div class="sub">Opt-in only, off by default, and turning it on turns approval-required off. It is bounded by every limit and approved-provider rule above, enforced by the backend, and in this build your Freighter signature is still required — auto-pay never silently settles, and it is not active for Live payments while no live providers are configured.</div></div>
         <label class="switch"><input type="checkbox" id="ruleAutoPay" aria-label="Auto-pay within rules"><i></i></label>
       </div>
-      <div class="switchrow"><div><b>Admin token for rule changes</b><div class="sub">The backend refuses rule changes without its admin token. Paste it here only when you need to change rules; it is kept in this browser session only, never saved to the page or sent anywhere except the backend.</div></div></div>
-      <label for="adminToken">Backend admin token (session only)</label>
-      <div class="row"><input id="adminToken" type="password" autocomplete="off" placeholder="Paste ADMIN_TOKEN to change rules" class="flex-input">
+      <div id="adminTokenBox">
+      <div class="switchrow"><div><b>Admin token for global rule changes</b><div class="sub">Demo session rules above need no token. The token is only for changing the global rules Live mode would use; the backend refuses those changes without it. Paste it here only for that; it is kept in this browser session only, never saved to the page or sent anywhere except the backend.</div></div></div>
+      <label for="adminToken">Backend admin token (global rules only, session only)</label>
+      <div class="row"><input id="adminToken" type="password" autocomplete="off" placeholder="Paste ADMIN_TOKEN to change global rules" class="flex-input">
       <button class="btn ghost small-btn" id="adminTokenClear" type="button">Clear token</button></div>
+      </div>
       <div class="switchrow"><div><b>Backend connection</b><div class="sub" id="backendDetail">Checking for the AgentPay backend…</div></div></div>
       <label for="apiBase">Backend API address (leave empty when this page is served by the backend itself)</label>
       <div class="row"><input id="apiBase" type="url" placeholder="https://your-backend.example" class="flex-input">
@@ -1057,6 +1059,7 @@ function setMode(mode, announce){
         ? "<b>LIVE MODE.</b> No live providers are configured yet, so there is nothing real to recommend or pay here. Sample providers are hidden in Live mode — they belong to Demo."
         : "<b>DEMO MODE.</b> Sample providers, illustrative data, Stellar testnet demo payments. No real money moves.");
     logActivity("Environment switched", "Now in " + modeLabel() + " mode.");
+    loadRules(); /* Demo shows this session's rules; Live shows global rules */
   }
 }
 $("modeDemoBtn").addEventListener("click", () => setMode("demo", true));
@@ -1082,6 +1085,25 @@ function resolveApiBase(){
 state.backend.base = resolveApiBase();
 function adminToken(){
   try { return sessionStorage.getItem("agentpayAdminToken") || ""; } catch(e){ return ""; }
+}
+/* Demo-session id: a browser-generated opaque id stored in localStorage.
+   It scopes this browser's Demo rules and reservations on the backend so
+   judges can edit Demo rules without the admin token. It is not an
+   account or credential, and the backend never lets it touch global or
+   Live rules. */
+function demoSessionId(){
+  const valid = v => typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{15,127}$/.test(v);
+  try {
+    const saved = localStorage.getItem("agentpayDemoSessionId");
+    if (valid(saved)) return saved;
+  } catch(e){}
+  const id = (crypto.randomUUID ? crypto.randomUUID()
+    : "demo-" + Date.now() + "-" + Math.random().toString(36).slice(2, 14));
+  try { localStorage.setItem("agentpayDemoSessionId", id); } catch(e){}
+  return id;
+}
+function demoSessionHeaders(){
+  return { "X-AgentPay-Session": demoSessionId() };
 }
 function newIdempotencyKey(){
   try { return crypto.randomUUID(); }
@@ -1146,7 +1168,8 @@ function applyBackendRules(body){
 }
 async function loadRules(){
   try {
-    const body = await api("/api/rules");
+    const body = await api("/api/rules",
+      state.mode === "demo" ? { headers: demoSessionHeaders() } : {});
     state.backend.connected = true;
     applyBackendRules(body);
   } catch(e){
@@ -1163,18 +1186,26 @@ async function saveRules(){
     approvalRequired: state.rules.approvalRequired,
     autoPayEnabled: state.rules.autoPay
   };
+  const demo = state.mode === "demo";
   try {
     const token = adminToken();
     const body = await api("/api/rules", { method:"PUT",
-      headers: token ? { "Authorization":"Bearer " + token } : {},
+      headers: demo ? demoSessionHeaders()
+        : (token ? { "Authorization":"Bearer " + token } : {}),
       body: JSON.stringify(payload) });
     state.backend.connected = true;
     applyBackendRules(body);
-    notice($("rulesNotice"), "good", "<b>Rules saved on the backend.</b> Per-transaction maximum " + money(state.rules.perTx) +
+    notice($("rulesNotice"), "good", (demo
+      ? "<b>Demo session rules saved on the backend.</b> "
+      : "<b>Global rules saved on the backend.</b> ") +
+      "Per-transaction maximum " + money(state.rules.perTx) +
       ", daily limit " + money(state.rules.daily) + ", approved providers only " + (state.rules.approvedOnly ? "on" : "off") +
       ", approval required " + (state.rules.approvalRequired ? "on" : "off") +
-      ", auto-pay " + (state.rules.autoPay ? "on (you opted in)" : "off") + ". The server now enforces these on every payment approval.");
-    logActivity("Spending rules saved", "Backend confirmed per-transaction " + money(state.rules.perTx) + ", daily " + money(state.rules.daily) + ".");
+      ", auto-pay " + (state.rules.autoPay ? "on (you opted in)" : "off") + "." +
+      (demo
+        ? " The server now enforces these on this browser session's Demo approvals, including the blocked-payment demo below. Global and Live rules are unchanged, and demo session rules reset if the backend restarts."
+        : " The server now enforces these on every payment approval."));
+    logActivity("Spending rules saved", "Backend confirmed per-transaction " + money(state.rules.perTx) + ", daily " + money(state.rules.daily) + (demo ? " for this demo session." : "."));
   } catch(e){
     if (e.status){
       // The backend answered and refused (for example no admin token).
@@ -1186,8 +1217,8 @@ async function saveRules(){
       await loadRules();
     } else {
       state.backend.connected = false;
-      notice($("rulesNotice"), "bad", "<b>Rules were not saved on the backend.</b> " + esc(e.message) +
-        " The values on this page are local demo values only until the backend answers.");
+      notice($("rulesNotice"), "bad", "<b>Backend unreachable — rules were not saved.</b> " + esc(e.message) +
+        " The values on this page are local demo values only until the backend answers; the backend did not govern this change.");
       logActivity("Rules save failed", e.message);
     }
   }
@@ -1500,7 +1531,11 @@ function renderRulesOverview(){
     : "Auto-pay off · wallet signature still required";
   $("rulesStatusChip").textContent = state.backend.connected ? "Protection active · backend enforced" : "Protection active · local demo";
   $("rulesStatusChip").className = "status-chip " + (state.backend.connected ? "ok" : "warn");
-  $("rulesModePill").textContent = modeLabel() + (state.mode === "demo" ? " · Stellar testnet" : " · no live providers configured");
+  $("rulesModePill").textContent = modeLabel() + (state.mode === "demo" ? " session rules · Stellar testnet" : " · global rules · no live providers configured");
+  if ($("adminTokenBox")) $("adminTokenBox").style.display = state.mode === "demo" ? "none" : "";
+  if ($("rulesEditorNote")) $("rulesEditorNote").innerHTML = state.mode === "demo"
+    ? "In Demo mode these are your <b>demo session rules</b>: changes save through the backend <span class=\"mono\">PUT /api/rules</span> for this browser session only — no admin token needed, and global/Live rules are untouched. They live in backend memory and reset if it restarts. If the backend refuses, the server values are reloaded so unsaved values never look saved."
+    : "In Live mode these are the <b>global rules</b>: changes save through the backend <span class=\"mono\">PUT /api/rules</span> and need the admin token below. Demo session edits never change them. If the backend refuses, the server values are reloaded so unsaved values never look saved.";
   $("protectionTitle").textContent = state.rules.approvalRequired
     ? "Your spending is protected — you approve every payment"
     : (state.rules.autoPay ? "Bounded auto-pay is on — limits still protect you" : "Your spending is protected");
@@ -1510,7 +1545,9 @@ function renderRulesOverview(){
     (state.rules.approvalRequired ? "approval required before paying, auto-pay off" :
       state.rules.autoPay ? "automatic payment opted in within these rules" : "automatic payment off") +
     ". Every payment still needs your wallet signature, and Horizon confirmation is the only settlement proof." +
-    (state.backend.connected ? " The backend enforces these server-side." : " The backend is unreachable, so these are local demo values until it answers.");
+    (state.backend.connected
+      ? (state.mode === "demo" ? " The backend enforces these demo session rules server-side for this browser." : " The backend enforces these global rules server-side.")
+      : " The backend is unreachable, so these are local demo values until it answers.");
   const rows = [
     ["daily","Daily spending limit","Total the agent may spend or reserve in one day",money(state.rules.daily),"ruleDaily"],
     ["perTx","Maximum individual transaction","Any single payment above this is blocked by name",money(state.rules.perTx),"rulePerTx"],
@@ -1627,7 +1664,7 @@ $("adminToken").addEventListener("input", () => {
 $("adminTokenClear").addEventListener("click", () => {
   $("adminToken").value = "";
   try { sessionStorage.removeItem("agentpayAdminToken"); } catch(e){}
-  notice($("rulesNotice"), "info", "<b>Admin token cleared</b> from this browser session. Rule changes will be refused until it is entered again.");
+  notice($("rulesNotice"), "info", "<b>Admin token cleared</b> from this browser session. Demo session rules still save without it; global rule changes will be refused until it is entered again.");
 });
 
 /* The rule check every payment must pass. Returns null if allowed,
@@ -1659,7 +1696,7 @@ $("blockedDemoBtn").addEventListener("click", async () => {
     status:"pending", statusLabel:"Pending — rule check running" });
   try {
     const decision = await api("/api/payments/approve", { method:"POST",
-      headers: { "Idempotency-Key": newIdempotencyKey() },
+      headers: { "Idempotency-Key": newIdempotencyKey(), ...demoSessionHeaders() },
       body: JSON.stringify({ amount:demo.price, provider:demo.name, providerId:demo.id,
         recipient: PROVIDER_ACCT, mode:"demo", currency:"USDC",
         network:"stellar-testnet", assetCode:"USDC", assetIssuer:USDC_ISSUER,
@@ -2482,7 +2519,8 @@ async function approvePayment(provider, amount, reason){
   if (btn) btn.disabled = true;
   try {
     const decision = await api("/api/payments/approve", { method:"POST",
-      headers: { "Idempotency-Key": state.approvalKey || newIdempotencyKey() },
+      headers: { "Idempotency-Key": state.approvalKey || newIdempotencyKey(),
+        ...(state.mode === "demo" ? demoSessionHeaders() : {}) },
       body: JSON.stringify({ amount, provider:provider.name, providerId:provider.id || "",
         recipient: provider.recipient || PROVIDER_ACCT, mode: state.mode,
         currency:"USDC", network:"stellar-testnet", assetCode:"USDC",
@@ -2585,6 +2623,7 @@ function showReceipt(provider, amount, r){
       const id = state.reservationId; state.reservationId = null;
       try {
         const rel = await api("/api/payments/release", { method:"POST",
+          headers: demoSessionHeaders(),
           body: JSON.stringify({ reservationId: id }) });
         if (typeof rel.reservedToday === "number"){ state.spentToday = rel.reservedToday; renderAllowance(); }
         logActivity("Reservation released", "Walked away before signing; the reserved amount no longer counts against today's limit.");

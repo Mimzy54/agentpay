@@ -8,7 +8,9 @@
  *   POST /api/payments/approve  catalogue + spending-rule gate (idempotent)
  *   POST /api/payments/release  release an unused approval reservation
  *   GET  /api/rules             current rules + today's reserved total
- *   PUT  /api/rules             rule update — ADMIN_TOKEN required
+ *   PUT  /api/rules             global rule update — ADMIN_TOKEN required;
+ *                               with X-AgentPay-Session, Demo-session
+ *                               rule update (no admin token, Demo only)
  *   POST /api/ai                assistant turn (local engine; model phrases
  *                               the reply only if AI_API_KEY is configured)
  *
@@ -16,9 +18,12 @@
  *  - The browser is not trusted. Payment approval re-validates provider,
  *    amount, recipient, mode and asset against the server catalogue
  *    (backend/security.js); edited payloads are refused by name.
- *  - Rule changes need ADMIN_TOKEN from the backend environment,
- *    compared in constant time. Unset/short token = rule changes disabled
- *    (fail closed), never silently open.
+ *  - Global rule changes need ADMIN_TOKEN from the backend environment,
+ *    compared in constant time. Unset/short token = global rule changes
+ *    disabled (fail closed), never silently open. A browser-generated
+ *    X-AgentPay-Session id instead scopes editable Demo rules and
+ *    reservations to that one demo session; it cannot change global or
+ *    Live rules.
  *  - Approvals require an idempotency key; a retry returns the original
  *    decision and never reserves the daily allowance twice.
  *  - Approved amounts are reserved against the daily limit until they
@@ -30,10 +35,11 @@
  *    A passing payment is "approved-pending-wallet-signature", never
  *    settled; signing happens in the user's own wallet.
  *
- * Honest limits: rules, reservations, idempotency records and rate-limit
- * counters live in memory and reset on restart, and there is one shared
- * rule set, not per-user accounts. That suits a testnet demo. Production
- * needs a persistent store (see README) before real money is involved.
+ * Honest limits: global and Demo-session rules, reservations, idempotency
+ * records and rate-limit counters live in memory and reset on restart or
+ * serverless cold start. Demo sessions are capped and expire; they are not
+ * per-user accounts. That suits a testnet demo. Production needs a
+ * persistent store (see README) before real money is involved.
  */
 
 const http = require('node:http');
@@ -48,12 +54,15 @@ const {
   adminTokenStatus,
   checkAdminToken,
   validIdempotencyKey,
+  validDemoSessionId,
   payloadFingerprint,
   validatePaymentPayload,
   createRateLimiter,
 } = require('./security');
 
 const MAX_BODY_BYTES = 64 * 1024;
+const MAX_DEMO_SESSIONS = 1000;
+const DEMO_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const RESERVATION_TTL_MS = 15 * 60 * 1000;
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_CORS_ORIGINS = [
@@ -62,9 +71,18 @@ const DEFAULT_CORS_ORIGINS = [
   'http://127.0.0.1:8787',
 ];
 
-function createState() {
+function cloneRules(rules = DEFAULT_RULES) {
+  return { ...rules, approvedProviders: [...rules.approvedProviders] };
+}
+
+/**
+ * One rule scope: the global scope, or one Demo session's scope. Both have
+ * the same shape so the approval gate, reservations and idempotency code
+ * run unchanged against whichever scope governs a request.
+ */
+function createScope(rules = DEFAULT_RULES) {
   return {
-    rules: { ...DEFAULT_RULES, approvedProviders: [...DEFAULT_RULES.approvedProviders] },
+    rules: cloneRules(rules),
     // reservationId -> { id, amount, providerId, provider, mode, status,
     //                    createdAt, expiresAt, date }
     // status: reserved | released | expired. Only "reserved" and unexpired
@@ -73,6 +91,73 @@ function createState() {
     // idempotencyKey -> { fingerprint, status, body, createdAt }
     idempotency: new Map(),
   };
+}
+
+function createState() {
+  return {
+    ...createScope(),
+    // demoSessionId -> { ...createScope(), createdAt, lastSeenAt }
+    // Demo only, in memory, capped and expiring (see getDemoSession).
+    sessions: new Map(),
+  };
+}
+
+/** Read the optional Demo-session header; absent and invalid differ. */
+function demoSessionHeader(req) {
+  const raw = req.headers['x-agentpay-session'];
+  if (raw === undefined) return { present: false, id: null, valid: true };
+  const id = String(raw).trim();
+  return { present: true, id, valid: validDemoSessionId(id) };
+}
+
+function invalidSessionBody() {
+  return {
+    error: 'invalid_demo_session',
+    message:
+      'X-AgentPay-Session must be a browser-generated session id ' +
+      '(16-128 characters: letters, digits, dot, underscore, colon or hyphen). ' +
+      'Demo session rules were not read or changed.',
+  };
+}
+
+/**
+ * Fetch or create one Demo session scope, seeded from the default rules.
+ * Expired sessions are swept on access and the map is capped by evicting
+ * the least-recently-seen session, so session ids cannot grow memory
+ * without bound. A cold start simply forgets every session; the page then
+ * reloads default Demo rules and says so through the storage note.
+ */
+function getDemoSession(state, id, options = {}, now = Date.now()) {
+  if (!state.sessions) state.sessions = new Map();
+  const ttl = options.demoSessionTtlMs ?? DEMO_SESSION_TTL_MS;
+  const cap = Math.max(1, options.maxDemoSessions ?? MAX_DEMO_SESSIONS);
+  for (const [key, session] of state.sessions) {
+    if (key !== id && now - session.lastSeenAt > ttl) state.sessions.delete(key);
+  }
+  let session = state.sessions.get(id);
+  if (session && now - session.lastSeenAt > ttl) {
+    state.sessions.delete(id);
+    session = null;
+  }
+  if (!session) {
+    while (state.sessions.size >= cap) {
+      let oldestKey = null;
+      let oldestSeen = Infinity;
+      for (const [key, candidate] of state.sessions) {
+        if (candidate.lastSeenAt < oldestSeen) {
+          oldestSeen = candidate.lastSeenAt;
+          oldestKey = key;
+        }
+      }
+      if (oldestKey === null) break;
+      state.sessions.delete(oldestKey);
+    }
+    session = { ...createScope(), createdAt: now, lastSeenAt: now };
+    state.sessions.set(id, session);
+  } else {
+    session.lastSeenAt = now;
+  }
+  return session;
 }
 
 function todayUtc(now = Date.now()) {
@@ -108,15 +193,15 @@ function reservedToday(state, now = Date.now()) {
   return Math.round(total * 1e7) / 1e7;
 }
 
-function reservationSummary(state, now = Date.now()) {
-  const reserved = sweepState(state, now);
+function reservationSummary(scope, now = Date.now()) {
+  const reserved = sweepState(scope, now);
   return {
     reservedToday: reserved,
     remainingToday: Math.max(
       0,
-      Math.round((state.rules.dailyLimit - reserved) * 1e7) / 1e7
+      Math.round((scope.rules.dailyLimit - reserved) * 1e7) / 1e7
     ),
-    activeReservations: [...state.reservations.values()].filter(
+    activeReservations: [...scope.reservations.values()].filter(
       (r) => r.status === 'reserved' && r.expiresAt > now
     ).length,
     reservationTtlMinutes: RESERVATION_TTL_MS / 60000,
@@ -135,7 +220,7 @@ function corsHeaders(req, options) {
   const headers = {
     'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
     'Access-Control-Allow-Headers':
-      'Content-Type, Authorization, X-Admin-Token, Idempotency-Key',
+      'Content-Type, Authorization, X-Admin-Token, X-AgentPay-Session, Idempotency-Key',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -304,6 +389,7 @@ function healthBody(state, options) {
       'configured',
     reservedToday: summary.reservedToday,
     remainingToday: summary.remainingToday,
+    demoSessionRules: true,
     storage: 'in-memory; resets when the backend restarts or the serverless instance cold-starts',
     timestamp: new Date().toISOString(),
   };
@@ -514,13 +600,19 @@ function createHandler(state = createState(), options = {}) {
       }
 
       if (path === '/api/rules' && req.method === 'GET') {
+        const session = demoSessionHeader(req);
+        if (!session.valid) return sendJson(req, res, 400, invalidSessionBody(), options);
+        const scope = session.present ? getDemoSession(state, session.id, options) : state;
         return sendJson(req, res, 200, {
-          rules: state.rules,
-          ...reservationSummary(state),
+          rules: scope.rules,
+          scope: session.present ? 'demo-session' : 'global',
+          ...reservationSummary(scope),
           adminConfigured:
             adminTokenStatus(options.adminToken ?? process.env.ADMIN_TOKEN) ===
             'configured',
-          storage: 'in-memory; resets when the backend restarts or the serverless instance cold-starts',
+          storage: session.present
+            ? 'demo-session rules in memory; reset when the backend restarts or the serverless instance cold-starts'
+            : 'in-memory; resets when the backend restarts or the serverless instance cold-starts',
         }, options);
       }
 
@@ -532,22 +624,35 @@ function createHandler(state = createState(), options = {}) {
             message: 'Too many rule-change attempts. Wait a moment and try again.',
           }, options, { 'Retry-After': String(limited.retryAfterSeconds) });
         }
-        const auth = checkAdminToken(req, options.adminToken ?? process.env.ADMIN_TOKEN);
-        if (!auth.ok) {
-          return sendJson(req, res, auth.status, {
-            error: auth.error,
-            message: auth.message,
-          }, options);
+        const session = demoSessionHeader(req);
+        if (!session.valid) return sendJson(req, res, 400, invalidSessionBody(), options);
+        // With a Demo-session id this edits only that session's Demo rules
+        // and needs no admin token. Without one it is the global rule set
+        // (the one Live would use) and stays admin-token protected,
+        // fail closed. A session id can never reach the global scope.
+        const scope = session.present ? getDemoSession(state, session.id, options) : state;
+        if (!session.present) {
+          const auth = checkAdminToken(req, options.adminToken ?? process.env.ADMIN_TOKEN);
+          if (!auth.ok) {
+            return sendJson(req, res, auth.status, {
+              error: auth.error,
+              message: auth.message,
+            }, options);
+          }
         }
         const body = await readJsonBody(req);
-        const { ok, errors, rules } = validateRules(body, state.rules);
+        const { ok, errors, rules } = validateRules(body, scope.rules);
         if (!ok) {
           return sendJson(req, res, 400, { error: 'invalid_rules', errors }, options);
         }
-        state.rules = rules;
+        scope.rules = rules;
         return sendJson(req, res, 200, {
-          rules: state.rules,
-          ...reservationSummary(state),
+          rules: scope.rules,
+          scope: session.present ? 'demo-session' : 'global',
+          ...reservationSummary(scope),
+          storage: session.present
+            ? 'demo-session rules in memory; reset when the backend restarts or the serverless instance cold-starts'
+            : 'in-memory; resets when the backend restarts or the serverless instance cold-starts',
         }, options);
       }
 
@@ -606,6 +711,26 @@ function createHandler(state = createState(), options = {}) {
           }, options, { 'Retry-After': String(limited.retryAfterSeconds) });
         }
         const body = await readJsonBody(req);
+        const session = demoSessionHeader(req);
+        if (!session.valid) {
+          return sendJson(req, res, 400, {
+            status: 'blocked',
+            allowed: false,
+            settled: false,
+            rule: 'invalid_demo_session',
+            ruleLabel: 'Valid Demo session',
+            reason: invalidSessionBody().message,
+          }, options);
+        }
+        // Session rules govern Demo approvals only. A Live approval (which
+        // this build refuses for lack of live providers) and a sessionless
+        // approval always use the global scope, so editing Demo rules can
+        // never loosen Live.
+        const scope =
+          session.present && (body.mode === undefined || body.mode === 'demo')
+            ? getDemoSession(state, session.id, options)
+            : state;
+        const rulesScope = scope === state ? 'global' : 'demo-session';
 
         const idempotencyKey =
           req.headers['idempotency-key'] || body.idempotencyKey || '';
@@ -623,7 +748,7 @@ function createHandler(state = createState(), options = {}) {
 
         // From here to the reservation there is no await: in Node's single
         // thread, check-and-reserve is atomic against parallel approvals.
-        sweepState(state);
+        sweepState(scope);
         const fingerprint = payloadFingerprint({
           amount: body.amount ?? null,
           providerId: body.providerId ?? null,
@@ -638,7 +763,7 @@ function createHandler(state = createState(), options = {}) {
             body.approvedByUser === true ||
             body.approvalConfirmed === true,
         });
-        const prior = state.idempotency.get(idempotencyKey);
+        const prior = scope.idempotency.get(idempotencyKey);
         if (prior) {
           if (prior.fingerprint !== fingerprint) {
             return sendJson(req, res, 409, {
@@ -658,7 +783,8 @@ function createHandler(state = createState(), options = {}) {
         }
 
         const record = (status, decision) => {
-          state.idempotency.set(idempotencyKey, {
+          decision.rulesScope = rulesScope;
+          scope.idempotency.set(idempotencyKey, {
             fingerprint,
             status,
             body: decision,
@@ -679,7 +805,7 @@ function createHandler(state = createState(), options = {}) {
         // The server's reservation total is authoritative. A client-sent
         // spentToday is ignored: the browser cannot talk the daily limit
         // down (or up) by reporting a convenient number.
-        const spentToday = reservedToday(state);
+        const spentToday = reservedToday(scope);
         const decision = evaluatePayment(
           {
             amount,
@@ -691,7 +817,7 @@ function createHandler(state = createState(), options = {}) {
               body.approvalConfirmed === true,
             spentToday,
           },
-          state.rules
+          scope.rules
         );
         decision.mode = mode;
         decision.providerId = provider.id;
@@ -712,7 +838,7 @@ function createHandler(state = createState(), options = {}) {
             expiresAt: now + RESERVATION_TTL_MS,
             date: todayUtc(now),
           };
-          state.reservations.set(reservation.id, reservation);
+          scope.reservations.set(reservation.id, reservation);
           decision.reservation = {
             id: reservation.id,
             status: 'reserved',
@@ -723,22 +849,30 @@ function createHandler(state = createState(), options = {}) {
               'Release it with POST /api/payments/release if you walk away; it expires on its own otherwise.',
           };
         }
-        Object.assign(decision, reservationSummary(state));
+        decision.rulesScope = rulesScope;
+        Object.assign(decision, reservationSummary(scope));
         return record(decision.allowed ? 200 : 403, decision);
       }
 
       if (path === '/api/payments/release' && req.method === 'POST') {
         const body = await readJsonBody(req);
-        sweepState(state);
+        const session = demoSessionHeader(req);
+        if (!session.valid) return sendJson(req, res, 400, invalidSessionBody(), options);
+        // Reservations live in the scope that created them; the page sends
+        // its Demo-session id so a Demo reservation is released from its
+        // own session, never from another visitor's allowance.
+        const scope = session.present ? getDemoSession(state, session.id, options) : state;
+        sweepState(scope);
         const reservationId =
           typeof body.reservationId === 'string' ? body.reservationId : '';
-        const reservation = state.reservations.get(reservationId);
+        const reservation = scope.reservations.get(reservationId);
         if (!reservation) {
           return sendJson(req, res, 404, {
             error: 'reservation_not_found',
             message:
               'No reservation with that id. It may have expired, been released, or the backend restarted (reservations are in memory).',
-            ...reservationSummary(state),
+            ...reservationSummary(scope),
+            rulesScope: session.present ? 'demo-session' : 'global',
           }, options);
         }
         // Releasing is idempotent: a second release reports the same state
@@ -757,7 +891,8 @@ function createHandler(state = createState(), options = {}) {
           message: alreadyReleased
             ? 'That reservation was already released or expired; allowance is unchanged.'
             : 'Reservation released. The amount no longer counts against today\'s daily limit. Nothing was settled by releasing it.',
-          ...reservationSummary(state),
+          ...reservationSummary(scope),
+            rulesScope: session.present ? 'demo-session' : 'global',
         }, options);
       }
 
@@ -813,8 +948,8 @@ if (require.main === module) {
     const admin = adminTokenStatus(process.env.ADMIN_TOKEN);
     console.log(
       admin === 'configured'
-        ? 'Rule changes protected by ADMIN_TOKEN.'
-        : 'ADMIN_TOKEN not set (or too short): rule changes are disabled until it is set in the backend environment.'
+        ? 'Global rule changes protected by ADMIN_TOKEN; Demo-session rules editable per browser session.'
+        : 'ADMIN_TOKEN not set (or too short): global rule changes are disabled; Demo-session rules remain editable per browser session.'
     );
   });
 }
@@ -823,8 +958,12 @@ module.exports = {
   createHandler,
   createServer,
   createState,
+  createScope,
+  getDemoSession,
   reservedToday,
   sweepState,
   USDC_ISSUER_TESTNET,
   RESERVATION_TTL_MS,
+  MAX_DEMO_SESSIONS,
+  DEMO_SESSION_TTL_MS,
 };
