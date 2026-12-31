@@ -32,9 +32,9 @@ const LANGUAGES = [
 function parseBudgetDetailed(text) {
   const s = String(text || '');
   const patterns = [
-    /\$\s?(\d+(?:\.\d{1,2})?)/,
-    /(\d+(?:\.\d{1,2})?)\s*(?:dollars?|usd|usdc)\b/i,
-    /(?:budget|max(?:imum)?|under|up to|no more than|at most|spend)\D{0,16}?(\d+(?:\.\d{1,2})?)/i,
+    /\$\s?(\d+(?:\.\d{1,7})?)/,
+    /(\d+(?:\.\d{1,7})?)\s*(?:dollars?|usd|usdc)\b/i,
+    /(?:budget|max(?:imum)?|under|up to|no more than|at most|spend)\D{0,16}?(\d+(?:\.\d{1,7})?)/i,
   ];
   for (const pattern of patterns) {
     const match = s.match(pattern);
@@ -44,6 +44,13 @@ function parseBudgetDetailed(text) {
     }
   }
   return null;
+}
+
+function formatMoney(v) {
+  const n = Number(v);
+  return '$' + (Math.abs(n) < 0.01 && n !== 0
+    ? n.toFixed(7).replace(/0+$/, '').replace(/\.$/, '')
+    : n.toFixed(2));
 }
 
 /** Constraints the user actually stated — nothing inferred beyond words. */
@@ -106,7 +113,7 @@ function describeConstraints(constraints) {
 }
 
 function isTrustQuestion(text) {
-  return /why should i trust|can i trust|why trust|trust this|is this (?:recommendation )?(?:reliable|honest)/i.test(
+  return /why should i trust|can i trust (?:this|that|the) (?:recommendation|choice|provider)|why trust (?:this|that|the) (?:recommendation|choice)|trust this recommendation|is this (?:recommendation )?(?:reliable|honest)/i.test(
     String(text || '')
   );
 }
@@ -129,12 +136,13 @@ function trustExplanation(recommendation) {
   const runner = (recommendation.providers || []).find((p) => p.id !== best.id);
   const parts = [
     `Because the working is shown, not hidden. ${best.name} scored ${best.score}/100 ` +
-      'on published weights (price value 30%, quality 25%, reliability 20%, ' +
-      'availability 15%, fit 10%), applied identically to every provider in the table.',
+      (best.scoreBasis ? `(${best.scoreBasis})` :
+        'on published weights (price value 30%, quality 25%, reliability 20%, availability 15%, fit 10%)') +
+      ', applied identically to every provider in the table.',
   ];
   if (runner) {
     parts.push(
-      `The next option, ${runner.name}, scored ${runner.score}/100 at $${runner.price.toFixed(2)}` +
+      `The next option, ${runner.name}, scored ${runner.score}/100 at ${runner.priceLabel || formatMoney(runner.price)}` +
         (runner.eligible
           ? ', so you can see exactly what you would gain and lose by choosing it instead.'
           : ', and it was not eligible for this request, which is why it stayed visible but was not recommended.')
@@ -147,7 +155,7 @@ function trustExplanation(recommendation) {
     `Evidence: ${best.evidence.source}. ${best.evidence.note} ` +
       'Payment approval is checked again on the backend against your spending rules, ' +
       'and nothing settles without your wallet signature. Trust the method and the ' +
-      'checkable proof; do not trust the sample scores as a real provider\u2019s record.'
+      best.sample === false ? 'checkable proof. No quality or reliability score is claimed for this live service because none is published.' : 'checkable proof; do not trust the sample scores as a real provider\u2019s record.'
   );
   return parts.join(' ');
 }
@@ -159,7 +167,8 @@ function followUpIntent(text) {
   if (/alternative|other option|second (choice|best)|runner.?up|what else|anything cheaper/.test(t)) return 'alternatives';
   if (/what.*(risk|disadvantage|trade.?off|downside|weakness)|risks? (of|with) (that|this|it)|disadvantages? of/.test(t)) return 'risk';
   if (/how much|what.*(cost|price|charge)|price of (that|this|it)/.test(t)) return 'price';
-  if (/next step|how do i (pay|approve|proceed)|what happens next|proceed/.test(t)) return 'next';
+  if (/compare (it|that|this) (with|to)|versus| vs\b/.test(t)) return 'compare';
+  if (/^what next\??$|next step|how do i (pay|approve|proceed)|what happens next|proceed/.test(t)) return 'next';
   return null;
 }
 
@@ -170,7 +179,12 @@ function asText(v) {
 
 /** Answer a follow-up from the previous recommendation in context.
  *  Only recorded evidence is used; nothing is invented. */
-function followUpExplanation(intent, recommendation) {
+function textIncludesService(text, provider) {
+  const t = String(text || '').toLowerCase();
+  return (provider.keywords || []).some((k) => t.includes(k)) ||
+    t.includes(String(provider.name || '').toLowerCase().replace(/^asm /, ''));
+}
+function followUpExplanation(intent, recommendation, requestText = '') {
   const best = recommendation && recommendation.recommended;
   if (!best) {
     return 'I do not have a previous recommendation in this conversation to explain yet. ' +
@@ -195,13 +209,28 @@ function followUpExplanation(intent, recommendation) {
       ' Those trade-offs were part of the decision, not hidden after it.';
   }
   if (intent === 'price') {
-    return `${best.name} costs ${price}${best.unit ? ' ' + best.unit : ''}` +
-      (recommendation.budget ? `, inside your $${Number(recommendation.budget).toFixed(2)} maximum budget.` : '.') +
+    const budget = recommendation.budget;
+    const relation = budget === null || budget === undefined ? '.' :
+      best.price <= budget ? `, inside your ${formatMoney(budget)} maximum budget.` :
+      `, which is over your ${formatMoney(budget)} maximum budget, so it must not proceed to signing.`;
+    return `${best.name} costs ${price}${best.unit ? ' ' + best.unit : ''}` + relation +
       ' Nothing is paid until you approve and sign in your wallet.';
+  }
+  if (intent === 'compare') {
+    const named = providers.find((x) => x.id !== best.id &&
+      textIncludesService(requestText, x));
+    const other = named || runner;
+    if (!other) return `${best.name} was the only provider evaluated, so there is nothing to compare it with.`;
+    return `${best.name}: ${price}${best.unit ? ' ' + best.unit : ''}, score ${best.score}/100, ${best.service}. ` +
+      `${other.name}: ${other.priceLabel || formatMoney(other.price)}${other.unit ? ' ' + other.unit : ''}, score ${other.score}/100, ${other.service}. ` +
+      `For your previous request, ${best.name} ranked first on fit; price alone does not make the other service a substitute because they do different jobs. ` +
+      `Risk for ${best.name}: ${best.risk || asText(best.disadvantages)}`;
   }
   if (intent === 'next') {
     return `Next, review the payment for ${best.name} at ${price}. AgentPay checks your spending rules on the backend first; ` +
-      'if they pass, you sign in your own wallet. Approval alone never settles a payment.';
+      (best.sample === false
+        ? 'then it verifies the real 402 challenge, asks for explicit real-money confirmation, and Freighter signs the x402 authorisation. Albedo cannot sign x402. Approval alone never settles a payment.'
+        : 'if they pass, you sign in your own wallet. Approval alone never settles a payment.');
   }
   // why
   const parts = [`I chose ${best.name} at ${price} for your previous request.`];
@@ -228,7 +257,7 @@ function liveNoMatchReply(parsed, catalogue, recommendation) {
   const names = providers.map((x) => `${x.name} (${x.priceLabel} per call)`).join(', ');
   const wanted = parsed.category ? parsed.category.toLowerCase().replace(/^ai /, '') : null;
   const budgetNote = parsed.budget !== null && parsed.budget !== undefined
-    ? ` Your $${Number(parsed.budget).toFixed(2)} budget is not the problem — every live service costs far less than that, so relaxing the budget would not help.`
+    ? ` Your ${formatMoney(parsed.budget)} budget is not the problem — every live service costs far less than that, so relaxing the budget would not help.`
     : '';
   return (wanted
     ? `There is no ${wanted} service in Live Mode right now. `
@@ -252,14 +281,15 @@ function assist({ request = '', mode = 'demo', context = null, liveCatalogue = n
     context && typeof context === 'object' ? context.recommendation : null;
 
   const intent = followUpIntent(text);
-  const looksLikeNewRequest = Boolean(parseRequest(text).category) &&
+  const namedLiveService = /dex depth|path quote|issuer risk|seller quality|x402 ping|market data|convert|token safe|trust this seller/.test(text.toLowerCase());
+  const looksLikeNewRequest = (Boolean(parseRequest(text).category) || namedLiveService) &&
     !/that|this|it\b|previous|recommendation/.test(text.toLowerCase());
   if (intent && !looksLikeNewRequest) {
     return {
       status: 'follow_up',
       engine: 'local',
       engineLabel: LOCAL_ENGINE_LABEL,
-      reply: followUpExplanation(intent, previousRecommendation),
+      reply: followUpExplanation(intent, previousRecommendation, text),
       parsed: parseRequest(text),
       recommendation: previousRecommendation || null,
     };
@@ -291,6 +321,33 @@ function assist({ request = '', mode = 'demo', context = null, liveCatalogue = n
           ((liveCatalogue && liveCatalogue.error) || 'Try again in a moment, or switch to Demo mode for the labelled sample catalogue on Stellar testnet.'),
         parsed: parsedLive,
         recommendation: null,
+      };
+    }
+    const lower = text.toLowerCase();
+    const catalogueIntent = /cheapest|lowest price|list (all )?(live )?services|compare all|what (live )?services|what can (you|i) (do|buy)|catalogue|catalog/.test(lower);
+    const ambiguous = /^(help me )?(buy|find|get) something( useful)?\??$|^something useful\??$|^help\??$/.test(lower.trim());
+    if (catalogueIntent || ambiguous) {
+      const ranked = [...liveCatalogue.providers].sort((a, b) => a.price - b.price);
+      const cheapest = ranked[0];
+      const lines = ranked.map((x) => `${x.name} — ${x.priceLabel} per call: ${x.service}`).join('; ');
+      const recommendation = recommendLive(liveCatalogue, {
+        request: catalogueIntent && /cheapest|lowest/.test(lower) ? 'x402 ping' : text,
+        budget: parsedLive.budget,
+      });
+      recommendation.providers = ranked.map((x) => recommendation.providers.find((y) => y.id === x.id) || x);
+      recommendation.recommended = /cheapest|lowest/.test(lower)
+        ? recommendation.providers.find((x) => x.id === cheapest.id) : null;
+      recommendation.explanation = lines;
+      return {
+        status: ambiguous ? 'needs_clarification' : 'catalogue',
+        engine: 'local', engineLabel: LOCAL_ENGINE_LABEL,
+        reply: ambiguous
+          ? `I can help, but Live Mode currently has five specific Stellar services, so I need your goal rather than guessing: ${lines}. Which job do you need — market depth, a conversion quote, issuer safety, seller trust, or a payment test?`
+          : /cheapest|lowest/.test(lower)
+            ? `The cheapest live service is ${cheapest.name} at ${cheapest.priceLabel} per call. It only confirms a settled x402 payment; it is not a substitute for the data services. Full live catalogue by price: ${lines}.`
+            : `Here is the complete verified Live catalogue, cheapest first: ${lines}. These do different jobs, so compare by the job you need, not price alone. No ratings are published, so AgentPay does not invent quality scores.`,
+        questions: ambiguous ? ['Which live job do you need: DEX depth, path quote, issuer risk, seller quality, or x402 ping?'] : undefined,
+        parsed: parsedLive, recommendation,
       };
     }
     const recommendation = recommendLive(liveCatalogue, {
@@ -366,7 +423,7 @@ function assist({ request = '', mode = 'demo', context = null, liveCatalogue = n
   const constraintNotes = describeConstraints(parsed.constraints);
   const understood =
     `Understood: ${parsed.category.toLowerCase()}, maximum budget ` +
-    `$${parsed.budget.toFixed(2)}` +
+    formatMoney(parsed.budget) +
     (constraintNotes.length ? `, with ${constraintNotes.join(', ')}` : '') +
     '. ';
 

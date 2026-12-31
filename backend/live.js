@@ -42,11 +42,11 @@ const NAME_BY_PATH = {
   '/seller-quality': 'ASM Seller Quality',
 };
 const KEYWORDS_BY_PATH = {
-  '/hello': ['hello', 'ping', 'test payment', 'check payment', 'x402 test'],
-  '/dex-depth': ['dex', 'order book', 'order-book', 'depth', 'spread', 'bids', 'asks', 'liquidity'],
-  '/path-quote': ['path', 'quote', 'swap quote', 'exchange rate', 'convert', 'strict-send', 'strict send'],
-  '/issuer-risk': ['issuer', 'risk', 'anchor', 'stellar.toml', 'trustline risk', 'asset risk'],
-  '/seller-quality': ['seller', 'quality score', 'seller quality', 'reputation', 'trust score'],
+  '/hello': ['hello', 'ping', 'test payment', 'check payment', 'x402 test', 'payment test', 'test x402'],
+  '/dex-depth': ['dex', 'order book', 'order-book', 'depth', 'spread', 'bids', 'asks', 'liquidity', 'market data', 'orderbook', 'trading pair', 'market depth'],
+  '/path-quote': ['path', 'quote', 'swap quote', 'exchange rate', 'convert', 'strict-send', 'strict send', 'conversion', 'how much will i receive', 'swap'],
+  '/issuer-risk': ['issuer', 'risk', 'anchor', 'stellar.toml', 'trustline risk', 'asset risk', 'token safe', 'is this token', 'asset safe', 'scam', 'trust this asset', 'token risk'],
+  '/seller-quality': ['seller', 'quality score', 'seller quality', 'reputation', 'trust score', 'website trust', 'seller trust', 'trust this seller', 'vendor quality'],
 };
 
 let cache = null; // { at, catalogue }
@@ -263,8 +263,11 @@ function recommendLive(catalogue, { request = '', budget = null } = {}) {
     // and real manifest price relative to the live catalogue. No
     // quality/reliability score is invented — none is published.
     const fitScore = Math.round((rel / maxRelevance) * 100);
+    // Ratio-based, not min-max: with prices 0.001 vs 0.005, min-max
+    // would score every 0.005 service 0 on price, which reads as
+    // "worthless" rather than "five times the cheapest ping".
     const priceScore = maxPrice === minPrice ? 100
-      : Math.round((1 - (p.price - minPrice) / (maxPrice - minPrice)) * 100);
+      : Math.round(100 * Math.sqrt(minPrice / p.price));
     return {
       ...p,
       relevance: rel,
@@ -312,7 +315,7 @@ function recommendLive(catalogue, { request = '', budget = null } = {}) {
         ' Risk: ' + recommended.risk +
         ' Your spending rules and wallet signature still gate any payment; nothing is paid by recommending.'
       : 'No live service clearly matches that request' +
-        (budget !== null ? ' within your $' + Number(budget).toFixed(2) + ' budget' : '') +
+        (budget !== null ? ' within your $' + Number(budget).toFixed(7).replace(/0+$/, '').replace(/\.$/, '') + ' budget' : '') +
         '. The live services that do exist are listed with their real prices — AgentPay will not dress a weak match up as a recommendation.';
   return {
     mode: 'live',

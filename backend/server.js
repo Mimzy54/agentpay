@@ -554,7 +554,8 @@ async function handleAi(req, res, body, options) {
   // evidence statements, not prose to rephrase: a model rewording them
   // produced generic replies (e.g. suggesting a bigger budget when the
   // live catalogue simply has no such service). Return them as written.
-  if (['follow_up', 'trust_explanation', 'live_blocked'].includes(turn.status) ||
+  if (['follow_up', 'trust_explanation', 'live_blocked', 'catalogue'].includes(turn.status) ||
+      (mode === 'live' && turn.status === 'needs_clarification') ||
       (mode === 'live' && turn.status === 'no_match')) {
     return sendJson(req, res, 200, {
       ...turn, engine: 'ai+local',
@@ -585,7 +586,10 @@ async function handleAi(req, res, body, options) {
               'Never invent providers, prices, reviews, scores or availability. Sample data ' +
               'must stay labelled sample. Keep it professional and concise. ' +
               'Reply in plain text only: no JSON, no markdown, no code fences, ' +
-              'and do not repeat the evidence structure back.',
+              'maximum 140 words, do not repeat endpoint or payTo unless asked, ' +
+              'state price, why it fits, one trade-off and next step. ' +
+              'For live services never claim quality, reliability or reviews. ' +
+              'Do not repeat the evidence structure back.',
           },
           {
             role: 'user',
@@ -596,6 +600,7 @@ async function handleAi(req, res, body, options) {
                 parsed: turn.parsed,
                 reply: turn.reply,
                 recommended: turn.recommendation?.recommended || null,
+                alternatives: (turn.recommendation?.providers || []).filter(p => p.id !== turn.recommendation?.recommended?.id).map(p => ({name:p.name,price:p.priceLabel||p.price,score:p.score,rejectedReason:p.rejectedReason})),
               })}\nWrite the assistant reply from this evidence only.`,
           },
         ],
