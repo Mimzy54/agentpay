@@ -762,7 +762,7 @@ html,body{overflow-x:clip}
 <main>
   <div class="topbar">
     <div class="row">
-      <span class="pill" id="netPill"><span class="dot"></span><span id="netText">Stellar testnet · checking…</span></span>
+      <span class="pill" id="netPill"><span class="dot"></span><span id="netText">Stellar network · checking…</span></span>
       <span class="pill" id="backendPill"><span class="dot"></span><span id="backendText">Backend · checking…</span></span>
       <span class="pill" id="walletPill"><span class="dot"></span><span id="walletText">Wallet not connected</span></span>
     </div>
@@ -871,7 +871,7 @@ html,body{overflow-x:clip}
       </div>
       <div class="command-status" aria-label="Current AgentPay status">
         <div class="status-tile demo-tile"><span>Operating mode</span><b id="welcomeMode">DEMO MODE · sample providers</b></div>
-        <div class="status-tile"><span>Stellar network</span><b id="welcomeNetwork">Stellar testnet · checking…</b></div>
+        <div class="status-tile"><span>Stellar network</span><b id="welcomeNetwork">Stellar network · checking…</b></div>
         <div class="status-tile"><span>Wallet connection</span><b id="welcomeWallet">Wallet not connected</b></div>
         <div class="status-tile"><span>Decision engine</span><b id="welcomeEngine">Checking backend…</b></div>
       </div>
@@ -915,7 +915,7 @@ html,body{overflow-x:clip}
         </div>
         <div class="kv"><span>Wallet address</span><b class="wallet-address" id="dashWalletAddress">Not connected</b></div>
         <div class="kv"><span>Asset denomination</span><b>USDC · Circle testnet issuer pinned · XLM for fees</b></div>
-        <div class="kv"><span>Network</span><b id="dashNetwork">Stellar testnet · checking…</b></div>
+        <div class="kv"><span>Network</span><b id="dashNetwork">Stellar network · checking…</b></div>
         <div class="kv"><span>Connection status</span><b id="dashWalletStatus">Not connected</b></div>
         <p class="small" id="netDetail">Contacting Horizon, Stellar's public API, for a live status check…</p>
         <div class="row">
@@ -2002,7 +2002,7 @@ const state = {
     askDetail:"", approveDetail:"", blockDetail:"", proofDetail:"" },
   journeyAskArmed: false,
   userBalances: { usdc:null, xlm:null, note:"" },
-  networkStatus: "Stellar testnet · checking…"
+  networkStatus: "Stellar network · checking…"
 };
 const $ = id => document.getElementById(id);
 const money = n => { const v = Number(n);
@@ -2022,6 +2022,7 @@ const shortAddr = a => a.slice(0,6) + "…" + a.slice(-4);
    recommendation, approval and receipt. */
 let LIVE_PROVIDERS = []; /* real x402 services from backend discovery */
 let LIVE_META = { status:"loading", checkedAt:null, source:null, error:null };
+let networkSeq = 0; /* guards stale Horizon answers after a mode switch */
 function modeLabel(){ return state.mode === "live" ? "LIVE" : "DEMO"; }
 
 const DEMO_EXAMPLES=[
@@ -2063,6 +2064,7 @@ function renderAssistantMode(){
       $("askInput").value=b.dataset.example; $("askInput").focus();
     }));
   }
+  if (typeof renderWeights === "function") renderWeights();
   const input=$("askInput");
   if(input){
     const demoDefault="Find a transcription service for my audio file. My maximum budget is $2.";
@@ -2072,7 +2074,23 @@ function renderAssistantMode(){
   }
 }
 function setMode(mode, announce){
+  const previousMode = state.mode;
   state.mode = mode === "live" ? "live" : "demo";
+  if (previousMode && previousMode !== state.mode){
+    /* A recommendation, receipt or conversation from the other
+       environment must never sit under this mode's labels. */
+    state.assistantContext = null; state.pendingRequest = null; state.lastTurn = null;
+    state.lastDecision = null;
+    if (state.currentReceipt && String(state.currentReceipt.mode || "").toLowerCase() !== state.mode)
+      state.currentReceipt = null;
+    if ($("assistantOut")) $("assistantOut").innerHTML = "";
+    if ($("decisionReceipt")){ $("decisionReceipt").innerHTML = ""; $("decisionReceipt").className = "decision-receipt"; }
+    if ($("parsed")) $("parsed").innerHTML = "";
+    const thread = $("chatThread");
+    if (thread) thread.querySelectorAll(".msg:not(:first-child)").forEach(m => m.remove());
+    if (state.mode === "live" && !["all","data","dev"].includes(state.marketCategory))
+      state.marketCategory = "all";
+  }
   document.body.dataset.mode = state.mode;
   try { localStorage.setItem("agentpayMode", state.mode); } catch(e){}
   const bar = $("modeBar");
@@ -2092,6 +2110,8 @@ function setMode(mode, announce){
   }
   renderAssistantMode();
   renderMarket();
+  renderApprovedProviders();
+  loadNetwork();
   renderWallet();
   if (state.wallet.connected) loadUserBalances();
   renderRulesOverview();
@@ -2128,7 +2148,7 @@ async function loadLiveProviders(){
       error: (e.body && e.body.error) || e.message || "Live discovery unreachable." };
   }
   if (state.mode === "live") setMode("live", false);
-  renderMarket();
+  renderMarket(); renderApprovedProviders();
 }
 
 
@@ -2692,7 +2712,7 @@ function renderLatestRecommendation(){
     return;
   }
   el.innerHTML =
-    '<div class="rec-hero"><div><span class="pill sample">RECOMMENDED</span>' +
+    '<div class="rec-hero"><div><span class="pill' + (state.mode === "live" ? " ok" : " sample") + '">RECOMMENDED</span>' +
     "<h2>" + esc(rec.name) + " — " + money(rec.price) + ' <span class="small">USDC' +
     (state.mode === "demo" ? " · sample price" : "") + "</span></h2>" +
     '<p class="sub m-0">' + esc(rec.service || rec.category || "") +
@@ -2917,24 +2937,34 @@ $("disconnectBtn2").addEventListener("click", disconnectWallet);
 
 /* ---------------- live network, balances, recent tx ---------------- */
 async function loadNetwork(){
+  const mode = state.mode, seq = ++networkSeq;
+  const live = mode === "live";
+  const label = live ? "Stellar pubnet" : "Stellar testnet";
+  state.networkStatus = label + " · checking…";
+  if ($("netText")) $("netText").textContent = label + " · checking…";
+  renderDashboardWallet();
   try {
-    const r = await fetch(HORIZON + "/ledgers?order=desc&limit=1");
+    const r = await fetch(horizonBase() + "/ledgers?order=desc&limit=1");
     if (!r.ok) throw new Error("Horizon returned " + r.status);
     const data = await r.json();
+    if (seq !== networkSeq || state.mode !== mode) return; /* stale answer for the other mode */
     const ledger = data && data._embedded && data._embedded.records && data._embedded.records[0];
     $("netPill").className = "pill ok";
-    $("netText").textContent = "Stellar testnet · live";
-    state.networkStatus = "Stellar testnet · live" + (ledger ? " · ledger #" + ledger.sequence : "");
-    $("netDetail").innerHTML = "Connected to Horizon just now" +
+    $("netText").textContent = label + " · live";
+    state.networkStatus = label + " · live" + (ledger ? " · ledger #" + ledger.sequence : "");
+    $("netDetail").innerHTML = "Connected to Horizon (" + (live ? "pubnet" : "testnet") + ") just now" +
       (ledger ? " — latest ledger <b>#" + esc(ledger.sequence) + "</b>, closed " + esc(new Date(ledger.closed_at).toLocaleString()) + "." : ".") +
-      " Testnet only: these funds have no real-world value.";
+      (live ? " Live Mode uses real USDC on Stellar pubnet; nothing moves without your confirmation and wallet signature."
+            : " Testnet only: these funds have no real-world value.");
   } catch(e){
+    if (seq !== networkSeq || state.mode !== mode) return;
     $("netPill").className = "pill bad";
-    $("netText").textContent = "Stellar testnet · unreachable";
-    state.networkStatus = "Stellar testnet · unreachable from this browser";
-    $("netDetail").textContent = "Horizon could not be reached from this browser (" + (e.message || "network error") + "), so live figures below may be missing. The recorded proof transactions in History are unaffected.";
+    $("netText").textContent = label + " · unreachable";
+    state.networkStatus = label + " · unreachable from this browser";
+    $("netDetail").textContent = "Horizon (" + (live ? "pubnet" : "testnet") + ") could not be reached from this browser (" + (e.message || "network error") + "), so live figures below may be missing. The recorded proof transactions in History are unaffected.";
   }
   renderDashboardWallet();
+  renderRulesOverview();
 }
 async function loadBalances(){
   $("payerAddr").textContent = PAYER;
@@ -3009,7 +3039,7 @@ function renderSecurityOverview(){
     "Maximum individual payment: " + money(state.rules.perTx),
     "Daily spending limit: " + money(state.rules.daily) + " (" + money(remainingAllowance()) + " remaining)",
     state.rules.approvedOnly
-      ? "Approved providers only: " + state.rules.approvedNames.length + " providers allowed"
+      ? "Approved providers only: " + approvedCountForMode() + (state.mode === "live" ? " live services allowed" : " providers allowed")
       : "Approved-provider restriction: off (limits and approval still apply)",
     state.rules.approvalRequired ? "Approval required before paying" :
       (state.rules.autoPay ? "Automatic payment opted in, bounded by the rules above" : "Automatic payment off"),
@@ -3077,7 +3107,7 @@ function renderRulesOverview(){
     : (state.rules.autoPay ? "Automatic-payment permission is on — signature still required" : "Your spending is protected");
   $("protectionDetail").textContent =
     "Daily limit " + money(state.rules.daily) + ", per-payment maximum " + money(state.rules.perTx) + ", " +
-    (state.rules.approvedOnly ? state.rules.approvedNames.length + " approved providers only, " : "any provider allowed, ") +
+    (state.rules.approvedOnly ? approvedCountForMode() + (state.mode === "live" ? " approved live services only, " : " approved providers only, ") : "any provider allowed, ") +
     (state.rules.approvalRequired ? "approval required before paying, auto-pay off" :
       state.rules.autoPay ? "automatic payment opted in within these rules" : "automatic payment off") +
     ". Every payment still needs your wallet signature, and Horizon confirmation is the only settlement proof." +
@@ -3088,7 +3118,7 @@ function renderRulesOverview(){
     ["daily","Daily spending limit","Total the agent may spend or reserve in one day",money(state.rules.daily),"ruleDaily"],
     ["perTx","Maximum individual transaction","Any single payment above this is blocked by name",money(state.rules.perTx),"rulePerTx"],
     ["approved","Approved providers",state.rules.approvedOnly ? "Only ticked providers may be paid" : "Restriction off — any provider may be proposed",
-      state.rules.approvedOnly ? state.rules.approvedNames.length + " approved" : "Off","ruleApproved"],
+      state.rules.approvedOnly ? approvedCountForMode() + " approved" : "Off","ruleApproved"],
     ["approval","Payment approval",state.rules.approvalRequired ? "Required before every payment" : "Not required by your rules",
       state.rules.approvalRequired ? "Required" : "Not required","ruleApproval"],
     ["auto","Automatic-payment permission (signature still required)",state.rules.autoPay && !state.rules.approvalRequired
@@ -3107,11 +3137,25 @@ document.addEventListener("click", e => {
   if (el){ el.scrollIntoView({ behavior:"smooth", block:"center" }); el.focus({ preventScroll:true }); }
 });
 function approvedCatalogue(){
+  if (state.mode === "live")
+    return LIVE_PROVIDERS.map(p => ({ name:p.name,
+      note:p.service + " · real x402 service · " + (p.priceLabel || p.price + " USDC") + " per call · Stellar pubnet" }));
   return PROVIDERS.map(p => ({ name:p.name, note:p.service + " · sample listing, not verified" }));
+}
+function approvedCountForMode(){
+  const names = new Set(approvedCatalogue().map(i => i.name));
+  return state.rules.approvedNames.filter(n => names.has(n)).length;
 }
 function renderApprovedProviders(){
   const box = $("approvedProviderList"); if (!box) return;
-  box.innerHTML = approvedCatalogue().map(item => {
+  const catalogue = approvedCatalogue();
+  if (!catalogue.length){
+    box.innerHTML = '<p class="sub">' + (state.mode === "live"
+      ? "Live discovery has not loaded the real x402 services yet, so no live approved list can be shown. Sample providers are never listed as live approvals."
+      : "No providers in the catalogue yet.") + '</p>';
+    return;
+  }
+  box.innerHTML = catalogue.map(item => {
     const on = state.rules.approvedNames.includes(item.name);
     return '<label class="approved-item' + (on ? "" : " off") + '">' +
       '<input type="checkbox" data-approved-provider="' + esc(item.name) + '"' + (on ? " checked" : "") +
@@ -3388,6 +3432,14 @@ function parseRequest(text){
   return { category, budget: m ? parseFloat(m[1]) : null };
 }
 function renderWeights(){
+  if (!$("weights")) return;
+  if (state.mode === "live"){
+    $("weights").innerHTML =
+      "<div><b>70%</b>Fit to your request</div>" +
+      "<div><b>30%</b>Real price (manifest)</div>" +
+      "<div><b>—</b>No quality or reliability ratings are published, so none are scored</div>";
+    return;
+  }
   $("weights").innerHTML = Object.keys(WEIGHTS).map(k =>
     "<div><b>" + WEIGHTS[k] + "%</b>" + WEIGHT_LABELS[k] + "</div>").join("");
 }
@@ -4571,8 +4623,11 @@ function renderMarket(){
     $("marketModePill").textContent = LIVE_PROVIDERS.length
       ? "LIVE · REAL x402 SERVICES · STELLAR PUBNET" : "LIVE · DISCOVERY UNAVAILABLE";
     $("marketControls").style.display = "";
-    $("marketChips").innerHTML = CATEGORIES.map(([id, label]) =>
+    const liveCats = CATEGORIES.filter(([id]) => id === "all" || LIVE_PROVIDERS.some(p => p.category === id));
+    if (!liveCats.some(([id]) => id === state.marketCategory)) state.marketCategory = "all";
+    $("marketChips").innerHTML = liveCats.map(([id, label]) =>
       '<button type="button" class="chip' + (state.marketCategory === id ? " on" : "") + '" data-cat="' + id + '">' + label + "</button>").join("");
+    $("marketSearch").placeholder = "Search live services — DEX depth, path quote, issuer risk, seller quality, ping";
     const items = marketFiltered();
     $("marketCount").textContent = items.length + (items.length === 1 ? " live service shown" : " live services shown") +
       " · real pubnet prices from ASM x402 discovery · last checked " + (LIVE_META.checkedAt || "—") +
@@ -4591,6 +4646,7 @@ function renderMarket(){
   $("marketControls").style.display = "";
   $("marketChips").innerHTML = CATEGORIES.map(([id, label]) =>
     '<button type="button" class="chip' + (state.marketCategory === id ? " on" : "") + '" data-cat="' + id + '">' + label + "</button>").join("");
+  $("marketSearch").placeholder = "Search for services — transcription, image, writing, data, APIs";
   const items = marketFiltered();
   const badges = marketBadges(items);
   $("marketCount").textContent = items.length + (items.length === 1 ? " sample provider shown" : " sample providers shown") + " · scores are sample data · " + state.catalogueSource;

@@ -29,6 +29,22 @@ That separation is the whole design:
 - **The policy layer** enforces your spending rules server-side, where a page edit or a persuasive agent cannot talk past them.
 - **The wallet layer** stays with you. AgentPay never holds private keys and never reports a payment as settled. The strongest statement it can make is *approved — pending your wallet signature*. A payment counts as settled only after Horizon confirms it on-chain.
 
+## Why AgentPay, and why it should be used
+
+The painful moment is small and specific. Your agent finds a service you need — a transcription, an API call, a risk check — and reaches the point of paying a few cents or a few dollars for it. At that moment you have two bad choices. You can stop and approve every tiny purchase by hand, which removes the reason for having an agent. Or you can give the agent spending power and hope its judgement, its price sense and its choice of seller match yours. Most people will not hand an open wallet to software they cannot question, and they are right not to.
+
+Ordinary tools do not close that gap. A wallet will faithfully sign whatever transaction it is shown, but it does not tell you whether the seller was worth choosing, what the alternatives cost, or what you gave up. A payment app moves money efficiently once you have already decided; the deciding is still yours, one purchase at a time. Agent checkout flows optimise for completing the purchase, so the explanation, if there is one, arrives after the money has moved — a charge, not a reason. None of them enforces your spending rules on a server the agent cannot talk past, and none of them leaves a record you can argue with.
+
+AgentPay separates the three jobs that those tools blur together. The decision layer compares providers on published weights, names the winner, the rejected alternatives, the disadvantages and the risk, and shows its scoring so the choice can be inspected rather than trusted. The policy layer enforces your rules — per-payment maximum, daily limit, approved providers, approval required — on the backend, before anything reaches a wallet; a payment that breaks a rule is blocked with the exact rule and the exact numbers, not a vague error. The wallet layer stays with you: AgentPay holds no private keys, and its strongest claim is "approved — pending your wallet signature." A payment is called settled only after Horizon confirms it on-chain.
+
+The Decision Receipt is where that separation becomes a product rather than a promise. Every decision produces a printable record of the request, budget, providers evaluated, scoring, trade-offs, rules checked, approval, amount, network and, where a real transaction exists, its hash and explorer link. It keeps three kinds of evidence apart — what the agent decided, what you approved, and what the blockchain confirmed — and never presents the agent's explanation as if it were recorded on-chain. That is the artefact a user, a team lead or an auditor actually needs when an agent spends money on their behalf.
+
+This is not a mock-up of that idea. Live Mode discovers five real x402 services on Stellar pubnet today — DEX depth, path quote, issuer risk, seller quality and a payment ping at 0.001–0.005 USDC per call — verifies the real HTTP 402 challenge against the approved provider, price and recipient, and signs through Freighter only after explicit real-money confirmation. The same signing path is proven end to end by a real x402 settlement on Stellar testnet, alongside settled testnet USDC payments judges can verify in the explorer. Demo Mode, with clearly labelled sample providers, exists so the full decision journey can be judged without spending real money; the two modes are never mixed.
+
+The first users are people already letting agents buy small digital services and feeling the trust gap at the payment step: independent builders and small teams paying per API call, creators buying transcription, image and writing services, and anyone who wants an agent's convenience without an agent's blank cheque. For Stellar, AgentPay is the missing consumer layer on top of x402: discovery and micropayments only become a market when ordinary users can see why a seller was chosen, cap what an agent may spend, and keep a receipt that proves both. Stellar already provides the fast, low-fee USDC settlement this needs; AgentPay provides the explained decision and the enforceable control that make people willing to use it.
+
+The limits are stated plainly. No pubnet paid call has been executed yet, so AgentPay is not claimed production-ready. Live Mode is honestly scoped to the five verified ASM services rather than thousands of unvetted endpoints, Albedo cannot sign x402 authorisations, and session history lives in the browser. Those are the next steps, in that order — none of them weakens the rule the product is built on: nothing spends past the user, and every decision can be explained.
+
 ## The journey
 
 1. **Ask.** "Find a transcription service for my audio file. My maximum budget is $2."
@@ -83,7 +99,7 @@ Run the tests:
 npm test
 ```
 
-193 automated tests pass at the final submission check (31 December 2026).
+203 automated tests pass at the final submission check (31 December 2026).
 
 The suite covers decision scoring inside budget, each spending rule blocking with its name attached, approval and auto-pay behaviour, rule validation, and the HTTP surface end to end.
 
