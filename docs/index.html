@@ -844,6 +844,7 @@ html,body{overflow-x:clip}
         <div class="dash-step"><b><span class="step-no">1</span>Discover</b><p>Describe what you need and your budget. The agent searches the provider catalogue for matches.</p></div>
         <div class="dash-step"><b><span class="step-no">2</span>Evaluate &amp; explain</b><p>Every provider is scored on published weights. You see the winner, the rejected alternatives, the trade-offs and the risk.</p></div>
         <div class="dash-step"><b><span class="step-no">3</span>Approve &amp; pay</b><p>Your spending rules are checked first. Nothing is paid until you approve and sign in your wallet.</p></div>
+        <div class="dash-step"><b><span class="step-no">4</span>Decision Receipt</b><p>Every decision leaves a receipt that explains why that provider won — scores, trade-offs, rules checked, and the Stellar hash and explorer link when a transaction exists.</p></div>
       </div>
       <div class="command-status" aria-label="Current AgentPay status">
         <div class="status-tile demo-tile"><span>Operating mode</span><b id="welcomeMode">DEMO MODE · sample providers</b></div>
@@ -2634,8 +2635,14 @@ async function loadUserBalances(){
 }
 
 /* ---------------- navigation ---------------- */
-function goto(view){
+const VIEW_ALIASES = { dashboard:"dash", marketplace:"market" };
+function goto(view, fromHash){
+  view = VIEW_ALIASES[view] || view;
+  if (!["dash","assistant","market","rules","history"].includes(view)) return;
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + view));
+  if (!fromHash){
+    try { history.replaceState(null, "", "#" + view); } catch(e){}
+  }
   document.querySelectorAll("#nav button,#bottomNav button").forEach(b => {
     const on = b.dataset.v === view; b.classList.toggle("on", on);
     if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -2664,6 +2671,24 @@ try { if (localStorage.getItem("agentpaySidebarCollapsed") === "1") setSidebarCo
 $("nav").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) goto(b.dataset.v); });
 $("bottomNav").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) goto(b.dataset.v); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-goto]"); if (b) goto(b.dataset.goto); });
+/* Deep links and the back button: changing the hash after load
+   (e.g. a judge pasting #history or #dashboard) must navigate too. */
+window.addEventListener("hashchange", () => {
+  const parts = (location.hash || "").replace("#", "").split("/");
+  const view = VIEW_ALIASES[parts[0]] || parts[0];
+  if (view === "receipt"){ goto("assistant", true); return; }
+  if (!["dash","assistant","market","rules","history"].includes(view)) return;
+  goto(view, true);
+  if (view === "history" && parts[1] === "receipt" && parts[2]){
+    const rec = historyRecords().find(r => r.id === parts[2]);
+    const d = rec && receiptForRecord(rec);
+    if (d) showHistoryReceipt(d);
+  } else if (view === "history" && parts[1]) openTxDetail(parts[1]);
+  if (view === "market" && parts[1] && PROVIDERS.some(p => p.id === parts[1])){
+    state.marketDetailId = parts[1];
+    renderMarketDetail();
+  }
+});
 
 /* ---------------- wallet (Freighter) ----------------
    Real Freighter integration via @stellar/freighter-api (step 2):
@@ -5049,7 +5074,7 @@ loadBalances();
 loadRecent();
 runAssistant();
 const startParts = (location.hash || "").replace("#", "").split("/");
-const startView = startParts[0];
+const startView = VIEW_ALIASES[startParts[0]] || startParts[0];
 if (["dash","assistant","market","rules","history"].includes(startView)) goto(startView);
 if (startView === "market" && startParts[1] && PROVIDERS.some(p => p.id === startParts[1])){
   state.marketDetailId = startParts[1];
