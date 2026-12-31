@@ -120,7 +120,7 @@ function blockedDecision(rule, ruleLabel, reason, details = {}) {
  * { ok:false, status, decision } naming exactly what was tampered with.
  * Client-sent amount/provider/recipient are claims, never facts.
  */
-function validatePaymentPayload(body) {
+function validatePaymentPayload(body, liveProviders = []) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return {
       ok: false,
@@ -164,14 +164,14 @@ function validatePaymentPayload(body) {
       ),
     };
   }
-  if (mode === 'live') {
+  if (mode === 'live' && !liveProviders.length) {
     return {
       ok: false,
       status: 403,
       decision: blockedDecision(
-        'live_no_providers',
-        'Live mode has no providers yet',
-        'No live provider integrations are configured, so the server will not approve a Live payment against sample data. Use Demo mode for testnet payments.',
+        'live_discovery_unavailable',
+        'Live discovery unavailable',
+        'Live provider discovery could not be verified just now, so the server will not approve a Live payment it cannot check against the real manifest. Nothing was approved; try again shortly.',
         { mode }
       ),
     };
@@ -184,18 +184,20 @@ function validatePaymentPayload(body) {
       decision: blockedDecision(
         'currency_mismatch',
         'USDC only in this build',
-        'currency must be USDC; this testnet build approves no other asset.'
+        'currency must be USDC; AgentPay approves no other asset.'
       ),
     };
   }
-  if (body.network !== undefined && body.network !== 'stellar-testnet') {
+  const expectedNetwork = mode === 'live' ? 'stellar:pubnet' : 'stellar-testnet';
+  if (body.network !== undefined && body.network !== expectedNetwork &&
+      !(mode === 'live' && body.network === 'stellar-pubnet')) {
     return {
       ok: false,
       status: 400,
       decision: blockedDecision(
         'network_mismatch',
-        'Stellar testnet only',
-        'network must be stellar-testnet; mainnet payments are not enabled in this build.'
+        mode === 'live' ? 'Stellar pubnet for Live' : 'Stellar testnet for Demo',
+        `network must be ${expectedNetwork} in ${mode} mode; a payment on the wrong network is refused, never redirected.`
       ),
     };
   }
@@ -210,7 +212,7 @@ function validatePaymentPayload(body) {
       ),
     };
   }
-  if (body.assetIssuer !== undefined && body.assetIssuer !== USDC_ISSUER_TESTNET) {
+  if (mode === 'demo' && body.assetIssuer !== undefined && body.assetIssuer !== USDC_ISSUER_TESTNET) {
     return {
       ok: false,
       status: 403,
@@ -234,7 +236,9 @@ function validatePaymentPayload(body) {
       ),
     };
   }
-  const provider = CATALOGUE.get(providerId);
+  const provider = mode === 'live'
+    ? liveProviders.find((p) => p.id === providerId)
+    : CATALOGUE.get(providerId);
   if (!provider) {
     return {
       ok: false,
@@ -284,7 +288,7 @@ function validatePaymentPayload(body) {
       decision: blockedDecision(
         'catalogue_price_mismatch',
         'Catalogue price',
-        `The request asks to approve $${amount.toFixed(2)} but the server catalogue price for ${provider.name} is $${provider.price.toFixed(2)}. The catalogue price governs; edited amounts are refused.`,
+        `The request asks to approve ${amount} USDC but the verified price for ${provider.name} is ${provider.price} USDC. The verified price governs; edited amounts are refused.`,
         {
           providerId,
           provider: provider.name,

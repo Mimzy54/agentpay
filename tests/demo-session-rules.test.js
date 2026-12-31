@@ -113,14 +113,14 @@ test('other sessions and the global scope are unaffected by a session edit', asy
   });
 });
 
-test('live approvals ignore session rules and stay blocked without live providers', async () => {
+test('live approvals ignore session rules; sample providers are not live providers', async () => {
   await withServer({}, async (base) => {
     // Even a session edited wide open cannot loosen Live.
     await putSessionRules(base, SESSION_A, { maxPerTransaction: 10, dailyLimit: 10 });
     const live = await approve(base, { session: SESSION_A, mode: 'live' });
     assert.equal(live.status, 403);
     const body = await live.json();
-    assert.equal(body.rule, 'live_no_providers');
+    assert.equal(body.rule, 'unknown_provider');
     assert.equal(body.rulesScope, 'global');
     const global = await (await fetch(base + '/api/rules')).json();
     assert.equal(global.rules.maxPerTransaction, 2);
@@ -223,6 +223,6 @@ test('frontend sends the demo session and labels demo session rules', () => {
     assert.ok(at >= 0 && html.slice(at, at + span).includes(needle), anchor);
   };
   near('$("blockedDemoBtn").addEventListener', 'demoSessionHeaders()', 1200);
-  near('async function approvePayment', 'demoSessionHeaders()', 600);
+  near('async function approvePayment', 'demoApprove', 600);
   near('/api/payments/release', 'demoSessionHeaders()', 300);
 });

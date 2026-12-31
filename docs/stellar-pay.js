@@ -24,6 +24,39 @@ export const USDC_CODE = "USDC";
 export const USDC_ISSUER_TESTNET =
   "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"; // Circle, testnet
 export const EXPLORER_TX = "https://stellar.expert/explorer/testnet/tx/";
+export const HORIZON_PUBNET = "https://horizon.stellar.org";
+export const PUBNET_PASSPHRASE = "Public Global Stellar Network ; September 2015";
+export const USDC_ISSUER_PUBNET =
+  "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"; // Circle, pubnet
+export const USDC_CONTRACT_PUBNET =
+  "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75";
+
+/** Demo = testnet sample flow. Live = pubnet real x402 services.
+ *  Every wallet/balance/signing call takes one of these explicitly so a
+ *  Live screen can never quietly read or sign on testnet (or the reverse). */
+export const NETWORKS = {
+  demo: {
+    id: "demo", label: "Stellar testnet", horizon: HORIZON_TESTNET,
+    passphrase: TESTNET_PASSPHRASE, usdcIssuer: USDC_ISSUER_TESTNET,
+    explorerTx: EXPLORER_TX, albedoNetwork: "testnet", realMoney: false,
+  },
+  live: {
+    id: "live", label: "Stellar pubnet (mainnet)", horizon: HORIZON_PUBNET,
+    passphrase: PUBNET_PASSPHRASE, usdcIssuer: USDC_ISSUER_PUBNET,
+    explorerTx: "https://stellar.expert/explorer/public/tx/",
+    albedoNetwork: "public", realMoney: true,
+  },
+};
+export function networkConfig(mode) {
+  return NETWORKS[mode === "live" ? "live" : "demo"];
+}
+export function withTimeout(promise, ms, message) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
 export const BASE_FEE_STROOPS = 100;
 
 /** The six receipt states. A new payment moves through these in order;
@@ -82,14 +115,15 @@ export function validatePayment({ destination, amount, memo }) {
  * Inspect a Horizon account record for the pinned testnet USDC trustline
  * and balance. Returns plain-language guidance when the wallet cannot pay.
  */
-export function checkUsdcReadiness(account, amount) {
+export function checkUsdcReadiness(account, amount, mode = "demo") {
+  const net = networkConfig(mode);
   const needed = Number(formatAmount(amount));
   const balances = (account && account.balances) || [];
   const usdc = balances.find(
     (b) =>
       b.asset_type !== "native" &&
       b.asset_code === USDC_CODE &&
-      b.asset_issuer === USDC_ISSUER_TESTNET
+      b.asset_issuer === net.usdcIssuer
   );
   const xlm = balances.find((b) => b.asset_type === "native");
   const xlmBalance = xlm ? Number(xlm.balance) : 0;
@@ -100,12 +134,12 @@ export function checkUsdcReadiness(account, amount) {
       usdcBalance: 0,
       xlmBalance,
       guidance:
-        "This wallet has no trustline for Circle testnet USDC (issuer " +
-        USDC_ISSUER_TESTNET +
-        "), so it cannot hold or send that asset yet. In Freighter on " +
-        "testnet, add the USDC asset with that exact issuer, fund the " +
-        "account with testnet XLM from friendbot, then get testnet USDC " +
-        "(for example by swapping XLM on the Stellar testnet DEX). " +
+        "This wallet has no trustline for Circle USDC on " + net.label +
+        " (issuer " + net.usdcIssuer + "), so it cannot hold or send that " +
+        "asset yet. Add the USDC asset with that exact issuer in your " +
+        "wallet" + (net.realMoney
+          ? ", fund the account with real XLM for the reserve and fee, and hold real USDC before paying. "
+          : ", fund the account with testnet XLM from friendbot, then get testnet USDC (for example by swapping XLM on the Stellar testnet DEX). ") +
         "AgentPay will not submit a payment that is bound to fail.",
     };
   }
@@ -119,10 +153,10 @@ export function checkUsdcReadiness(account, amount) {
       guidance:
         "This wallet holds " +
         usdcBalance +
-        " testnet USDC, less than the " +
+        " USDC on " + net.label + ", less than the " +
         needed +
-        " USDC this payment needs. Top up testnet USDC first (swap " +
-        "testnet XLM on the Stellar DEX), then try again. Nothing was submitted.",
+        " USDC this payment needs. Top up USDC on " + net.label +
+        " first, then try again. Nothing was submitted.",
     };
   }
   if (xlmBalance < 1.5) {
@@ -134,8 +168,9 @@ export function checkUsdcReadiness(account, amount) {
       guidance:
         "This wallet holds only " +
         xlmBalance +
-        " testnet XLM. Stellar accounts must keep a minimum XLM reserve " +
-        "and pay the network fee, so fund the account from friendbot " +
+        " XLM on " + net.label + ". Stellar accounts must keep a minimum " +
+        "XLM reserve and pay the network fee, so fund the account " +
+        (net.realMoney ? "with real XLM " : "from friendbot ") +
         "before paying. Nothing was submitted.",
     };
   }
@@ -147,17 +182,18 @@ export function checkUsdcReadiness(account, amount) {
  * `sdk` is @stellar/stellar-sdk; `source` is { accountId, sequence }
  * from Horizon. This is the exact transaction Freighter will show.
  */
-export function buildPaymentXdr(sdk, { source, destination, amount, memo }) {
+export function buildPaymentXdr(sdk, { source, destination, amount, memo, mode = "demo" }) {
+  const net = networkConfig(mode);
   const errors = validatePayment({ destination, amount, memo });
   if (errors.length) throw new Error(errors.join(" "));
   if (!source || !isStellarAddress(source.accountId) || source.sequence == null) {
     throw new Error("Source account and sequence are required to build a transaction.");
   }
   const account = new sdk.Account(source.accountId, String(source.sequence));
-  const asset = new sdk.Asset(USDC_CODE, USDC_ISSUER_TESTNET);
+  const asset = new sdk.Asset(USDC_CODE, net.usdcIssuer);
   const builder = new sdk.TransactionBuilder(account, {
     fee: String(BASE_FEE_STROOPS),
-    networkPassphrase: TESTNET_PASSPHRASE,
+    networkPassphrase: net.passphrase,
   }).addOperation(
     sdk.Operation.payment({
       destination,
@@ -171,8 +207,8 @@ export function buildPaymentXdr(sdk, { source, destination, amount, memo }) {
 
 /** Decode an XDR envelope back into checkable facts (used by tests and
  *  by the page to show the user exactly what they are about to sign). */
-export function describeXdr(sdk, xdr) {
-  const tx = sdk.TransactionBuilder.fromXDR(xdr, TESTNET_PASSPHRASE);
+export function describeXdr(sdk, xdr, mode = "demo") {
+  const tx = sdk.TransactionBuilder.fromXDR(xdr, networkConfig(mode).passphrase);
   const op = tx.operations[0] || {};
   return {
     source: tx.source,
@@ -194,8 +230,8 @@ export async function fetchAccount(horizon, address, fetchFn = fetch) {
   const res = await fetchFn(`${horizon}/accounts/${address}`);
   if (res.status === 404) {
     throw new Error(
-      "Account " + address + " does not exist on Stellar testnet yet. " +
-        "Fund it with friendbot first, then reconnect."
+      "Account " + address + " does not exist on this Stellar network yet. " +
+        "Fund it first (friendbot on testnet; real XLM on pubnet), then reconnect."
     );
   }
   if (!res.ok) throw new Error("Horizon returned HTTP " + res.status + " for the account lookup.");
@@ -261,13 +297,14 @@ export async function freighterInstalled(api) {
   }
 }
 
-/** Connect and verify address + testnet. Throws with plain guidance. */
-export async function connectFreighter(api) {
+/** Connect and verify address + the mode's network. Throws plainly. */
+export async function connectFreighter(api, mode = "demo") {
+  const net = networkConfig(mode);
   if (!(await freighterInstalled(api))) {
     throw new Error(
-      "No Freighter wallet was detected in this browser. Install the " +
-        "Freighter extension, reload this page, and connect again. " +
-        "AgentPay cannot sign without your wallet and will not pretend to."
+      "No Freighter wallet was detected in this browser. On a phone, " +
+        "use Albedo instead — it needs no install. On desktop, install " +
+        "the Freighter extension, reload, and connect again."
     );
   }
   const access = await api.requestAccess();
@@ -292,11 +329,12 @@ export async function connectFreighter(api) {
     );
   }
   const network = await freighterNetwork(api);
-  if (network.networkPassphrase !== TESTNET_PASSPHRASE) {
+  if (network.networkPassphrase !== net.passphrase) {
     throw new Error(
       "Freighter is on " + (network.network || "another network") +
-        ", not Stellar testnet. Switch Freighter to Testnet and connect " +
-        "again. AgentPay only builds testnet transactions, so nothing was signed."
+        ", not " + net.label + ". Switch Freighter to " +
+        (net.realMoney ? "Public (mainnet)" : "Testnet") +
+        " and connect again. Nothing was signed."
     );
   }
   return { address, network: network.network, networkPassphrase: network.networkPassphrase };
@@ -316,18 +354,20 @@ export async function freighterNetwork(api) {
 }
 
 /** Ask Freighter to sign the exact XDR. Rejection is a normal outcome. */
-export async function signWithFreighter(api, xdr, address) {
+export async function signWithFreighter(api, xdr, address, mode = "demo") {
+  const net = networkConfig(mode);
   const network = await freighterNetwork(api);
-  if (network.networkPassphrase !== TESTNET_PASSPHRASE) {
+  if (network.networkPassphrase !== net.passphrase) {
     throw new Error(
       "Freighter switched to " + (network.network || "another network") +
-        " before signing. Switch back to Testnet and try again. Nothing was signed."
+        " before signing. Switch back to " + net.label +
+        " and try again. Nothing was signed."
     );
   }
-  const result = await api.signTransaction(xdr, {
-    networkPassphrase: TESTNET_PASSPHRASE,
+  const result = await withTimeout(api.signTransaction(xdr, {
+    networkPassphrase: net.passphrase,
     address,
-  });
+  }), 180000, "Freighter signing timed out after 3 minutes. Nothing was submitted; try again when you can approve in the extension.");
   const err = freighterError(result, "Freighter declined to sign.");
   if (err) {
     throw new Error(
@@ -340,4 +380,72 @@ export async function signWithFreighter(api, xdr, address) {
     throw new Error("Freighter returned no signed transaction. Nothing was submitted.");
   }
   return { signedXdr, signerAddress: result.signerAddress || address };
+}
+
+/* ---------------- Albedo (mobile web wallet, no install) ----------------
+ * `albedo` is the official @albedo-link/intent browser bundle, vendored
+ * in docs/vendor/. It opens albedo.link in a popup/redirect where the
+ * user approves with their own account. AgentPay never sees a secret key.
+ * publicKey proves ownership; tx signing always re-prompts in Albedo. */
+
+export async function connectAlbedo(albedo, mode = "demo") {
+  const net = networkConfig(mode);
+  if (!albedo || typeof albedo.publicKey !== "function") {
+    throw new Error(
+      "The Albedo wallet tools did not load. Check your connection, " +
+      "reload the page, and tap Connect with Albedo again."
+    );
+  }
+  let result;
+  try {
+    result = await withTimeout(
+      albedo.publicKey({ token: "agentpay-" + Date.now() }),
+      180000,
+      "Albedo connection timed out after 3 minutes. Nothing was connected; tap Connect with Albedo and approve in the Albedo window."
+    );
+  } catch (e) {
+    throw new Error(
+      "Albedo connection not completed: " + (e.message || e) +
+      ". Nothing was connected and nothing was signed. On your phone, " +
+      "allow the Albedo window to open, sign in there, and approve."
+    );
+  }
+  const address = result && result.pubkey;
+  if (!isStellarAddress(address)) {
+    throw new Error("Albedo did not return a valid Stellar address. Nothing was connected.");
+  }
+  // Albedo accounts are network-agnostic; the network is chosen per
+  // signing request, so connect records the mode's network explicitly.
+  return { address, network: net.label, networkPassphrase: net.passphrase, provider: "albedo" };
+}
+
+export async function signWithAlbedo(albedo, xdr, address, mode = "demo") {
+  const net = networkConfig(mode);
+  if (!albedo || typeof albedo.tx !== "function") {
+    throw new Error("The Albedo wallet tools did not load. Reload and try again; nothing was signed.");
+  }
+  let result;
+  try {
+    result = await withTimeout(
+      albedo.tx({
+        xdr,
+        pubkey: address,
+        network: net.albedoNetwork,
+        submit: false,
+        description: "AgentPay " + (net.realMoney ? "Live x402" : "Demo") + " payment on " + net.label,
+      }),
+      180000,
+      "Albedo signing timed out after 3 minutes. Nothing was submitted; try again when you can approve in Albedo."
+    );
+  } catch (e) {
+    throw new Error(
+      "Signing not completed in Albedo: " + (e.message || e) +
+      ". You can reject in Albedo at any point — nothing was submitted and nothing settled."
+    );
+  }
+  const signedXdr = result && (result.signed_envelope_xdr || result.signedTxXdr);
+  if (!signedXdr) {
+    throw new Error("Albedo returned no signed transaction. Nothing was submitted.");
+  }
+  return { signedXdr, signerAddress: address };
 }

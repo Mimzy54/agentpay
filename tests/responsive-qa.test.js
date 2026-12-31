@@ -33,5 +33,5 @@ test('Demo and Live remain unmistakable at every width', () => {
   assert.match(html, /DEMO MODE/);
   assert.match(html, /LIVE MODE/);
   assert.match(html, /mode-toggle/);
-  assert.match(html, /No live providers are configured yet/);
+  assert.match(html, /Connect with Albedo/);
 });

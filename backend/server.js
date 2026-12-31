@@ -59,6 +59,7 @@ const pathMod = require('node:path');
 const crypto = require('node:crypto');
 const { recommend } = require('./decision');
 const { cataloguePayload } = require('./catalogue');
+const { getLiveCatalogue, recommendLive, LIVE_DISCOVERY_URL, LIVE_NETWORK } = require('./live');
 const { assist, AI_ENGINE_LABEL } = require('./assistant');
 const { DEFAULT_RULES, validateRules, evaluatePayment } = require('./rules');
 const {
@@ -440,7 +441,13 @@ function healthBody(state, options) {
       process.env.STELLAR_HORIZON_URL || 'https://horizon-testnet.stellar.org',
     asset: { code: 'USDC', issuer: USDC_ISSUER_TESTNET },
     sampleProviders: true,
-    liveProvidersConfigured: false,
+    liveProvidersConfigured: true,
+    liveDiscovery: {
+      source: 'ASM Stellar x402',
+      discoveryUrl: LIVE_DISCOVERY_URL,
+      network: LIVE_NETWORK,
+      note: 'Live providers are discovered from the public x402 manifest and cross-checked with service health; GET /api/live/providers shows the current verified list. Discovery is not settlement.',
+    },
     aiConfigured: Boolean(process.env.AI_API_KEY),
     adminConfigured:
       adminTokenStatus(options.adminToken ?? process.env.ADMIN_TOKEN) ===
@@ -452,6 +459,43 @@ function healthBody(state, options) {
     storage: 'in-memory; resets when the backend restarts or the serverless instance cold-starts',
     timestamp: new Date().toISOString(),
   };
+}
+
+
+/**
+ * A model sometimes answers with the evidence JSON echoed back (or fenced)
+ * instead of prose. Extract the human message when it is there; return
+ * null when the text is structured but carries no usable message, so the
+ * caller falls back to the decision engine's own words rather than
+ * showing raw JSON in the chat.
+ */
+function extractModelReplyText(raw) {
+  if (typeof raw !== 'string') return null;
+  let text = raw.trim();
+  if (!text) return null;
+  const fenced = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fenced) text = fenced[1].trim();
+  const fromObject = (obj) => {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+    for (const key of ['message', 'reply', 'text']) {
+      if (typeof obj[key] === 'string' && obj[key].trim()) return obj[key].trim();
+    }
+    return null;
+  };
+  try {
+    const parsed = JSON.parse(text);
+    if (typeof parsed === 'string') return parsed.trim() || null;
+    return fromObject(parsed);
+  } catch (e) { /* not JSON: plain prose, or prose around a JSON object */ }
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start !== -1 && end > start) {
+    try {
+      const message = fromObject(JSON.parse(text.slice(start, end + 1)));
+      if (message) return message;
+    } catch (e) { /* braces in ordinary prose are fine */ }
+  }
+  return text;
 }
 
 /**
@@ -482,7 +526,10 @@ async function handleAi(req, res, body, options) {
     body.context && typeof body.context === 'object' && !Array.isArray(body.context)
       ? body.context
       : null;
-  const turn = assist({ request, mode, context });
+  const liveCatalogue = mode === 'live'
+    ? await getLiveCatalogue({ fetchImpl: options.liveFetchImpl })
+    : null;
+  const turn = assist({ request, mode, context, liveCatalogue });
 
   if (!process.env.AI_API_KEY) {
     return sendJson(req, res, 200, { ...turn, aiConfigured: false, text: turn.reply }, options);
@@ -508,7 +555,9 @@ async function handleAi(req, res, body, options) {
             content:
               'You phrase AgentPay assistant replies. Use ONLY the evidence JSON provided. ' +
               'Never invent providers, prices, reviews, scores or availability. Sample data ' +
-              'must stay labelled sample. Keep it professional and concise.',
+              'must stay labelled sample. Keep it professional and concise. ' +
+              'Reply in plain text only: no JSON, no markdown, no code fences, ' +
+              'and do not repeat the evidence structure back.',
           },
           {
             role: 'user',
@@ -525,12 +574,15 @@ async function handleAi(req, res, body, options) {
       }),
     });
     const data = await upstream.json().catch(() => null);
-    const text = data?.choices?.[0]?.message?.content ?? data?.output_text ?? null;
+    const rawText = data?.choices?.[0]?.message?.content ?? data?.output_text ?? null;
+    const text = upstream.ok ? extractModelReplyText(rawText) : null;
     if (!upstream.ok || !text) {
       return sendJson(req, res, 200, {
         ...turn,
         aiConfigured: true,
-        aiError: `Configured AI provider returned HTTP ${upstream.status}; showing the decision engine reply instead.`,
+        aiError: upstream.ok
+          ? 'Configured AI provider returned no usable plain-text reply; showing the decision engine reply instead.'
+          : `Configured AI provider returned HTTP ${upstream.status}; showing the decision engine reply instead.`,
         text: turn.reply,
       }, options);
     }
@@ -648,7 +700,8 @@ function createHandler(state = createState(), options = {}) {
       }
       if (
         (path === '/vendor/stellar-sdk.min.js' ||
-          path === '/vendor/freighter-api.min.js') &&
+          path === '/vendor/freighter-api.min.js' ||
+          path === '/vendor/albedo-intent.min.js') &&
         req.method === 'GET'
       ) {
         return serveStatic(req, res, path.slice(1), 'text/javascript; charset=utf-8', options);
@@ -656,6 +709,11 @@ function createHandler(state = createState(), options = {}) {
 
       if (path === '/api/health' && req.method === 'GET') {
         return sendJson(req, res, 200, healthBody(state, options), options);
+      }
+
+      if ((path === '/api/live/providers' || path === '/api/live/catalogue') && req.method === 'GET') {
+        const catalogue = await getLiveCatalogue({ fetchImpl: options.liveFetchImpl });
+        return sendJson(req, res, catalogue.status === 'unavailable' ? 502 : 200, catalogue, options);
       }
 
       if (path === '/api/catalogue' && req.method === 'GET') {
@@ -697,6 +755,7 @@ function createHandler(state = createState(), options = {}) {
             ? issueDemoRulesToken(session.id, scope.rules, options)
             : { rulesToken: null, rulesTokenAvailable: false }),
           ...reservationSummary(scope),
+          aiConfigured: Boolean(process.env.AI_API_KEY),
           adminConfigured:
             adminTokenStatus(options.adminToken ?? process.env.ADMIN_TOKEN) ===
             'configured',
@@ -747,6 +806,7 @@ function createHandler(state = createState(), options = {}) {
             ? issueDemoRulesToken(session.id, scope.rules, options)
             : { rulesToken: null, rulesTokenAvailable: false }),
           ...reservationSummary(scope),
+          aiConfigured: Boolean(process.env.AI_API_KEY),
           storage: session.present
             ? demoRulesStorage(options)
             : 'in-memory; resets when the backend restarts or the serverless instance cold-starts',
@@ -784,13 +844,12 @@ function createHandler(state = createState(), options = {}) {
           }, options);
         }
         if (body.mode === 'live') {
-          return sendJson(req, res, 200, {
-            mode: 'live',
-            sample: false,
-            recommended: null,
-            providers: [],
-            explanation:
-              'No live provider integrations are configured, so Live mode recommends nothing rather than dressing sample data up as real.',
+          const catalogue = await getLiveCatalogue({ fetchImpl: options.liveFetchImpl });
+          const live = recommendLive(catalogue, { request, budget });
+          return sendJson(req, res, catalogue.status === 'unavailable' ? 502 : 200, {
+            ...live,
+            ...(catalogue.error ? { error: catalogue.error } : {}),
+            ...(catalogue.staleReason ? { staleReason: catalogue.staleReason } : {}),
           }, options);
         }
         return sendJson(req, res, 200, {
@@ -932,7 +991,10 @@ function createHandler(state = createState(), options = {}) {
           return sendJson(req, res, status, decision, options);
         };
 
-        const validated = validatePaymentPayload(body);
+        const liveProviders = body.mode === 'live'
+          ? (await getLiveCatalogue({ fetchImpl: options.liveFetchImpl })).providers
+          : [];
+        const validated = validatePaymentPayload(body, liveProviders);
         if (!validated.ok) {
           return record(validated.status, {
             ...validated.decision,
@@ -955,13 +1017,31 @@ function createHandler(state = createState(), options = {}) {
               body.approvedByUser === true ||
               body.approvalConfirmed === true,
             spentToday,
+            mode,
           },
           scope.rules
         );
         decision.mode = mode;
         decision.providerId = provider.id;
         decision.recipient = provider.recipient;
-        decision.asset = { code: 'USDC', issuer: USDC_ISSUER_TESTNET };
+        decision.network = mode === 'live' ? LIVE_NETWORK : 'stellar-testnet';
+        decision.asset = mode === 'live'
+          ? { code: 'USDC', contract: provider.assetContract }
+          : { code: 'USDC', issuer: USDC_ISSUER_TESTNET };
+        if (mode === 'live') {
+          decision.live = {
+            endpoint: provider.endpoint,
+            method: provider.method,
+            scheme: provider.scheme,
+            amountAtomic: provider.amountAtomic,
+            decimals: provider.decimals,
+            facilitator: provider.facilitator,
+            payTo: provider.payTo,
+            discoveryUrl: provider.discoveryUrl,
+            checkedAt: provider.checkedAt,
+            signing: 'Sign the exact x402 payment in your wallet on Stellar pubnet; settlement is only proven by the facilitator/Horizon result, never by this approval.',
+          };
+        }
         decision.idempotencyKey = idempotencyKey;
 
         if (decision.allowed) {
@@ -1077,6 +1157,8 @@ function createHandler(state = createState(), options = {}) {
         '/',
         '/api/health',
         '/api/catalogue',
+        '/api/live/providers',
+        '/api/live/catalogue',
         '/api/rules',
         '/api/recommend',
         '/api/payments/approve',
@@ -1139,4 +1221,5 @@ module.exports = {
   RESERVATION_TTL_MS,
   MAX_DEMO_SESSIONS,
   DEMO_SESSION_TTL_MS,
+  extractModelReplyText,
 };

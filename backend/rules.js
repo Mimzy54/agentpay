@@ -1,6 +1,7 @@
 'use strict';
 
 const { CATALOGUE } = require('./catalogue');
+const { LIVE_PROVIDER_NAMES } = require('./live');
 
 /**
  * AgentPay spending rules — the server-side gate.
@@ -19,9 +20,15 @@ const DEFAULT_RULES = Object.freeze({
   maxPerTransaction: 2,
   dailyLimit: 10,
   // Approved by default: the sample catalogue minus the two listings the
-  // page marks not approved (ClearVoice Studio, ScoutAPI). Empty list
-  // remains the explicit "restriction off" state a user can save.
-  approvedProviders: CATALOGUE.filter((p) => p.approved).map((p) => p.name),
+  // page marks not approved (ClearVoice Studio, ScoutAPI), plus the
+  // configured Live x402 providers (ASM discovery) — configuring that
+  // discovery source is the operator's approval of those named services.
+  // Removing a name via global rules blocks it again. Empty list remains
+  // the explicit "restriction off" state a user can save.
+  approvedProviders: [
+    ...CATALOGUE.filter((p) => p.approved).map((p) => p.name),
+    ...LIVE_PROVIDER_NAMES,
+  ],
   approvalRequired: true,
   autoPayEnabled: false,
   currency: 'USDC',
@@ -46,7 +53,11 @@ const KNOWN_FIELDS = new Set([
 ]);
 
 function money(n) {
-  return `$${Number(n).toFixed(2)}`;
+  const v = Number(n);
+  // Live x402 prices are sub-cent (0.001 USDC); $0.00 would be a lie.
+  return '$' + (Math.abs(v) < 0.01 && v !== 0
+    ? v.toFixed(7).replace(/0+$/, '').replace(/\.$/, '')
+    : v.toFixed(2));
 }
 
 function isFiniteNumber(value) {
@@ -125,10 +136,10 @@ function validateRules(input, base = DEFAULT_RULES) {
     errors.push('autoPayEnabled must be true or false.');
   }
   if (rules.currency !== 'USDC') {
-    errors.push('currency must be "USDC" in this testnet build.');
+    errors.push('currency must be "USDC".');
   }
   if (rules.network !== 'stellar-testnet') {
-    errors.push('network must be "stellar-testnet" in this build; mainnet is not enabled.');
+    errors.push('network must be "stellar-testnet" for the Demo/global rule set; Live pubnet payments use the same limits and approval rules.');
   }
 
   return errors.length
@@ -263,17 +274,19 @@ function evaluatePayment(payment = {}, rules = DEFAULT_RULES) {
     allowed: true,
     settled: false,
     rule: null,
-    reason:
-      'All spending rules pass. This is not a settled payment: sign in your wallet (Freighter) on Stellar testnet, and treat it as settled only after Horizon confirms the transaction.',
+    reason: payment.mode === 'live'
+      ? 'All spending rules pass. This is not a settled payment: sign the exact x402 payment in your wallet on Stellar pubnet, and treat it as settled only after the facilitator/Horizon confirms it.'
+      : 'All spending rules pass. This is not a settled payment: sign in your wallet on Stellar testnet, and treat it as settled only after Horizon confirms the transaction.',
     amount,
     provider: providerLabel,
     currency: rules.currency,
-    network: rules.network,
+    network: payment.mode === 'live' ? 'stellar:pubnet' : rules.network,
     approvalMode: userApproved ? 'user-approved' : 'auto-pay-opt-in',
     spentToday,
     remainingTodayAfter: Math.max(0, rules.dailyLimit - spentToday - amount),
-    nextStep:
-      'Open Freighter, review the amount, asset (USDC, issuer pinned in README) and recipient, then sign or reject there.',
+    nextStep: payment.mode === 'live'
+      ? 'Open your wallet (Albedo on mobile or Freighter on desktop), review the exact amount, USDC contract and payTo on Stellar pubnet, then sign or reject there.'
+      : 'Open your wallet (Albedo on mobile or Freighter on desktop), review the amount, asset (USDC, issuer pinned in README) and recipient on Stellar testnet, then sign or reject there.',
   };
 }
 

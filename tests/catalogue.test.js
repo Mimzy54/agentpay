@@ -36,9 +36,11 @@ test('catalogue is unified: unique ids, one recipient, all sample-labelled', () 
   }
   // Default approved rules derive from the same catalogue.
   assert.deepEqual(
-    DEFAULT_RULES.approvedProviders,
+    DEFAULT_RULES.approvedProviders.slice(0, CATALOGUE.filter((p) => p.approved).length),
     CATALOGUE.filter((p) => p.approved).map((p) => p.name)
   );
+  // Configured Live x402 providers are approved by name too.
+  assert.ok(DEFAULT_RULES.approvedProviders.includes('ASM DEX Depth'));
 });
 
 test('every category has at least three competing sample providers', () => {

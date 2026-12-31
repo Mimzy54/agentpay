@@ -20,7 +20,7 @@ test('auto-pay is bounded, off by default and never silently settles', () => {
   for (const text of ['Opt-in only, off by default',
     'bounded by every limit and approved-provider rule',
     'Freighter signature is still required',
-    'not active for Live payments while no live providers are configured',
+    'Live payments still need your explicit approval and wallet signature on pubnet',
     'turning it on turns approval-required off'])
     assert.ok(html.includes(text), text);
   const optedIn = evaluatePayment(

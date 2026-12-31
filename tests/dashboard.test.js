@@ -25,7 +25,7 @@ test('wallet overview: connected status, user USDC/XLM, network, proof kept sepa
   for (const id of ['walletState', 'userUsdc', 'userXlm', 'dashNetwork', 'dashWalletChip', 'connectBtn2'])
     assert.ok(dash.includes('id="' + id + '"'), id);
   assert.match(html, /loadUserBalances/);
-  assert.match(html, /asset_issuer === USDC_ISSUER/);
+  assert.match(html, /asset_issuer === usdcIssuer\(\)/);
   assert.match(dash, /Demo wallet balance — historical proof payer, illustrative demo evidence/);
   assert.match(dash, /Not your wallet/);
   assert.match(dash, /never belong to your connected wallet/);
@@ -81,7 +81,7 @@ test('recent activity clear statuses, demo evidence, no fake live tx', () => {
   assert.match(html, /historical demo evidence · to/);
   assert.match(html, /No live transactions yet/);
   assert.match(html, /Nothing is simulated/);
-  assert.match(html, /No live transactions are invented here/);
+  assert.match(html, /No live transaction is invented/);
 });
 
 test('recent AI activity and exact quick actions', () => {
@@ -96,7 +96,7 @@ test('recent AI activity and exact quick actions', () => {
 test('demo and live remain clearly distinguishable on the dashboard', () => {
   assert.match(dash, /id="dashModePill"/);
   assert.match(html, /DEMO MODE · sample providers · Stellar testnet/);
-  assert.match(html, /LIVE MODE · real providers only · none configured yet/);
+  assert.match(html, /LIVE MODE · real ASM x402 services · Stellar pubnet/);
   assert.match(html, /Demo session counts; sample providers/);
   assert.match(html, /Live session counts only/);
 });

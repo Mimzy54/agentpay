@@ -629,8 +629,8 @@ input[type="search"],.market-search input{background:var(--navy-900)}
   </nav>
   <button class="collapse-btn" id="collapseBtn" type="button" aria-expanded="true" aria-controls="nav" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg><span class="collapse-label">Collapse</span></button>
   <div class="side-note">
-    Stellar testnet demo. No real money moves on this page.<br><br>
-    AgentPay is x402-ready: the policy and explanation layer that sits above x402, with a classic USDC payment proof first.
+    Demo mode is Stellar testnet (no real money). Live mode lists real x402 services on Stellar pubnet, discovered live from ASM.<br><br>
+    AgentPay is the policy and explanation layer above x402: it compares, explains, checks your rules, and stops for your wallet signature.
   </div>
 </aside>
 
@@ -641,7 +641,11 @@ input[type="search"],.market-search input{background:var(--navy-900)}
       <span class="pill" id="backendPill"><span class="dot"></span><span id="backendText">Backend · checking…</span></span>
       <span class="pill" id="walletPill"><span class="dot"></span><span id="walletText">Wallet not connected</span></span>
     </div>
-    <button class="btn ghost small-btn" id="connectBtn" type="button">Connect Freighter</button>
+    <span class="row">
+      <button class="btn small-btn" id="connectAlbedoBtn" type="button">Connect Albedo (mobile)</button>
+      <button class="btn ghost small-btn" id="connectBtn" type="button">Connect Freighter</button>
+      <button class="btn ghost small-btn" id="disconnectBtn" type="button" hidden>Disconnect</button>
+    </span>
   </div>
   <div class="modebar demo" id="modeBar" role="status" aria-label="Current environment">
     <div>
@@ -712,7 +716,7 @@ input[type="search"],.market-search input{background:var(--navy-900)}
           </div>
         </li>
       </ol>
-      <p class="journey-foot">Honest labels: providers and prices are <b>sample data</b>; the settled transaction is <b>historical testnet proof</b>, not your payment; and <b>approved is not settled</b> — a payment settles only when you sign in Freighter and Horizon confirms it.</p>
+      <p class="journey-foot">Honest labels: providers and prices are <b>sample data</b>; the settled transaction is <b>historical testnet proof</b>, not your payment; and <b>approved is not settled</b> — a payment settles only when you sign in your wallet and Horizon confirms it.</p>
     </div>
 
     <!-- 1 · Premium welcome: purpose first, intelligence prominent -->
@@ -766,17 +770,22 @@ input[type="search"],.market-search input{background:var(--navy-900)}
         <div class="row between"><h2 class="m-0">Wallet overview</h2><span class="status-chip warn" id="dashWalletChip">Not connected</span></div>
         <h3 class="mt-14">Your connected wallet</h3>
         <div class="big big-md" id="walletState">Not connected</div>
-        <p class="sub" id="walletDetail">Checking whether the Freighter wallet extension is available in this browser…</p>
+        <p class="sub" id="walletDetail">Connect with Albedo on your phone (no install) or Freighter on desktop.</p>
         <div class="balance-pair">
-          <div class="balance-box"><div class="bal-label">Your USDC balance</div><div class="bal-value" id="userUsdc">—</div><div class="bal-note" id="userUsdcNote">Connect Freighter to read your wallet balance from Horizon</div></div>
-          <div class="balance-box"><div class="bal-label">Your XLM balance</div><div class="bal-value" id="userXlm">—</div><div class="bal-note" id="userXlmNote">Connect Freighter to read your wallet balance from Horizon</div></div>
+          <div class="balance-box"><div class="bal-label">Your USDC balance</div><div class="bal-value" id="userUsdc">—</div><div class="bal-note" id="userUsdcNote">Connect a wallet to read your balance from Horizon</div></div>
+          <div class="balance-box"><div class="bal-label">Your XLM balance</div><div class="bal-value" id="userXlm">—</div><div class="bal-note" id="userXlmNote">Connect a wallet to read your balance from Horizon</div></div>
         </div>
         <div class="kv"><span>Wallet address</span><b class="wallet-address" id="dashWalletAddress">Not connected</b></div>
         <div class="kv"><span>Asset denomination</span><b>USDC · Circle testnet issuer pinned · XLM for fees</b></div>
         <div class="kv"><span>Network</span><b id="dashNetwork">Stellar testnet · checking…</b></div>
         <div class="kv"><span>Connection status</span><b id="dashWalletStatus">Not connected</b></div>
         <p class="small" id="netDetail">Contacting Horizon, Stellar's public API, for a live status check…</p>
-        <button class="btn ghost small-btn" id="connectBtn2" type="button">Connect Freighter</button>
+        <div class="row">
+          <button class="btn small-btn" id="connectAlbedoBtn2" type="button">Connect with Albedo — works on your phone, no install</button>
+          <button class="btn ghost small-btn" id="connectBtn2" type="button">Connect Freighter (desktop extension)</button>
+          <button class="btn ghost small-btn" id="disconnectBtn2" type="button" hidden>Disconnect wallet</button>
+        </div>
+        <p class="small">On Android/iPhone use <b>Albedo</b>: tap connect, approve in the Albedo window that opens, and you return here connected. Freighter is a desktop browser extension and usually cannot connect from a phone browser. AgentPay never asks for or stores secret keys; signing always asks again in your wallet.</p>
         <div class="proof-note">
           <h3>Demo wallet balance — historical proof payer, illustrative demo evidence</h3>
           <p class="sub"><b>Not your wallet.</b> These illustrative demo balances belong to AgentPay’s historical testnet proof account, read from Horizon. They are demo evidence only, are not your money, and never belong to your connected wallet.</p>
@@ -799,7 +808,7 @@ input[type="search"],.market-search input{background:var(--navy-900)}
         <p class="sub" id="allowDetail"></p>
         <button class="btn ghost small-btn" type="button" data-goto="rules">View Spending Rules</button>
         <div class="notice info mb-0">
-          <b>Where x402 fits.</b> AgentPay is x402-ready. x402 handles the machine-to-machine payment request; AgentPay is the policy and explanation layer above it — comparing providers, enforcing your budget rules, and telling you why. We prove the classic USDC payment first, then the x402 route plugs into the same approval screen.
+          <b>Where x402 fits.</b> Live mode discovers real x402 services (ASM, Stellar pubnet) and verifies their 402 challenges. AgentPay is the policy and explanation layer above x402 — comparing providers, enforcing your budget rules, and telling you why, before your wallet signs.
         </div>
       </div>
     </div>
@@ -810,7 +819,7 @@ input[type="search"],.market-search input{background:var(--navy-900)}
         <h2>AI intelligence overview — this session</h2>
         <p>What the agent has actually done in this session, counted from real comparisons and payments — not marketing figures. <span id="dashStatsScope">Demo session counts; sample providers.</span></p>
       </div>
-      <span class="pill" id="dashEnginePill">Local decision engine — AI model not configured</span>
+      <span class="pill" id="dashEnginePill">Checking assistant configuration…</span>
     </div>
     <div class="intel-grid" aria-label="AI intelligence overview, this session">
       <div class="stat-card ai"><div class="stat-label">Provider evaluations · this session</div><div class="stat-value" id="statEvaluated">0</div><div class="stat-note" id="statEvaluatedNote">Sample providers scored by the decision engine this session</div></div>
@@ -847,7 +856,7 @@ input[type="search"],.market-search input{background:var(--navy-900)}
       <div class="row between">
         <span class="dash-eyebrow">Decision assistant</span>
         <span class="row"><span class="pill sample">SAMPLE PROVIDER DATA</span>
-        <span class="pill" id="enginePill">Local decision engine — AI model not configured</span></span>
+        <span class="pill" id="enginePill">Checking assistant configuration…</span></span>
       </div>
       <h2>Tell AgentPay what you need. It will defend the choice.</h2>
       <p class="sub">Describe the service in your own words, with a maximum budget. AgentPay reads the category, budget and constraints, compares every matching provider on the same published weights, and explains its recommendation — why this provider, what it costs, whether it is good value, and where it is weak. It asks rather than guesses when something is missing, and it never fakes AI: when no AI model is configured on the backend, it says so and uses the transparent local decision engine. Provider names, prices and ratings here are illustrative sample data, not live listings or real reviews.</p>
@@ -906,7 +915,7 @@ input[type="search"],.market-search input{background:var(--navy-900)}
         <span class="pill sample" id="marketModePill">DEMO · SAMPLE LISTINGS</span>
       </div>
       <h2>Discover, compare and choose the best provider.</h2>
-      <p class="sub">Professional service discovery with the working shown. In Demo mode every provider, price and score is clearly labelled sample data — not a live offer, verified review or completed-job record. In Live mode, only genuinely configured providers appear.</p>
+      <p class="sub">Professional service discovery with the working shown. In Demo mode every provider, price and score is clearly labelled sample data — not a live offer, verified review or completed-job record. In Live mode, real x402 services discovered from the ASM manifest appear with their real pubnet prices.</p>
       <div id="marketControls">
         <label for="marketSearch">Search services</label>
         <div class="market-search">
@@ -1007,7 +1016,7 @@ input[type="search"],.market-search input{background:var(--navy-900)}
         <label class="switch"><input type="checkbox" id="ruleApproval" checked aria-label="Approval required before paying"><i></i></label>
       </div>
       <div class="switchrow">
-        <div><b>Automatic payment permission</b><div class="sub">Opt-in only, off by default, and turning it on turns approval-required off. It is bounded by every limit and approved-provider rule above, enforced by the backend, and in this build your Freighter signature is still required — auto-pay never silently settles, and it is not active for Live payments while no live providers are configured.</div></div>
+        <div><b>Automatic payment permission</b><div class="sub">Opt-in only, off by default, and turning it on turns approval-required off. It is bounded by every limit and approved-provider rule above, enforced by the backend, and in this build your Freighter signature is still required — auto-pay never silently settles, and Live payments still need your explicit approval and wallet signature on pubnet.</div></div>
         <label class="switch"><input type="checkbox" id="ruleAutoPay" aria-label="Auto-pay within rules"><i></i></label>
       </div>
       <div id="adminTokenBox">
@@ -1071,7 +1080,7 @@ input[type="search"],.market-search input{background:var(--navy-900)}
 
   <footer>
     AgentPay — intelligent payments, explained decisions, complete control. Built by Miracle Chukwu.<br>
-    Stellar testnet demonstration: no real money moves on this page, provider listings are labelled sample data, and every proof transaction above can be checked in the public explorer. AgentPay is x402-ready — the policy and explanation layer above x402, with a classic USDC payment proof first.
+    Demo mode is a Stellar testnet demonstration with labelled sample data and checkable proof transactions. Live mode lists real ASM x402 services on Stellar pubnet with real prices — AgentPay is the policy and explanation layer above x402.
   </footer>
 </main>
 </div>
@@ -1094,16 +1103,19 @@ input[type="search"],.market-search input{background:var(--navy-900)}
 
 <!-- Official browser bundles, vendored so the page has no CDN dependency:
      @stellar/stellar-sdk 12.3.0 (window.StellarSdk) and
-     @stellar/freighter-api 6.0.2 (window.freighterApi). -->
+     @stellar/freighter-api 6.0.2 (window.freighterApi) and
+     @albedo-link/intent 0.13.0 (window.albedo, mobile web wallet). -->
 <script src="./vendor/stellar-sdk.min.js"></script>
 <script src="./vendor/freighter-api.min.js"></script>
+<script src="./vendor/albedo-intent.min.js"></script>
 <script type="module">
 /* Assignment 2, step 2: real Freighter signing, using the shared
    payment module the Node tests also exercise. */
 try {
   const pay = await import("./stellar-pay.js");
   if (!window.StellarSdk || !window.freighterApi) throw new Error("wallet bundles did not load");
-  window.AgentPayStellar = { sdk: window.StellarSdk, freighterApi: window.freighterApi, pay };
+  window.AgentPayStellar = { sdk: window.StellarSdk, freighterApi: window.freighterApi,
+    albedo: window.albedo || null, pay };
 } catch (e) {
   window.AgentPayStellar = { error: String(e && e.message || e) };
 }
@@ -1124,6 +1136,12 @@ const PROVIDER_ACCT = "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU"
 const USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
 const HORIZON = "https://horizon-testnet.stellar.org";
 const EXPLORER = "https://stellar.expert/explorer/testnet/tx/";
+const HORIZON_PUBNET = "https://horizon.stellar.org";
+const USDC_ISSUER_PUBNET = "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
+function netLabel(){ return state.mode === "live" ? "Stellar pubnet (mainnet)" : "Stellar testnet"; }
+function horizonBase(){ return state.mode === "live" ? HORIZON_PUBNET : HORIZON; }
+function usdcIssuer(){ return state.mode === "live" ? USDC_ISSUER_PUBNET : USDC_ISSUER; }
+function walletName(){ return state.wallet.provider === "albedo" ? "Albedo" : "Freighter"; }
 
 const HISTORY = [
   ["1 · Fund payer", "Payer account created and funded with testnet XLM.", "0111625a69c30e0eaf3365065b10a8e0e89c50b9d3d231381a7346c6acf460bf", "Settled · demo evidence", "Testnet XLM funding", "29 Dec 2026", "Historical proof payer"],
@@ -1767,13 +1785,13 @@ const state = {
   historyFilter: "all",
   currentTxId: null,
   spentToday: 0,
-  wallet: { detected:false, connected:false, address:null, network:null },
+  wallet: { detected:false, connected:false, address:null, network:null, provider:null, restored:false },
   lastRecommendation: null,
   lastDecision: null,
   marketCategory: "all",
   marketCompareIds: [],
   marketDetailId: null,
-  backend: { connected:false, base:"", aiConfigured:false, adminConfigured:false },
+  backend: { connected:false, base:"", aiConfigured:false, aiKnown:false, adminConfigured:false },
   catalogueSource: "embedded catalogue snapshot",
   approvalKey: null, reservationId: null, reservationSubmitted: false,
   pendingRequest: null,
@@ -1786,7 +1804,7 @@ const state = {
     live: { evaluated:0, recommendations:0, awaiting:0, decisions:0, blocked:0, completedSession:0 }
   },
   latestRecommendation: null,
-  engineLabel: "Local decision engine — AI model not configured",
+  engineLabel: "Checking assistant configuration…",
   /* Guided demo journey progress (Phase 3): session state only,
      ticked as the judge completes each step in this browser
      session. The automatic first Assistant run on page load does
@@ -1798,7 +1816,9 @@ const state = {
   networkStatus: "Stellar testnet · checking…"
 };
 const $ = id => document.getElementById(id);
-const money = n => "$" + Number(n).toFixed(2);
+const money = n => { const v = Number(n);
+  return "$" + (Math.abs(v) < 0.01 && v !== 0
+    ? v.toFixed(7).replace(/0+$/, "").replace(/\.$/, "") : v.toFixed(2)); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shortHash = h => h.slice(0,10) + "…" + h.slice(-6);
 const shortAddr = a => a.slice(0,6) + "…" + a.slice(-4);
@@ -1811,7 +1831,8 @@ const shortAddr = a => a.slice(0,6) + "…" + a.slice(-4);
    data up as real. The user always knows which mode they are in:
    persistent banner, distinct colours, mode named on every
    recommendation, approval and receipt. */
-const LIVE_PROVIDERS = []; /* real integrations land here; empty = none configured */
+let LIVE_PROVIDERS = []; /* real x402 services from backend discovery */
+let LIVE_META = { status:"loading", checkedAt:null, source:null, error:null };
 function modeLabel(){ return state.mode === "live" ? "LIVE" : "DEMO"; }
 function setMode(mode, announce){
   state.mode = mode === "live" ? "live" : "demo";
@@ -1827,10 +1848,12 @@ function setMode(mode, announce){
   } else {
     $("modeName").textContent = "LIVE MODE";
     $("modeDesc").innerHTML = LIVE_PROVIDERS.length
-      ? "Real provider integrations with verified information. Payments execute for real under your rules and signature."
-      : "<b>No live providers are configured yet.</b> Live mode shows no sample providers as if they were real, and pretend payments are blocked. Switch to Demo to test the full flow on Stellar testnet.";
+      ? "Real x402 services on <b>Stellar pubnet</b>, discovered live from ASM (" + LIVE_PROVIDERS.length + " services, checked " + esc(LIVE_META.checkedAt || "just now") + "). Real USDC, your rules, your wallet signature."
+      : "<b>Loading live x402 services from ASM discovery…</b> Sample providers are never shown as real in Live mode.";
   }
   renderMarket();
+  renderWallet();
+  if (state.wallet.connected) loadUserBalances();
   renderRulesOverview();
   renderHistory();
   renderDashboardStats();
@@ -1839,7 +1862,7 @@ function setMode(mode, announce){
   if (announce){
     notice($("globalNotice"), state.mode === "live" ? "warn" : "info",
       state.mode === "live"
-        ? "<b>LIVE MODE.</b> No live providers are configured yet, so there is nothing real to recommend or pay here. Sample providers are hidden in Live mode — they belong to Demo."
+        ? "<b>LIVE MODE.</b> Real x402 services on Stellar pubnet from ASM discovery. Prices are real USDC per call; your spending rules, approval and wallet signature still gate every payment. Sample providers belong to Demo and are hidden here."
         : "<b>DEMO MODE.</b> Sample providers, illustrative data, Stellar testnet demo payments. No real money moves.");
     logActivity("Environment switched", "Now in " + modeLabel() + " mode.");
     loadRules(); /* Demo shows this session's rules; Live shows global rules */
@@ -1848,7 +1871,24 @@ function setMode(mode, announce){
 $("modeDemoBtn").addEventListener("click", () => setMode("demo", true));
 $("modeLiveBtn").addEventListener("click", () => setMode("live", true));
 function liveBlockedNotice(el){
-  notice(el, "warn", "<b>LIVE MODE — no live providers configured.</b> AgentPay will not recommend sample providers as real, and will not run a pretend payment. When a real provider integration is connected and verified, it will appear here. Until then, use <b>Demo mode</b> to test the complete decide → explain → approve → sign → settle flow on Stellar testnet.");
+  notice(el, "warn", "<b>LIVE MODE — live discovery unavailable right now.</b> " +
+    esc(LIVE_META.error || "The ASM x402 manifest could not be verified just now.") +
+    " AgentPay will not recommend sample providers as real. Try again in a moment, or use <b>Demo mode</b> for the labelled sample flow on Stellar testnet.");
+}
+async function loadLiveProviders(){
+  try {
+    const body = await api("/api/live/providers");
+    LIVE_PROVIDERS = Array.isArray(body.providers) ? body.providers : [];
+    LIVE_META = { status: body.status || "ok", checkedAt: body.checkedAt || null,
+      source: body.source || "ASM Stellar x402", error: body.staleReason || null,
+      facilitator: body.facilitator || null, discoveryUrl: body.discoveryUrl || null };
+  } catch(e){
+    LIVE_PROVIDERS = [];
+    LIVE_META = { status:"unavailable", checkedAt:null, source:"ASM Stellar x402",
+      error: (e.body && e.body.error) || e.message || "Live discovery unreachable." };
+  }
+  if (state.mode === "live") setMode("live", false);
+  renderMarket();
 }
 
 
@@ -1970,7 +2010,9 @@ function renderBackend(){
   }
   $("apiBase").value = state.backend.base;
   const engineText = state.backend.connected
-    ? (state.backend.aiConfigured ? "AI model + local decision engine" : "Local decision engine — AI model not configured")
+    ? (state.backend.aiKnown
+        ? (state.backend.aiConfigured ? "AI model + local decision engine" : "Local decision engine — AI model not configured")
+        : "Checking assistant configuration…")
     : "Local decision engine — backend unreachable";
   setEngineLabel(engineText);
   renderRulesOverview();
@@ -1981,6 +2023,10 @@ function renderBackend(){
 }
 function applyBackendRules(body){
   if (typeof body.adminConfigured === "boolean") state.backend.adminConfigured = body.adminConfigured;
+  if (typeof body.aiConfigured === "boolean"){
+    state.backend.aiConfigured = body.aiConfigured;
+    state.backend.aiKnown = true;
+  }
   if (body.scope === "demo-session"){
     /* Keep the signed token (or clear a stale one the backend says it
        cannot issue) and a local snapshot of the rules, so an expired
@@ -2003,6 +2049,28 @@ function applyBackendRules(body){
   $("ruleAutoPay").checked = r.autoPayEnabled;
   renderApprovedProviders();
   renderAllowance();
+}
+/* Learn the assistant configuration on page load, before any chat turn:
+   the engine label must say "AI model + local decision engine" straight
+   away when the backend has a model configured, and must never claim
+   "not configured" merely because nobody has asked yet. If no backend
+   answers, renderBackend says so plainly instead. */
+async function loadBackendHealth(){
+  try {
+    const body = await api("/api/health");
+    if (!body || body.status !== "ok") throw new Error("Health payload not recognised");
+    state.backend.connected = true;
+    if (typeof body.aiConfigured === "boolean"){
+      state.backend.aiConfigured = body.aiConfigured;
+      state.backend.aiKnown = true;
+    }
+    if (typeof body.adminConfigured === "boolean")
+      state.backend.adminConfigured = body.adminConfigured;
+  } catch(e){
+    /* Leave connected/aiKnown as they are: loadRules may still answer,
+       and if nothing answers the unreachable label is the honest one. */
+  }
+  renderBackend();
 }
 async function loadRules(){
   try {
@@ -2256,28 +2324,28 @@ function renderDashboardStats(){
     ? "Approvals judged by spending rules this session · " + s.awaiting + " awaiting approval or signature now"
     : "Approvals judged by spending rules this session";
   $("statEvaluatedNote").textContent = live
-    ? "Live providers evaluated this session (none configured yet)"
+    ? "Real ASM x402 services evaluated this session"
     : "Sample providers scored by the decision engine this session";
   $("dashStatsScope").textContent = live
     ? "Live session counts only. Demo activity and proof transactions are excluded."
     : "Demo session counts; sample providers, testnet proof labelled as demo evidence.";
   $("dashModePill").textContent = live
-    ? "LIVE MODE · real providers only · none configured yet"
+    ? "LIVE MODE · real ASM x402 services · Stellar pubnet"
     : "DEMO MODE · sample providers · Stellar testnet";
   if ($("welcomeMode")) $("welcomeMode").textContent = live
-    ? "LIVE MODE · real providers only · none configured yet"
+    ? "LIVE MODE · real ASM x402 services · Stellar pubnet"
     : "DEMO MODE · sample providers · no real money";
   if ($("spendPaymentsMade")) $("spendPaymentsMade").textContent = s.completedSession;
   if ($("spendAwaiting")) $("spendAwaiting").textContent = s.awaiting;
   if ($("spendScopeNote")) $("spendScopeNote").textContent = live
-    ? "Global rules. No live providers are configured, so no live payment can be made yet."
+    ? "Global rules govern Live payments to real ASM x402 services on pubnet. Approved is not settled; your wallet signature is still required."
     : "Demo session rules and reservations, enforced by the backend when it answers. Reservations can reset if the backend restarts; approved is not settled.";
   $("latestRecMode").textContent = live ? "LIVE" : "DEMO · SAMPLE DATA";
   $("latestRecMode").className = live ? "pill" : "pill sample";
-  $("recentTxMode").textContent = live ? "NO LIVE TRANSACTIONS" : "DEMO EVIDENCE";
+  $("recentTxMode").textContent = live ? "LIVE · PUBNET" : "DEMO EVIDENCE";
   $("recentTxMode").className = live ? "pill" : "pill sample";
   $("recentTxIntro").innerHTML = live
-    ? "No live transactions exist yet, and none are invented here. Historical testnet proof transactions belong to Demo mode and are shown there, labelled as demo evidence."
+    ? "Your live session decisions first. No live transaction is invented: a hash appears only after a facilitator/Horizon-confirmed settlement. Demo proof belongs to Demo mode."
     : "Your session payment decisions first, then settled Stellar testnet proof transactions from the historical proof payer account (<b>historical demo evidence, not your wallet</b>). Hashes appear only where a transaction exists. No live transactions are invented here.";
   renderRecentTx();
   renderLatestRecommendation();
@@ -2296,7 +2364,7 @@ function renderRecentTx(){
     '</span><span class="tx-amt">' + esc(rec.amountLabel) + "</span></div></li>").join("");
   if (state.mode === "live"){
     list.innerHTML = sessionRows ||
-      '<li class="sub"><b>No live transactions yet.</b> When a real provider is connected and you approve and sign a live payment, its confirmed status will appear here. Nothing is simulated.</li>';
+      '<li class="sub"><b>No live transactions yet this session.</b> Approve and sign a live x402 payment and its confirmed status will appear here. Nothing is simulated.</li>';
     return;
   }
   const proofRows = HISTORY.slice(-4).reverse().map(([step, what, hash, status, amount, date, recipient]) =>
@@ -2315,7 +2383,7 @@ function renderLatestRecommendation(){
   const rec = state.latestRecommendation;
   if (!rec || rec.mode !== state.mode){
     el.innerHTML = state.mode === "live"
-      ? '<p class="sub mt-10"><b>No live recommendation.</b> No live providers are configured yet, so the agent has nothing real to recommend in Live mode. Sample recommendations belong to Demo mode and are never dressed up as live.</p>'
+      ? '<p class="sub mt-10"><b>No live recommendation yet this session.</b> Ask AgentPay about a live service — DEX depth, a path quote, issuer risk — and the featured real x402 service will appear here.</p>'
       : '<p class="sub mt-10">No recommendation yet this session. Ask AgentPay for a service and the agent’s latest explained recommendation will appear here — provider, price, score and why it won.</p>' +
         '<button class="btn" type="button" data-goto="assistant">Ask AgentPay</button>';
     return;
@@ -2327,12 +2395,12 @@ function renderLatestRecommendation(){
     '<p class="sub m-0">' + esc(rec.service || rec.category || "") +
     (rec.budget ? " · inside your " + money(rec.budget) + " budget, " + money(Math.max(0, rec.budget - rec.price)) + " remaining" : "") +
     " · via " + esc(rec.source) + "</p></div>" +
-    '<div class="score-badge"><b>' + esc(rec.score) + '</b><span>score / 100</span></div></div>' +
+    '<div class="score-badge"><b>' + esc(rec.score) + '</b><span>' + (state.mode === "live" ? "verified discovery" : "score / 100") + '</span></div></div>' +
     '<div class="kv"><span>Why AgentPay selected it</span><b class="kv-wide">' + esc(rec.why || "") + "</b></div>" +
     (rec.disadvantages ? '<div class="kv"><span>Important trade-offs</span><b class="kv-wide">' + esc(rec.disadvantages) + "</b></div>" : "") +
     '<div class="row mt-16"><button class="btn" type="button" id="latestReviewBtn">Review payment — ' + money(rec.price) + "</button>" +
     '<button class="btn ghost" type="button" data-goto="assistant">View the full decision</button></div>' +
-    '<p class="small mt-10">A recommendation is not a payment. Your spending rules and approval screen still come first, and nothing settles until you sign in Freighter.</p>';
+    '<p class="small mt-10">A recommendation is not a payment. Your spending rules and approval screen still come first, and nothing settles until you sign in your wallet.</p>';
   const btn = $("latestReviewBtn");
   if (btn) btn.addEventListener("click", () => requestPayment(rec.provider, rec.reason));
 }
@@ -2340,16 +2408,16 @@ function renderDashboardWallet(){
   const chip = $("dashWalletChip"); if (!chip) return;
   if (state.wallet.connected && state.wallet.address){
     chip.className = "status-chip ok";
-    chip.textContent = "Connected · " + shortAddr(state.wallet.address);
+    chip.textContent = "Connected · " + walletName() + " · " + shortAddr(state.wallet.address);
   } else if (state.wallet.detected){
-    chip.className = "status-chip warn"; chip.textContent = "Freighter detected · not connected";
+    chip.className = "status-chip warn"; chip.textContent = "Freighter detected · Albedo available on mobile";
   } else {
     chip.className = "status-chip warn"; chip.textContent = "Not connected";
   }
   $("userUsdc").textContent = state.userBalances.usdc === null ? "—" : state.userBalances.usdc + " USDC";
   $("userXlm").textContent = state.userBalances.xlm === null ? "—" : state.userBalances.xlm + " XLM";
   const note = state.userBalances.note ||
-    "Connect Freighter to read your wallet balance from Horizon";
+    "Connect Albedo (mobile) or Freighter (desktop) to read your balance from Horizon";
   $("userUsdcNote").textContent = note;
   $("userXlmNote").textContent = note;
   $("dashNetwork").textContent = state.networkStatus;
@@ -2357,33 +2425,33 @@ function renderDashboardWallet(){
   if ($("dashWalletAddress")) $("dashWalletAddress").textContent =
     state.wallet.connected && state.wallet.address ? state.wallet.address : "Not connected";
   if ($("dashWalletStatus")) $("dashWalletStatus").textContent =
-    state.wallet.connected ? "Connected · Freighter · Stellar testnet"
-    : state.wallet.detected ? "Freighter detected · not connected" : "Not connected";
+    state.wallet.connected ? "Connected · " + walletName() + " · " + netLabel() + (state.wallet.restored ? " · restored for display, signing re-prompts" : "")
+    : state.wallet.detected ? "Freighter detected · not connected" : "Not connected — Albedo works on mobile";
   if ($("welcomeWallet")) $("welcomeWallet").textContent =
-    state.wallet.connected && state.wallet.address ? "Connected · " + shortAddr(state.wallet.address)
+    state.wallet.connected && state.wallet.address ? "Connected · " + walletName() + " · " + shortAddr(state.wallet.address)
     : state.wallet.detected ? "Freighter detected · not connected" : "Wallet not connected";
 }
 async function loadUserBalances(){
   if (!state.wallet.connected || !state.wallet.address) return;
-  state.userBalances.note = "Reading your wallet from Horizon testnet…";
+  state.userBalances.note = "Reading your wallet from Horizon (" + netLabel() + ")…";
   renderDashboardWallet();
   try {
-    const r = await fetch(HORIZON + "/accounts/" + state.wallet.address);
+    const r = await fetch(horizonBase() + "/accounts/" + state.wallet.address);
     if (r.status === 404){
       state.userBalances = { usdc:"0", xlm:"0",
-        note:"This testnet account is not funded yet, so Horizon has no balances for it." };
+        note:"This account is not funded on " + netLabel() + " yet, so Horizon has no balances for it." };
     } else {
       if (!r.ok) throw new Error("Horizon returned " + r.status);
       const acct = await r.json();
       const fmt = b => Number(b.balance).toLocaleString(undefined, { maximumFractionDigits:7 });
       const native = (acct.balances || []).find(b => b.asset_type === "native");
-      const usdc = (acct.balances || []).find(b => b.asset_code === "USDC" && b.asset_issuer === USDC_ISSUER);
+      const usdc = (acct.balances || []).find(b => b.asset_code === "USDC" && b.asset_issuer === usdcIssuer());
       state.userBalances = {
         usdc: usdc ? fmt(usdc) : "0",
         xlm: native ? fmt(native) : "0",
         note: usdc
-          ? "Your connected wallet, read live from Horizon testnet. Testnet funds have no real-world value."
-          : "Your connected wallet, read live from Horizon testnet. No USDC trustline on this account yet, so USDC shows 0."
+          ? "Your connected wallet, read live from Horizon (" + netLabel() + ")." + (state.mode === "live" ? " Real funds." : " Testnet funds have no real-world value.")
+          : "Your connected wallet, read live from Horizon (" + netLabel() + "). No USDC trustline on this account yet, so USDC shows 0."
       };
     }
   } catch(e){
@@ -2429,54 +2497,95 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-goto
 function stellarModule(){ return window.AgentPayStellar || null; }
 function renderWallet(){
   const pill = $("walletPill"), text = $("walletText");
-  if (state.wallet.connected && state.wallet.address){
-    pill.className = "pill ok"; text.textContent = "Freighter · " + shortAddr(state.wallet.address) + " · testnet";
-    $("walletState").textContent = "Connected · Stellar testnet";
-    $("walletDetail").textContent = "Freighter is connected as " + shortAddr(state.wallet.address) + " on Stellar testnet. Payments still stop at your spending rules and approval screen, and you review the exact transaction in Freighter before signing — connecting a wallet never authorises a payment by itself.";
-    $("connectBtn").textContent = "Wallet connected"; $("connectBtn2").textContent = "Wallet connected";
+  const connected = state.wallet.connected && state.wallet.address;
+  if (connected){
+    pill.className = "pill ok";
+    text.textContent = walletName() + " · " + shortAddr(state.wallet.address) + " · " + (state.mode === "live" ? "pubnet" : "testnet");
+    $("walletState").textContent = "Connected · " + walletName() + " · " + netLabel();
+    $("walletDetail").textContent = walletName() + " is connected as " + shortAddr(state.wallet.address) +
+      " for " + netLabel() + (state.wallet.restored ? " (restored for display only — signing always asks again in your wallet)" : "") +
+      ". Payments still stop at your spending rules and approval screen, and you review the exact transaction in your wallet before signing. Connecting never authorises a payment.";
   } else if (state.wallet.detected){
-    pill.className = "pill"; text.textContent = "Freighter detected · not connected";
-    $("walletState").textContent = "Freighter detected";
-    $("walletDetail").textContent = "The Freighter extension is available in this browser. Connect it to sign payments; until then, backend approvals stop at awaiting wallet signature.";
+    pill.className = "pill"; text.textContent = "Wallet not connected · Albedo or Freighter";
+    $("walletState").textContent = "Not connected";
+    $("walletDetail").textContent = "Freighter is available in this browser (desktop), and Albedo works on your phone with no install. Connect either to sign payments; until then approvals stop at awaiting wallet signature.";
   } else {
     pill.className = "pill"; text.textContent = "Wallet not connected";
-    $("walletState").textContent = "No wallet detected";
-    $("walletDetail").textContent = "No Freighter wallet was detected in this browser, so nothing here can sign a transaction. Balances and proof transactions are read live from Horizon, and approvals stop before signing instead of pretending to pay.";
+    $("walletState").textContent = "Not connected";
+    $("walletDetail").textContent = "On your phone, tap Connect with Albedo — it opens Albedo in your browser, no install needed. Freighter is a desktop extension and usually cannot connect from a phone browser.";
   }
+  for (const id of ["disconnectBtn","disconnectBtn2"]) if ($(id)) $(id).hidden = !connected;
   renderDashboardWallet();
 }
 async function detectWallet(){
+  restoreWallet();
   const mod = stellarModule();
   if (!mod || mod.error || !mod.freighterApi){ renderWallet(); return; }
   state.wallet.detected = await mod.pay.freighterInstalled(mod.freighterApi);
   renderWallet();
 }
 window.addEventListener("agentpay-stellar-ready", detectWallet);
-async function connectWallet(){
-  const mod = stellarModule();
-  if (!mod){
-    notice($("globalNotice"), "warn", "<b>Wallet tools are still loading.</b> Give the page a moment and try Connect again. Nothing was connected or signed.");
-    return;
-  }
-  if (mod.error){
-    notice($("globalNotice"), "bad", "<b>Wallet tools could not load</b> (" + esc(mod.error) + "). Check your connection and reload. Nothing was connected or signed.");
-    return;
-  }
+function restoreWallet(){
   try {
-    const { address, network } = await mod.pay.connectFreighter(mod.freighterApi);
-    state.wallet.detected = true; state.wallet.connected = true;
-    state.wallet.address = address; state.wallet.network = network;
-    notice($("globalNotice"), "good", "<b>Freighter connected</b> as <span class='mono'>" + esc(address) + "</span> on Stellar testnet. Connecting never authorises a payment — your rules, approval screen and Freighter review still apply to every transaction.");
-    logActivity("Wallet connected", "Freighter connected as " + shortAddr(address) + " on testnet. No payment authorised.");
+    const saved = JSON.parse(localStorage.getItem("agentpayWallet") || "null");
+    if (saved && /^G[A-Z2-7]{55}$/.test(saved.address || "") &&
+        (saved.provider === "albedo" || saved.provider === "freighter")){
+      state.wallet.connected = true; state.wallet.restored = true;
+      state.wallet.address = saved.address; state.wallet.provider = saved.provider;
+      loadUserBalances();
+    }
+  } catch(e){}
+}
+function rememberWallet(){
+  try { localStorage.setItem("agentpayWallet", JSON.stringify(
+    { address: state.wallet.address, provider: state.wallet.provider })); } catch(e){}
+}
+function disconnectWallet(){
+  state.wallet.connected = false; state.wallet.address = null;
+  state.wallet.provider = null; state.wallet.restored = false; state.wallet.network = null;
+  try { localStorage.removeItem("agentpayWallet"); } catch(e){}
+  state.userBalances = { usdc:null, xlm:null, note:"" };
+  notice($("globalNotice"), "info", "<b>Wallet disconnected.</b> AgentPay no longer shows that address. Nothing was signed or paid.");
+  logActivity("Wallet disconnected", "Wallet address forgotten on this device.");
+  renderWallet();
+}
+async function connectWallet(provider){
+  provider = provider === "albedo" ? "albedo" : "freighter";
+  const btns = ["connectBtn","connectBtn2","connectAlbedoBtn","connectAlbedoBtn2"]
+    .map(id => $(id)).filter(Boolean);
+  btns.forEach(b => { b.disabled = true; b.dataset.label = b.textContent; b.textContent = "Connecting…"; });
+  notice($("globalNotice"), "info", provider === "albedo"
+    ? "<b>Opening Albedo…</b> Approve in the Albedo window that opens, then return here. If no window opens, allow popups for this page and tap again."
+    : "<b>Connecting Freighter…</b> Check the extension popup and approve there.");
+  try {
+    const mod = stellarModule();
+    if (!mod) throw new Error("Wallet tools are still loading. Give the page a moment and tap Connect again.");
+    if (mod.error) throw new Error("Wallet tools could not load (" + mod.error + "). Check your connection and reload.");
+    const result = provider === "albedo"
+      ? await mod.pay.connectAlbedo(mod.albedo, state.mode)
+      : await mod.pay.connectFreighter(mod.freighterApi, state.mode);
+    state.wallet.detected = true; state.wallet.connected = true; state.wallet.restored = false;
+    state.wallet.address = result.address; state.wallet.network = result.network;
+    state.wallet.provider = provider;
+    rememberWallet();
+    notice($("globalNotice"), "good", "<b>" + walletName() + " connected</b> as <span class='mono'>" + esc(result.address) +
+      "</span> for " + netLabel() + ". Connecting never authorises a payment — your rules, approval screen and wallet review still apply.");
+    logActivity("Wallet connected", walletName() + " connected as " + shortAddr(result.address) + " for " + netLabel() + ". No payment authorised.");
     loadUserBalances();
   } catch(e){
     notice($("globalNotice"), "bad", "<b>" + esc(e.message) + "</b>");
     logActivity("Wallet connect not completed", e.message);
+  } finally {
+    btns.forEach(b => { b.disabled = false; if (b.dataset.label) b.textContent = b.dataset.label; });
   }
   renderWallet();
 }
-$("connectBtn").addEventListener("click", connectWallet);
-$("connectBtn2").addEventListener("click", connectWallet);
+$("connectBtn").addEventListener("click", () => connectWallet("freighter"));
+$("connectBtn2").addEventListener("click", () => connectWallet("freighter"));
+$("connectAlbedoBtn").addEventListener("click", () => connectWallet("albedo"));
+$("connectAlbedoBtn2").addEventListener("click", () => connectWallet("albedo"));
+$("disconnectBtn").addEventListener("click", disconnectWallet);
+$("disconnectBtn2").addEventListener("click", disconnectWallet);
 
 /* ---------------- live network, balances, recent tx ---------------- */
 async function loadNetwork(){
@@ -2560,11 +2669,11 @@ function renderRulesOverview(){
   $("rulesEnforcement").textContent = state.backend.connected ? "Enforced by backend" : "Local demo values";
   $("rulesApprovalMode").textContent = approvalModeText();
   $("rulesApprovalNote").textContent = state.rules.autoPay && !state.rules.approvalRequired
-    ? "Limits and approved list still bind · Freighter signature still required · not active for Live"
+    ? "Limits and approved list still bind · wallet signature still required"
     : "Auto-pay off · wallet signature still required";
   $("rulesStatusChip").textContent = state.backend.connected ? "Protection active · backend enforced" : "Protection active · local demo";
   $("rulesStatusChip").className = "status-chip " + (state.backend.connected ? "ok" : "warn");
-  $("rulesModePill").textContent = modeLabel() + (state.mode === "demo" ? " session rules · Stellar testnet" : " · global rules · no live providers configured");
+  $("rulesModePill").textContent = modeLabel() + (state.mode === "demo" ? " session rules · Stellar testnet" : " · global rules · Stellar pubnet");
   if ($("adminTokenBox")) $("adminTokenBox").style.display = state.mode === "demo" ? "none" : "";
   if ($("rulesEditorNote")) $("rulesEditorNote").innerHTML = state.mode === "demo"
     ? "In Demo mode these are your <b>demo session rules</b>: changes save through the backend <span class=\"mono\">PUT /api/rules</span> for this browser session only — no admin token needed, and global/Live rules are untouched. The backend returns them in a server-signed token this browser carries and presents on Demo approvals, so your edit binds on every backend instance for 24 hours; reservations still live in backend memory and can reset if it restarts. If the backend refuses, the server values are reloaded so unsaved values never look saved."
@@ -2680,6 +2789,8 @@ $("apiBaseSave").addEventListener("click", async () => {
   const v = $("apiBase").value.trim().replace(/\/+$/,"");
   try { localStorage.setItem("agentpayApiBase", v); } catch(e){}
   state.backend.base = v;
+  state.backend.aiKnown = false;
+  await loadBackendHealth();
   await loadRules();
   notice($("rulesNotice"), state.backend.connected ? "good" : "bad", state.backend.connected
     ? "<b>Backend connected.</b> Rules loaded from the server."
@@ -2914,7 +3025,7 @@ async function runAssistant(){
         ? { recommendation: state.lastTurn.recommendation } : null
     }) });
     state.backend.connected = true;
-    state.backend.aiConfigured = Boolean(turn.aiConfigured);
+    state.backend.aiConfigured = Boolean(turn.aiConfigured); state.backend.aiKnown = true;
     setEngineLabel(turn.engineLabel || "Local decision engine");
     renderBackend();
     state.lastTurn = turn;
@@ -2935,7 +3046,7 @@ async function runAssistant(){
       chatMessage("agent", turn.reply);
       liveBlockedNotice($("parsed"));
       $("assistantOut").innerHTML = ""; $("decisionReceipt").className = "decision-receipt"; state.lastDecision = null;
-      logActivity("Live recommendation blocked", "No live providers configured; sample data not shown as real.");
+      logActivity("Live recommendation blocked", "Live discovery unavailable; sample data not shown as real.");
       return;
     }
     if (turn.status === "trust_explanation"){
@@ -2962,7 +3073,102 @@ async function runAssistant(){
     logActivity("Assistant fallback", "Backend unreachable; local demo comparison shown and labelled.");
   } finally { $("askBtn").disabled = false; }
 }
+function renderLiveRecommendation(text, data, turn){
+  const best = data.recommended;
+  notice($("parsed"), "info", "<b>" + esc((turn && turn.engineLabel) || "Backend decision") + ".</b> " +
+    "Live services verified from ASM x402 discovery" +
+    (data.checkedAt ? " at " + esc(data.checkedAt) : "") +
+    ". Real pubnet prices; no ratings or reviews are claimed." +
+    ((turn && turn.aiError) ? ' <span class="small">' + esc(turn.aiError) + "</span>" : ""));
+  const rows = (data.providers || []).map(pr =>
+    "<tr" + (best && pr.id === best.id ? ' class="row-best"' : "") + ">" +
+    "<td><b>" + esc(pr.name) + '</b> <span class="pill ok pill-mini">LIVE</span><br><span class="small">' +
+      esc(pr.service) + "<br><span class=\"mono\">" + esc(pr.endpoint) + "</span></span></td>" +
+    "<td><b>" + esc(pr.priceLabel) + '</b><br><span class="small">per call · pubnet</span></td>' +
+    "<td>" + esc(pr.status || "live") + "</td>" +
+    "<td>" + (pr.withinBudget === false ? "Over budget" : "Within budget") + "</td></tr>").join("");
+  const comparisonHtml = '<div class="card mt-14"><h2>Live services compared</h2>' +
+    '<p class="sub">Ranked by fit for your words, then real price. No invented quality scores: evidence is the discovery manifest, health check and 402 challenge.</p>' +
+    '<div class="tblwrap"><table><thead><tr><th>Live service</th><th>Real price</th><th>Status</th><th>Budget</th></tr></thead><tbody>' +
+    rows + "</tbody></table></div></div>";
+  if (best){
+    const provider = LIVE_PROVIDERS.find(p => p.id === best.id) || best;
+    state.lastRecommendation = { provider, budget:data.budget, category:best.category };
+    setLatestRecommendation({ mode:"live", provider, name:best.name, price:best.price,
+      score:"live", service:best.service, category:best.category, budget:data.budget || null,
+      source:"ASM x402 discovery (verified live)",
+      why:best.why || "", disadvantages:(best.disadvantages || []).join(" "),
+      reason:"Live match from ASM x402 discovery: " + best.name + " at " + best.priceLabel + " per call on Stellar pubnet." });
+    $("assistantOut").innerHTML =
+      '<div class="card verdict mt-14">' +
+      '<div class="row between"><span class="pill">LIVE · Backend recommendation</span><span class="pill ok">VERIFIED DISCOVERY · REAL PRICE</span></div>' +
+      '<div class="rec-hero"><div><span class="pill ok">RECOMMENDED LIVE SERVICE</span>' +
+      "<h2>" + esc(best.name) + "</h2>" +
+      '<p class="sub m-0">' + esc(best.service) + '.</p></div>' +
+      '<div class="score-badge"><b>' + esc(best.priceLabel) + '</b><span>per call · pubnet</span></div></div>' +
+      metricTiles([
+        { label:"Real price", value:best.priceLabel, note:"Per call · exact x402 · Stellar pubnet" },
+        { label:"Endpoint", value:best.method + " " + new URL(best.endpoint).pathname, note:best.endpoint },
+        { label:"Status", value:"Live", note:best.status || "Health ok at last check", gold:true },
+        { label:"Budget remaining", value:data.budget ? money(Math.max(0, data.budget - best.price)) : "No budget stated", note:data.budget ? "of your " + money(data.budget) + " maximum" : "Judge the per-call price yourself" },
+        { label:"Ratings", value:"None published", note:"No reviews claimed — quality unproven until a paid call" },
+        { label:"payTo", value:shortAddr(best.payTo), note:best.payTo }
+      ]) +
+      '<div class="decision-grid">' +
+      '<div class="decision-panel"><h3>Why this service</h3><p>' + esc(best.why || "") + "</p></div>" +
+      '<div class="decision-panel warn-panel"><h3>Trade-offs and risk</h3><ul>' +
+        (best.disadvantages || []).map(d => "<li>" + esc(d) + "</li>").join("") +
+        "<li>" + esc(best.risk || "") + "</li></ul></div>" +
+      '<div class="decision-panel"><h3>Evidence</h3><p>' + esc((best.evidence && best.evidence.source) || "") + ". " +
+        esc((best.evidence && best.evidence.note) || "") + "</p></div>" +
+      '<div class="decision-panel"><h3>Alternatives</h3><p>' +
+        ((data.providers || []).filter(pr => pr.id !== best.id)
+          .map(pr => esc(pr.name) + " (" + esc(pr.priceLabel) + ")").join(", ") || "None") +
+        ". Compare them in the table below or the Marketplace.</p></div>" +
+      "</div>" +
+      '<div class="approve-bar"><div><b>Your approval comes next.</b><div class="small">Review runs the backend spending-rule gate first. Real USDC moves only after you approve and sign in your wallet on pubnet.</div></div>' +
+      '<button class="btn" id="reviewBtn" type="button">Review payment — ' + esc(best.priceLabel) + "</button></div>" +
+      '<div class="row mt-14">' +
+      '<button class="btn ghost" id="viewProviderBtn" type="button">View provider</button>' +
+      '<button class="btn ghost" id="compareBtn" type="button">Compare in Marketplace</button>' +
+      '<button class="btn ghost" id="modifyBtn" type="button">Modify request</button>' +
+      '<button class="btn ghost" id="followUpBtn" type="button">Ask a follow-up</button>' +
+      receiptButtonsHtml() + "</div></div>" + comparisonHtml;
+    setDecisionReceipt({
+      mode:"LIVE", request:text, budget:data.budget || null,
+      recommended:{ name:best.name, price:best.price, score:"live" },
+      alternatives:(data.providers || []).filter(pr => pr.id !== best.id)
+        .map(pr => ({ name:pr.name, price:pr.price, score:"live", note:pr.service })),
+      explanation:best.why || "", tradeoffs:(best.disadvantages || []).join(" "),
+      risk:best.risk || "",
+      evidenceQuality:"ASM x402 discovery manifest cross-checked with service health at " + (data.checkedAt || "last check") + ". No ratings or reviews claimed."
+    });
+    $("reviewBtn").addEventListener("click", () => requestPayment(provider,
+      "Live match from ASM x402 discovery: " + best.name + " at " + best.priceLabel + " per call on Stellar pubnet."));
+    $("viewProviderBtn").addEventListener("click", () => {
+      state.marketDetailId = best.id; goto("market"); renderMarket();
+      $("marketDetail").scrollIntoView({ behavior:"smooth", block:"start" });
+    });
+    $("compareBtn").addEventListener("click", () => {
+      state.marketCompareIds = (data.providers || []).slice(0,3).map(pr => pr.id);
+      goto("market"); renderMarket();
+    });
+    $("modifyBtn").addEventListener("click", () => { $("askInput").focus(); $("askInput").select(); });
+    $("followUpBtn").addEventListener("click", () => {
+      $("askInput").value = ""; $("askInput").placeholder = "Ask a follow-up about " + best.name + "…"; $("askInput").focus();
+    });
+  } else {
+    $("assistantOut").innerHTML = comparisonHtml +
+      '<div class="notice warn mt-14"><b>No live service clearly matches.</b> ' + esc(data.explanation || "") +
+      ' <button class="btn ghost small-btn" type="button" data-goto="market">Browse live Marketplace</button></div>';
+  }
+  bumpStat("evaluated", (data.providers || []).length);
+  if (best) bumpStat("recommendations", 1);
+  logActivity("Live services compared", (data.providers || []).length + " real ASM x402 services checked" +
+    (best ? "; " + best.name + " recommended at " + best.priceLabel + "." : "; no clear match."));
+}
 function renderBackendRecommendation(text, data, turn){
+  if (data.mode === "live" || data.sample === false) return renderLiveRecommendation(text, data, turn);
   const best = data.recommended;
   notice($("parsed"), "info", "<b>" + esc((turn && turn.engineLabel) || "Backend decision") + ".</b> " +
     esc(data.sampleNotice || "Sample providers only.") +
@@ -3025,7 +3231,12 @@ function renderBackendRecommendation(text, data, turn){
           '<span class="alt-figures"><b>' + money(pr.price) + ' USDC</b><br><span class="small">sample price<br>score ' + pr.score + " / 100</span></span></div>").join("") + "</div>" : "") +
       '<div class="approve-bar"><div><b>Your approval comes next.</b><div class="small">Review runs the backend spending-rule check first. Nothing is paid until you approve and sign in Freighter.</div></div>' +
       '<button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.price) + "</button></div>" +
-      '<div class="row mt-14"><button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' + receiptButtonsHtml() + '</div><div id="trustOut"></div></div>' + comparisonHtml;
+      '<div class="row mt-14"><button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' +
+      '<button class="btn ghost" id="viewProviderBtn" type="button">View provider</button>' +
+      '<button class="btn ghost" id="compareBtn" type="button">Compare in Marketplace</button>' +
+      '<button class="btn ghost" id="modifyBtn" type="button">Modify request</button>' +
+      '<button class="btn ghost" id="followUpBtn" type="button">Ask a follow-up</button>' +
+      receiptButtonsHtml() + '</div><div id="trustOut"></div></div>' + comparisonHtml;
     $("assistantOut").innerHTML = html;
     setDecisionReceipt({
       mode: modeLabel(), request: text, budget: data.budget || null,
@@ -3041,6 +3252,20 @@ function renderBackendRecommendation(text, data, turn){
     $("reviewBtn").addEventListener("click", () => requestPayment(provider,
       "The backend recommended " + best.name + " scoring " + best.score + " / 100 on published weights" +
       (data.budget ? " inside your " + money(data.budget) + " budget" : "") + ". Sample listing."));
+    const demoProvider = PROVIDERS.find(p => p.id === best.id);
+    $("viewProviderBtn").addEventListener("click", () => {
+      if (demoProvider){ state.marketDetailId = demoProvider.id; goto("market"); renderMarket();
+        $("marketDetail").scrollIntoView({ behavior:"smooth", block:"start" }); }
+    });
+    $("compareBtn").addEventListener("click", () => {
+      state.marketCompareIds = (data.providers || []).slice(0,3).map(pr => pr.id)
+        .filter(id => PROVIDERS.some(p => p.id === id));
+      goto("market"); renderMarket();
+    });
+    $("modifyBtn").addEventListener("click", () => { $("askInput").focus(); $("askInput").select(); });
+    $("followUpBtn").addEventListener("click", () => {
+      $("askInput").value = ""; $("askInput").placeholder = "Ask a follow-up about " + best.name + "…"; $("askInput").focus();
+    });
     $("trustBtn").addEventListener("click", async () => {
       try {
         const turn = await api("/api/ai", { method:"POST", body: JSON.stringify({
@@ -3337,18 +3562,46 @@ const MARKET_ICONS = {
 };
 function marketScore(p){ return scoreProvider(p, null).total; }
 function marketCategoryLabel(id){ return (CATEGORIES.find(c => c[0] === id) || [])[1] || id; }
+function marketSource(){ return state.mode === "live" ? LIVE_PROVIDERS : PROVIDERS; }
+function liveProviderCard(p){
+  const selected = state.marketCompareIds.includes(p.id);
+  return '<article class="card provider-card">' +
+    '<div class="provider-head"><span class="provider-icon">' + (MARKET_ICONS[p.category] || MARKET_ICONS.dev) + '</span><div>' +
+      '<h3 class="provider-name">' + esc(p.name) + '</h3>' +
+      '<div class="row"><span class="pill">' + esc(p.categoryLabel || marketCategoryLabel(p.category)) + '</span>' +
+      '<span class="pill ok">LIVE · x402</span><span class="pill">Stellar pubnet</span></div>' +
+    '</div></div>' +
+    '<p class="sub">' + esc(p.service) + '.</p>' +
+    '<div class="price">' + esc(p.priceLabel || (p.price + " USDC")) + ' <small>real USDC · per call · exact scheme</small></div>' +
+    '<p class="provider-facts">Status: <b>' + esc(p.status || "live") + '</b><br>' +
+      'Endpoint: <span class="mono">' + esc(p.method || "GET") + ' ' + esc(p.endpoint) + '</span><br>' +
+      'payTo: <span class="mono">' + esc(p.payTo) + '</span><br>' +
+      'Facilitator: <span class="mono">' + esc(p.facilitator || "—") + '</span><br>' +
+      'Source: ' + esc(p.source || "ASM discovery") + ' · last checked ' + esc(p.checkedAt || LIVE_META.checkedAt || "—") + '<br>' +
+      'Ratings/reviews: <b>none published — none claimed</b></p>' +
+    '<div class="provider-actions">' +
+      '<button class="btn ghost small-btn compare-toggle" type="button" data-compare="' + p.id + '" aria-pressed="' + selected + '">' + (selected ? 'Compared ✓' : 'Compare') + '</button>' +
+      '<button class="btn ghost small-btn" type="button" data-detail="' + p.id + '">View details</button>' +
+      '<button class="btn small-btn" type="button" data-buy="' + p.id + '">Review payment</button>' +
+    '</div></article>';
+}
 function marketFiltered(){
   const q = $("marketSearch").value.trim().toLowerCase();
   const maxPrice = parseFloat($("marketMaxPrice").value);
   const minQuality = Number($("marketMinQuality").value || 0);
   const minReliability = Number($("marketMinReliability").value || 0);
   const minRating = Number($("marketMinRating").value || 0);
-  const items = PROVIDERS.filter(p =>
+  const live = state.mode === "live";
+  const items = marketSource().filter(p =>
     (state.marketCategory === "all" || p.category === state.marketCategory) &&
-    (!q || (p.name + " " + p.service + " " + marketCategoryLabel(p.category)).toLowerCase().includes(q)) &&
+    (!q || (p.name + " " + p.service + " " + marketCategoryLabel(p.category) + " " + (p.endpoint || "")).toLowerCase().includes(q)) &&
     (!Number.isFinite(maxPrice) || p.price <= maxPrice) &&
-    p.quality >= minQuality && p.reliability >= minReliability && marketScore(p) >= minRating);
+    (live || (p.quality >= minQuality && p.reliability >= minReliability && marketScore(p) >= minRating)));
   const sort = $("marketSort").value;
+  if (live){
+    const liveBy = { price:(a,b)=>a.price-b.price };
+    return items.sort(liveBy[sort] || ((a,b)=>a.price-b.price || a.name.localeCompare(b.name)));
+  }
   const by = {
     score:(a,b)=>marketScore(b)-marketScore(a),
     price:(a,b)=>a.price-b.price,
@@ -3392,7 +3645,7 @@ function providerCard(p, badges){
     '</div></article>';
 }
 function renderMarketCompare(){
-  const chosen = state.marketCompareIds.map(id => PROVIDERS.find(p => p.id === id)).filter(Boolean);
+  const chosen = state.marketCompareIds.map(id => marketSource().find(p => p.id === id)).filter(Boolean);
   if (chosen.length < 2){
     $("marketCompare").innerHTML = chosen.length === 1
       ? '<div class="notice info market-compare"><b>Comparison started.</b> Choose one more provider with its Compare button to see the differences side by side.</div>' : '';
@@ -3428,9 +3681,31 @@ function renderMarketCompare(){
     '<div class="row mt-14"><button class="btn ghost small-btn" type="button" data-clear-compare>Clear comparison</button></div></section>';
 }
 function renderMarketDetail(){
-  const p = PROVIDERS.find(x => x.id === state.marketDetailId);
+  const p = marketSource().find(x => x.id === state.marketDetailId);
+  if (p && state.mode === "live"){
+    $("marketDetail").innerHTML =
+      '<section class="card market-detail" aria-label="Live provider detail">' +
+      '<div class="market-detail-head"><div class="provider-head"><span class="provider-icon">' + (MARKET_ICONS[p.category] || MARKET_ICONS.dev) + '</span><div>' +
+        '<h2 class="provider-name">' + esc(p.name) + '</h2><p class="sub m-0">' + esc(p.service) + '.</p>' +
+        '<div class="row mt-10"><span class="pill">' + esc(p.categoryLabel || "") + '</span><span class="pill ok">LIVE · x402 exact</span><span class="pill">Stellar pubnet</span></div>' +
+      '</div></div><button class="btn ghost small-btn" type="button" data-close-detail>Close details</button></div>' +
+      '<div class="decision-grid">' +
+        '<div class="decision-panel"><h3>Real price and endpoint</h3><p><b>' + esc(p.priceLabel) + '</b> per call (' + esc(p.amountAtomic) + ' atomic units, ' + esc(p.decimals) + ' decimals).<br><span class="mono">' + esc(p.method) + ' ' + esc(p.endpoint) + '</span></p></div>' +
+        '<div class="decision-panel"><h3>Who gets paid</h3><p>payTo <span class="mono">' + esc(p.payTo) + '</span><br>USDC contract <span class="mono">' + esc(p.assetContract) + '</span><br>Facilitator <span class="mono">' + esc(p.facilitator || "—") + '</span></p></div>' +
+        '<div class="decision-panel warn-panel"><h3>Trade-offs and risk</h3><ul>' +
+          (p.disadvantages || []).map(d => '<li>' + esc(d) + '</li>').join("") +
+          '<li>' + esc(p.risk || "") + '</li></ul></div>' +
+        '<div class="decision-panel"><h3>Evidence</h3><p>' + esc((p.evidence && p.evidence.source) || "") + '. ' + esc((p.evidence && p.evidence.note) || "") +
+          '<br>Status: <b>' + esc(p.status || "") + '</b> · last checked ' + esc(p.checkedAt || "") +
+          '<br>Discovery: <a href="' + esc(p.discoveryUrl || "#") + '" target="_blank" rel="noopener">x402 manifest ↗</a></p></div>' +
+      '</div>' +
+      '<div class="approve-bar"><div><b>Real money, your rules first.</b><div class="small">Review payment runs the backend spending-rule gate, then your wallet signs the exact x402 payment on pubnet. Nothing is paid from this panel alone.</div></div>' +
+      '<button class="btn" type="button" data-buy="' + p.id + '">Review payment — ' + esc(p.priceLabel) + '</button></div>' +
+      '</section>';
+    return;
+  }
   if (!p){ $("marketDetail").innerHTML = ''; return; }
-  const peers = PROVIDERS.filter(x => x.category === p.category);
+  const peers = marketSource().filter(x => x.category === p.category);
   const ranked = peers.slice().sort((a,b)=>marketScore(b)-marketScore(a));
   const pick = ranked[0];
   const isPick = pick.id === p.id;
@@ -3461,15 +3736,24 @@ function renderMarketDetail(){
     '</section>';
 }
 function renderMarket(){
-  if (state.mode === "live" && !LIVE_PROVIDERS.length){
-    $("marketModePill").textContent = "LIVE · NO PROVIDERS CONFIGURED";
-    $("marketControls").style.display = "none";
-    $("marketChips").innerHTML = "";
-    $("marketGrid").innerHTML = "";
-    $("marketCompare").innerHTML = "";
-    $("marketDetail").innerHTML = "";
-    $("marketEmpty").style.display = "block";
-    $("marketEmpty").innerHTML = "<b>LIVE MODE — no live providers configured yet.</b> Sample listings are hidden here so they can never be mistaken for real services. Switch to Demo mode to browse the sample catalogue.";
+  if (state.mode === "live"){
+    $("marketModePill").textContent = LIVE_PROVIDERS.length
+      ? "LIVE · REAL x402 SERVICES · STELLAR PUBNET" : "LIVE · DISCOVERY UNAVAILABLE";
+    $("marketControls").style.display = "";
+    $("marketChips").innerHTML = CATEGORIES.map(([id, label]) =>
+      '<button type="button" class="chip' + (state.marketCategory === id ? " on" : "") + '" data-cat="' + id + '">' + label + "</button>").join("");
+    const items = marketFiltered();
+    $("marketCount").textContent = items.length + (items.length === 1 ? " live service shown" : " live services shown") +
+      " · real pubnet prices from ASM x402 discovery · last checked " + (LIVE_META.checkedAt || "—") +
+      (LIVE_META.status === "stale" ? " · STALE — re-check failed, showing last verified list" : "") +
+      " · quality/reliability filters apply to Demo sample scores only";
+    $("marketEmpty").style.display = items.length ? "none" : "block";
+    $("marketEmpty").innerHTML = LIVE_PROVIDERS.length
+      ? "No live services match those filters. Clear a filter or try Data APIs / Dev APIs."
+      : "<b>LIVE MODE — discovery unavailable.</b> " + esc(LIVE_META.error || "ASM manifest could not be verified.") + " No sample listings are shown as real.";
+    $("marketGrid").innerHTML = items.map(liveProviderCard).join("");
+    renderMarketCompareLive();
+    renderMarketDetail();
     return;
   }
   $("marketModePill").textContent = "DEMO · SAMPLE LISTINGS";
@@ -3484,6 +3768,30 @@ function renderMarket(){
   $("marketGrid").innerHTML = items.map(p => providerCard(p, badges)).join("");
   renderMarketCompare();
   renderMarketDetail();
+}
+function renderMarketCompareLive(){
+  const chosen = state.marketCompareIds.map(id => LIVE_PROVIDERS.find(p => p.id === id)).filter(Boolean);
+  if (chosen.length < 2){
+    $("marketCompare").innerHTML = chosen.length === 1
+      ? '<div class="notice info market-compare"><b>Comparison started.</b> Choose one more live service to compare real prices and endpoints side by side.</div>' : '';
+    return;
+  }
+  const rows = [
+    ['Real price', p => p.priceLabel + ' per call'],
+    ['Service', p => p.service],
+    ['Endpoint', p => p.method + ' ' + p.endpoint],
+    ['Network', p => 'Stellar pubnet'],
+    ['payTo', p => p.payTo],
+    ['Status', p => p.status],
+    ['Ratings', () => 'None published — none claimed'],
+  ];
+  $("marketCompare").innerHTML =
+    '<section class="card market-compare" aria-label="Live service comparison"><div class="row between"><h2 class="m-0">Compare live services</h2><span class="pill ok">LIVE DATA</span></div>' +
+    '<p class="sub">Real manifest prices and endpoints. Cheapest is not automatically best — these services do different jobs; compare what each call actually returns.</p>' +
+    '<div class="market-compare-wrap"><table><thead><tr><th>Difference</th>' + chosen.map(p=>'<th>'+esc(p.name)+'</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(([label, display]) => '<tr><th>' + label + '</th>' + chosen.map(p=>'<td>' + esc(display(p)) + '</td>').join('') + '</tr>').join('') +
+    '</tbody></table></div>' +
+    '<div class="row mt-14"><button class="btn ghost small-btn" type="button" data-clear-compare>Clear comparison</button></div></section>';
 }
 $("marketChips").addEventListener("click", e => {
   const b = e.target.closest("[data-cat]"); if (!b) return;
@@ -3519,8 +3827,10 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-close-detail]")){ state.marketDetailId = null; renderMarketDetail(); return; }
   const buy = e.target.closest("[data-buy]");
   if (buy){
-    const p = PROVIDERS.find(x => x.id === buy.dataset.buy);
-    if (p) requestPayment(p, "You selected " + p.name + " from the Marketplace (sample listing).");
+    const p = marketSource().find(x => x.id === buy.dataset.buy);
+    if (p) requestPayment(p, state.mode === "live"
+      ? "You selected " + p.name + " from the Live Marketplace (real x402 service, " + p.priceLabel + " per call on Stellar pubnet)."
+      : "You selected " + p.name + " from the Marketplace (sample listing).");
   }
 });
 
@@ -3528,14 +3838,14 @@ document.addEventListener("click", e => {
 function requestPayment(provider, reason){
   if (state.mode === "live" && !LIVE_PROVIDERS.length){
     liveBlockedNotice($("globalNotice"));
-    logActivity("Live payment blocked", "Pretend payment refused in Live mode; no live provider configured.");
+    logActivity("Live payment blocked", "Live discovery unavailable; no payment attempted.");
     return;
   }
   // No client-side authorisation: the approval screen collects the human
   // decision, then the backend rules gate decides. Local checkRules is
   // only a labelled fallback when the backend cannot be reached.
   if (!state.rules.approvalRequired && state.rules.autoPay){
-    notice($("globalNotice"), "info", "<b>Auto-pay is on and approval is not required.</b> The backend will still check every spending rule when this is submitted; in this demo you still see the approval screen first.");
+    notice($("globalNotice"), "info", "<b>Auto-pay is on and approval is not required.</b> The backend will still check every spending rule when this is submitted; you still see the approval screen first — nothing pays without your explicit approval.");
   }
   openApproval(provider, reason);
 }
@@ -3553,12 +3863,15 @@ function openApproval(provider, reason){
     '<h2 id="modalTitle">Approve this payment?</h2>' +
     (state.mode === "live" ? '<div class="notice warn state-error"><b>LIVE MODE — real money.</b> Approving and signing will move real funds on the stated network. Check the provider, amount and recipient before you approve.</div>' : '') +
     '<p class="sub">Nothing has been paid yet. Approving sends this to the backend spending-rule gate first; only a backend pass moves it to wallet signature. Approval alone never settles a payment.</p>' +
-    '<div class="amount">' + money(amount) + ' <small>USDC</small></div>' +
+    '<div class="amount">' + (provider.priceLabel ? esc(provider.priceLabel) : money(amount) + ' <small>USDC</small>') + '</div>' +
     '<div class="kv"><span>Provider</span><b>' + esc(provider.name) + "</b></div>" +
     '<div class="kv"><span>Service</span><b>' + esc(provider.service || "Service") + "</b></div>" +
     '<div class="kv"><span>Recipient</span><b class="mono">' + esc(recipient) + "</b></div>" +
-    '<div class="kv"><span>Network</span><b>Stellar testnet</b></div>' +
-    '<div class="kv"><span>Network fee</span><b>About 0.00001 XLM, paid by the sender — the provider receives the full ' + money(amount) + "</b></div>" +
+    '<div class="kv"><span>Network</span><b>' + netLabel() + '</b></div>' +
+    (state.mode === "live" && provider.endpoint
+      ? '<div class="kv"><span>Endpoint</span><b class="mono">' + esc(provider.method || "GET") + ' ' + esc(provider.endpoint) + '</b></div>' +
+        '<div class="kv"><span>Scheme</span><b>x402 exact · facilitator ' + esc(provider.facilitator || "—") + '</b></div>'
+      : '<div class="kv"><span>Network fee</span><b>About 0.00001 XLM, paid by the sender — the provider receives the full ' + money(amount) + "</b></div>") +
     '<div class="kv"><span>Why</span><b class="kv-wide">' + esc(reason) + "</b></div>" +
     '<div class="kv"><span>Rules check</span><b>' + (state.backend.connected
       ? "Backend will check per-transaction maximum " + money(state.rules.perTx) + ", daily limit, approved providers and approval on submit"
@@ -3567,7 +3880,7 @@ function openApproval(provider, reason){
     '<div id="approveOut"></div>' +
     '<div class="actions">' +
       '<button class="btn danger" id="rejectBtn" type="button">Reject</button>' +
-      '<button class="btn" id="approveBtn" type="button">Approve ' + money(amount) + "</button>" +
+      '<button class="btn" id="approveBtn" type="button">Approve ' + (provider.priceLabel ? esc(provider.priceLabel) : money(amount)) + "</button>" +
     "</div>";
   $("overlay").classList.add("on");
   $("rejectBtn").addEventListener("click", () => {
@@ -3588,9 +3901,10 @@ async function approvePayment(provider, amount, reason){
   if (btn) btn.disabled = true;
   try {
     const payload = { amount, provider:provider.name, providerId:provider.id || "",
-        recipient: provider.recipient || PROVIDER_ACCT, mode: state.mode,
-        currency:"USDC", network:"stellar-testnet", assetCode:"USDC",
-        assetIssuer:USDC_ISSUER, userApproved:true };
+        recipient: provider.recipient || provider.payTo || PROVIDER_ACCT, mode: state.mode,
+        currency:"USDC",
+        network: state.mode === "live" ? "stellar:pubnet" : "stellar-testnet",
+        assetCode:"USDC", assetIssuer:usdcIssuer(), userApproved:true };
     const decision = state.mode === "demo"
       ? await demoApprove(payload, state.approvalKey || newIdempotencyKey()) /* demoSessionHeaders() + signed token */
       : await api("/api/payments/approve", { method:"POST",
@@ -3672,16 +3986,20 @@ function showReceipt(provider, amount, r){
   $("modalBody").innerHTML =
     '<span class="pill" id="receiptStatePill">' + modeLabel() + ' · ' + esc(r.statusLabel) + "</span>" +
     '<h2 id="modalTitle">' + esc(r.headline) + "</h2>" +
-    '<p class="sub">You approved <b>' + money(amount) + " USDC</b> to " + esc(provider.name) + " on Stellar testnet. " + r.body + "</p>" +
+    '<p class="sub">You approved <b>' + (provider.priceLabel ? esc(provider.priceLabel) : money(amount) + " USDC") + "</b> to " + esc(provider.name) + " on " + netLabel() + ". " + r.body + "</p>" +
     '<div class="kv"><span>Recipient</span><b class="mono">' + esc(recipient) + "</b></div>" +
-    '<div class="kv"><span>Asset</span><b>USDC · issuer ' + esc(shortAddr(USDC_ISSUER)) + " (Circle testnet, pinned)</b></div>" +
+    '<div class="kv"><span>Asset</span><b>USDC · issuer ' + esc(shortAddr(usdcIssuer())) + (state.mode === "live" ? " (Circle pubnet)" : " (Circle testnet, pinned)") + "</b></div>" +
     '<div class="kv"><span>Allowance remaining</span><b>' + money(typeof r.remaining === "number" ? r.remaining : remainingAllowance()) + " of " + money(state.rules.daily) + " today</b></div>" +
     '<div id="signOut"></div>' +
-    '<div class="notice info"><b>Historical proof payment (separate, earlier).</b> The settled ' + PROOF_LABEL +
+    (state.mode === "live"
+      ? '<div class="notice warn"><b>Real money step.</b> Signing authorises the exact x402 payment above on Stellar pubnet. AgentPay will fetch the service\'s live 402 challenge first and verify amount, payTo and network match this approval before asking your wallet to sign.</div>'
+      : '<div class="notice info"><b>Historical proof payment (separate, earlier).</b> The settled ' + PROOF_LABEL +
       ' in History proves the payment path end to end; it is not this payment. Verify it: <a href="' + EXPLORER + PROOF_TX +
-      '" target="_blank" rel="noopener">open the historical proof transaction in the Stellar explorer</a>.</div>' +
+      '" target="_blank" rel="noopener">open the historical proof transaction in the Stellar explorer</a>.</div>') +
     '<div class="actions">' +
-      (r.signable ? '<button class="btn" id="signBtn" type="button">Sign with Freighter — ' + money(amount) + " USDC (demo · testnet)</button>" : "") +
+      (r.signable ? '<button class="btn" id="signBtn" type="button">Sign with ' + (state.wallet.provider ? walletName() : "wallet (Albedo mobile / Freighter desktop)") + " — " +
+        (provider.priceLabel ? esc(provider.priceLabel) : money(amount) + " USDC") +
+        (state.mode === "live" ? " (live · pubnet)" : " (demo · testnet)") + "</button>" : "") +
       '<button class="btn ghost" id="doneBtn" type="button">Done</button></div>';
   $("doneBtn").addEventListener("click", async () => {
     if (!state.reservationSubmitted){
@@ -3745,35 +4063,78 @@ async function signAndSubmit(provider, amount, recipient){
     fail("Wallet tools could not load" + (mod && mod.error ? " (" + mod.error + ")" : " yet") + ". Reload the page and try again. Nothing was signed or submitted.");
     return;
   }
-  const { sdk, freighterApi, pay } = mod;
+  const { sdk, freighterApi, albedo, pay } = mod;
   try {
-    if (!state.wallet.connected || !state.wallet.address){
-      notice($("signOut"), "info", "Connecting Freighter first — check the extension popup. Nothing is signed by connecting.");
-      const { address, network } = await pay.connectFreighter(freighterApi);
-      state.wallet.detected = true; state.wallet.connected = true;
-      state.wallet.address = address; state.wallet.network = network;
-      renderWallet();
-      loadUserBalances();
+    if (!state.wallet.connected || !state.wallet.address || state.wallet.restored){
+      const providerChoice = state.wallet.provider ||
+        (/Android|iPhone|iPad/i.test(navigator.userAgent) ? "albedo" : "freighter");
+      notice($("signOut"), "info", "Connecting " + (providerChoice === "albedo" ? "Albedo" : "Freighter") +
+        " first for " + netLabel() + " — approve in your wallet. Connecting signs nothing.");
+      const result = providerChoice === "albedo"
+        ? await pay.connectAlbedo(albedo, state.mode)
+        : await pay.connectFreighter(freighterApi, state.mode);
+      state.wallet.detected = true; state.wallet.connected = true; state.wallet.restored = false;
+      state.wallet.address = result.address; state.wallet.network = result.network;
+      state.wallet.provider = providerChoice;
+      rememberWallet(); renderWallet(); loadUserBalances();
     }
     const address = state.wallet.address;
+
+    if (state.mode === "live"){
+      /* Genuine x402 step: fetch the service's real 402 challenge and
+         verify it matches this approval before any signature. Stellar
+         x402 exact settles via a signed Soroban transfer authorisation
+         through the facilitator — a classic payment sent directly to
+         payTo would take real money without delivering the service, so
+         AgentPay refuses to do that. */
+      notice($("signOut"), "info", "Fetching the live 402 payment challenge from " + esc(provider.endpoint) + "…");
+      const challengeRes = await fetch(provider.endpoint, { method: provider.method || "GET" });
+      if (challengeRes.status !== 402){
+        fail("The live service answered HTTP " + challengeRes.status + " instead of a 402 payment challenge, so no payment was signed. Nothing settled.");
+        return;
+      }
+      let challenge = null;
+      const header = challengeRes.headers.get("Payment-Required") || challengeRes.headers.get("payment-required");
+      if (header){ try { challenge = JSON.parse(atob(header)); } catch(e){} }
+      const accept = challenge && Array.isArray(challenge.accepts) ? challenge.accepts[0] : null;
+      if (!accept || accept.network !== "stellar:pubnet" ||
+          accept.payTo !== (provider.payTo || recipient) ||
+          String(accept.amount) !== String(provider.amountAtomic)){
+        fail("The live 402 challenge does not match this approval (network, payTo or amount differs), so AgentPay stopped before signing. Nothing settled.");
+        return;
+      }
+      notice($("signOut"), "warn",
+        "<b>402 challenge verified.</b> " + esc(provider.name) + " asks exactly <b>" + esc(provider.priceLabel) +
+        "</b> to <span class='mono'>" + esc(accept.payTo) + "</span> on stellar:pubnet via facilitator " +
+        esc(provider.facilitator || "") + ". Your wallet is connected (" + walletName() + ", " + shortAddr(address) + ") and your rules approved this payment.<br>" +
+        "<b>Exact remaining step:</b> Stellar x402 settles through a signed Soroban USDC transfer authorisation submitted by the facilitator. " +
+        "That authorisation-signing step is not yet wired to Albedo/Freighter in this build, so AgentPay will not take your real money with a classic payment that would not deliver the service. " +
+        "Nothing has been signed, submitted or settled, and your reservation will expire on its own.");
+      updateSessionTx({ status:"pending", statusLabel:"Approved — awaiting x402 authorisation signing, not settled",
+        what:"Backend rules passed and the live 402 challenge matched. Soroban authorisation signing via facilitator is the remaining step; nothing signed or settled." });
+      logActivity("Live x402 challenge verified", provider.name + " " + provider.priceLabel + " challenge matches approval; authorisation signing remains.");
+      if (btn) btn.disabled = false;
+      return;
+    }
+
     notice($("signOut"), "info", "Checking your wallet on Horizon testnet — trustline, USDC balance and XLM reserve…");
     const account = await pay.fetchAccount(HORIZON, address);
-    const readiness = pay.checkUsdcReadiness(account, amount);
+    const readiness = pay.checkUsdcReadiness(account, amount, "demo");
     if (!readiness.ready){ fail(readiness.guidance); return; }
-
     const memo = "AgentPay " + (provider.id || "payment");
     const xdr = pay.buildPaymentXdr(sdk, {
       source: { accountId: address, sequence: account.sequence },
-      destination: recipient, amount, memo: memo.slice(0, 28),
+      destination: recipient, amount, memo: memo.slice(0, 28), mode: "demo",
     });
-    const facts = pay.describeXdr(sdk, xdr);
+    const facts = pay.describeXdr(sdk, xdr, "demo");
     notice($("signOut"), "info",
-      "<b>Review in Freighter.</b> You are about to sign exactly this: <b>" + esc(facts.amount) + " " + esc(facts.assetCode) +
+      "<b>Review in " + walletName() + ".</b> You are about to sign exactly this: <b>" + esc(facts.amount) + " " + esc(facts.assetCode) +
       "</b> (issuer " + esc(shortAddr(facts.assetIssuer)) + ") to <span class='mono'>" + esc(facts.destination) +
-      "</span>, memo “" + esc(facts.memo || "") + "”, fee " + esc(facts.fee) + " stroops, Stellar testnet. " +
-      "If Freighter shows anything different, reject it there.");
-    const { signedXdr } = await pay.signWithFreighter(freighterApi, xdr, address);
-
+      "</span>, memo \u201c" + esc(facts.memo || "") + "\u201d, fee " + esc(facts.fee) + " stroops, Stellar testnet. " +
+      "If your wallet shows anything different, reject it there.");
+    const { signedXdr } = state.wallet.provider === "albedo"
+      ? await pay.signWithAlbedo(albedo, xdr, address, "demo")
+      : await pay.signWithFreighter(freighterApi, xdr, address, "demo");
     setReceiptState("Submitted to Stellar testnet — awaiting confirmation");
     notice($("signOut"), "info", "<b>Signed. Submitting to Horizon testnet…</b> Submitted is not settled; AgentPay waits for Horizon's confirmation.");
     state.reservationSubmitted = true;
@@ -3807,7 +4168,7 @@ async function signAndSubmit(provider, amount, recipient){
     if (btn) btn.remove();
     loadBalances(); loadRecent();
   } catch(e){
-    fail(e.message || "Signing or submission did not complete. Nothing settled.");
+    fail(e.message || String(e));
   }
 }
 function closeModal(){ $("overlay").classList.remove("on"); }
@@ -3868,7 +4229,7 @@ function renderHistory(){
   $("historyModePill").textContent = state.mode === "live" ? "LIVE SESSION EVENTS ONLY" : "DEMO EVIDENCE + SESSION EVENTS";
   $("historyModePill").className = state.mode === "live" ? "pill" : "pill sample";
   $("historyIntro").innerHTML = state.mode === "live"
-    ? "Live mode shows only real live session events. No live providers are configured yet, so there are no live transactions to show and none are invented. Historical testnet proof belongs to Demo mode."
+    ? "Live mode shows only real live session events on Stellar pubnet. A hash appears only after a confirmed settlement; none is invented. Historical testnet proof belongs to Demo mode."
     : "Historical Stellar testnet proof transactions are labelled demo evidence. Payments you attempt in this session appear above them with their real status — pending, completed, failed or rejected. A hash and explorer link appear only when a transaction actually exists; blocked or rejected attempts have neither, and none is invented.";
   $("historySummary").innerHTML = [
     ["All activity", counts.all], ["Completed", counts.completed], ["Pending", counts.pending],
@@ -3980,6 +4341,8 @@ renderHistory();
 syncRules(false);
 renderRulesOverview();
 loadCatalogue();
+loadBackendHealth();
+loadLiveProviders();
 loadRules();
 detectWallet();
 loadNetwork();

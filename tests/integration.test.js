@@ -119,12 +119,13 @@ test('page separates Demo and Live modes unmistakably', async () => {
     const page = await (await fetch(base + '/')).text();
     assert.match(page, /DEMO MODE/);
     assert.match(page, /LIVE MODE/);
-    assert.match(page, /No live providers are configured yet/);
-    assert.match(page, /pretend payments are blocked/);
+    assert.match(page, /LIVE · REAL x402 SERVICES/);
+    assert.match(page, /Sample providers are never shown as real in Live mode/);
     assert.match(page, /modeLabel\(\) \+ ' · New payment/);
     assert.match(page, /vendor\/stellar-sdk\.min\.js/);
     assert.match(page, /vendor\/freighter-api\.min\.js/);
-    assert.match(page, /Sign with Freighter/);
+    assert.match(page, /Connect Albedo \(mobile\)/);
+    assert.match(page, /vendor\/albedo-intent\.min\.js/);
     const mod = await fetch(base + '/stellar-pay.js');
     assert.equal(mod.status, 200);
     assert.match(await mod.text(), /buildPaymentXdr/);

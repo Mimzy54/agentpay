@@ -13,7 +13,7 @@ This is a Stellar **testnet** build with **sample providers**. No real money mov
 AgentPay runs in two separate environments, and the page always says which one you are in — a persistent banner, distinct colours, and the mode named on every recommendation, approval and receipt.
 
 - **Demo mode** is for testing and showcase: sample providers, illustrative data, and Stellar **testnet** demo payments. The transactions are real; the money is not.
-- **Live mode** is for real provider integrations with verified information and actual payments. **No live providers are configured in this build**, so Live mode says so plainly, hides the sample catalogue so it can never be mistaken for real services, and blocks pretend payments. When a real integration is connected and verified, it appears in Live mode — and only there.
+- **Live mode** lists real x402 services discovered live from the ASM Stellar x402 manifest (`GET /api/live/providers`, cross-checked with the service health endpoint, 60-second cache, stale/unavailable states labelled). Five pubnet endpoints — ping, DEX depth, path quote, issuer risk, seller quality — at 0.001–0.005 USDC per call, with real endpoint, payTo, facilitator and last-checked time. Sample providers are hidden in Live mode so they can never be mistaken for real services, and no ratings or reviews are claimed for live services.
 
 ## The painful moment this exists for
 
@@ -73,6 +73,7 @@ The suite covers decision scoring inside budget, each spending rule blocking wit
 | Endpoint | What it does |
 | --- | --- |
 | `GET /api/health` | Service status, network, pinned asset, whether the AI proxy is configured |
+| `GET /api/live/providers` | Real ASM x402 services from the discovery manifest, cross-checked with health (60s cache; stale/unavailable labelled) |
 | `GET /api/catalogue` | The single-source sample catalogue (`backend/catalogue.js`) with the published scoring weights; the page loads this when the backend answers and falls back to its generated embedded snapshot when it does not |
 | `POST /api/recommend` | Scored sample providers for `{ request, budget, category }`, with why, disadvantages, risk and evidence for each |
 | `POST /api/payments/approve` | Validates `{ amount, providerId, recipient, mode, userApproved }` against the **server catalogue** (edited prices/recipients are refused), then checks your rules. Requires an `Idempotency-Key` header; returns `blocked` with the exact rule, or `approved-pending-wallet-signature` with a reservation |
@@ -157,12 +158,12 @@ if it fails the engine's own words are shown and labelled.
 - **Network:** Stellar testnet only. There is no mainnet switch in this build, and the rules validator rejects any other network value.
 - **Horizon:** `https://horizon-testnet.stellar.org`
 - **Asset, pinned by code and issuer:** `USDC` issued by `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` (Circle, testnet). The issuer matters as much as the code: anyone can mint a worthless token called "USDC", so AgentPay checks both, never the ticker alone.
-- **Wallet:** [Freighter](https://www.freighter.app/). Signing happens in the wallet, under the account holder's control. No private keys are requested, stored or handled anywhere in this codebase.
+- **Wallet:** Albedo (mobile web wallet, vendored `@albedo-link/intent`, no install) or [Freighter](https://www.freighter.app/) (desktop extension), network-aware: Demo signs on testnet, Live verifies pubnet. Signing happens in the wallet, under the account holder's control. No private keys are requested, stored or handled anywhere in this codebase.
 - **Trustlines:** a Stellar account needs a trustline to the pinned USDC issuer before it can hold that asset. The demo accounts below already have theirs open.
 
 ### x402 status, honestly
 
-AgentPay is **x402-ready**, not x402-powered. The policy and explanation layer is designed to sit above x402-style payment rails — an agent discovers a paid resource, the price comes back with the response, and AgentPay decides whether paying it fits your rules before any signature happens. No x402 flow has been run for real in this build, and none is claimed. When one is, it will be labelled with its transaction hash, the same standard the proof below is held to.
+AgentPay does **live x402 discovery**: it reads the ASM discovery manifest, verifies it against service health, recommends among the real services, gates payment through backend spending rules, and fetches and verifies the service's real HTTP 402 challenge (amount, payTo, network) before any signature. Honest limit: Stellar x402 `exact` settles through a signed Soroban USDC transfer authorisation submitted by the facilitator (Rail402). That authorisation-signing step is not yet wired to Albedo/Freighter in this build, so AgentPay stops after challenge verification and says so — it will not send a classic payment to payTo that takes real money without delivering the service. No paid x402 call is claimed until one settles and is labelled with its transaction hash, the same standard the proof below is held to.
 
 ## Proof: real testnet transactions
 
@@ -197,7 +198,7 @@ The two halves deploy separately, which is the point: a static page anyone can o
 
 **Backend — Vercel (free tier) or any Node host.** The backend handler (`backend/server.js`, `createHandler`) runs unchanged in both places. On Vercel, `api/[...path].js` exposes the single-segment `/api/*` routes and explicit entries under `api/payments/` expose the two-segment payment routes (a plain-Node catch-all matches only one segment), all delegating to one shared handler in `api/_handler.js` and `vercel.json` points the deployment root at `/api/health`; import the repository, keep the framework preset on "Other", and deploy — no build command and no card on the free plan. Set `ADMIN_TOKEN` (a long random value) in the Vercel project environment so global rule changes stay protected and Demo rule edits are returned as signed tokens that bind across instances (Demo-session rule edits themselves need no token), and `CORS_ORIGIN` if your frontend origin differs from the built-in allowlist, which already includes the GitHub Pages deployment. Then open the page, paste the Vercel deployment address into "Backend API address", and save; the page reports backend-governed rules only once `/api/health` answers.
 
-Serverless honesty: on Vercel the global rules, reservations, idempotency records and rate-limit counters live in the warm function instance's memory and reset on cold start or redeploy — the health endpoint says exactly that. Demo rules are the exception when `ADMIN_TOKEN` is set: they travel in the server-signed token the browser presents, so an edit made on one instance governs approvals on another for 24 hours. Sample providers stay labelled sample, Live mode still recommends nothing without real provider integrations, and an approved payment still means "approved, pending wallet signature", never settled. That is the right size for a Stellar testnet demo; production needs a persistent store and per-user accounts before real money.
+Serverless honesty: on Vercel the global rules, reservations, idempotency records and rate-limit counters live in the warm function instance's memory and reset on cold start or redeploy — the health endpoint says exactly that. Demo rules are the exception when `ADMIN_TOKEN` is set: they travel in the server-signed token the browser presents, so an edit made on one instance governs approvals on another for 24 hours. Sample providers stay labelled sample, Live mode recommends only verified ASM x402 services, and an approved payment still means "approved, pending wallet signature", never settled. Production still needs a persistent store and per-user accounts before real-money volume.
 
 On a traditional Node host (a VPS or similar), the start command is:
 
@@ -352,7 +353,7 @@ approval screen.
 Honesty is built into the cards. Demo providers are labelled sample listings;
 verification is shown as not verified, completed jobs as not available in the
 sample record, and no reviews are claimed. Live mode hides the sample
-catalogue and states plainly that no live providers are configured yet.
+catalogue and lists only the real ASM x402 services from verified discovery.
 
 ## Spending Rules, History and Decision Receipt
 
@@ -371,9 +372,8 @@ instance for 24 hours; reservations still reset if the backend restarts. In Live
 the same editor shows the global rules, which still need the admin token;
 Demo edits never change them. Automatic payment is opt-in and off by default;
 enabling it turns approval-required off, every limit still binds, the
-backend enforces it, and the Freighter signature is still required in this
-build — it never silently settles and is not active for Live payments while
-no live providers are configured. A blocked payment names the exact rule
+backend enforces it, and your wallet signature (Albedo or Freighter) is still
+required — it never silently settles, in Live mode included. A blocked payment names the exact rule
 that fired, in the approval screen, the blocked-payment demo and History.
 
 History is a financial activity centre with status filters — completed,

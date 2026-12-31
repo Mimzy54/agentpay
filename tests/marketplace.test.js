@@ -30,10 +30,12 @@ test('comparison explains cheapest versus best with a differences table', () => 
 test('provider detail has recommendation, why, pricing and existing payment flow', () => {
   for (const text of ['AgentPay recommendation','Why this provider?','Trade-offs and risk','Pricing and availability','Evidence quality','Review payment —'])
     assert.ok(html.includes(text), text);
-  assert.match(html, /requestPayment\(p, "You selected " \+ p\.name \+ " from the Marketplace \(sample listing\)\."\)/);
+  assert.match(html, /from the Marketplace \(sample listing\)/);
 });
 
-test('live marketplace hides samples and says no providers are configured', () => {
-  assert.match(html, /LIVE MODE — no live providers configured yet/);
-  assert.match(html, /marketControls.*style\.display = "none"/s);
+test('live marketplace lists real ASM x402 services, never samples as verified', () => {
+  assert.match(html, /LIVE · REAL x402 SERVICES · STELLAR PUBNET/);
+  assert.match(html, /loadLiveProviders/);
+  assert.match(html, /\/api\/live\/providers/);
+  assert.match(html, /Ratings\/reviews: <b>none published — none claimed<\/b>/);
 });

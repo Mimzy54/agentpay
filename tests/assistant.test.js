@@ -84,13 +84,13 @@ test('trust answer is built from evidence and states the sample limit', () => {
   assert.equal(viaAssist.reply, answer);
 });
 
-test('live mode blocks sample recommendations plainly', () => {
+test('live mode without verified discovery blocks sample recommendations plainly', () => {
   const turn = assist({
     request: 'Find a transcription service. My maximum budget is $2.',
     mode: 'live',
   });
   assert.equal(turn.status, 'live_blocked');
-  assert.match(turn.reply, /no live providers/i);
+  assert.match(turn.reply, /discovery could not be verified/i);
   assert.equal(turn.recommendation, null);
 });
 
@@ -170,5 +170,84 @@ test('page wires assistant to /api/ai with engine label and clarification', asyn
       'pendingRequest']) {
       assert.ok(html.includes(needle), `page must contain: ${needle}`);
     }
+  });
+});
+
+test('model reply extraction: JSON echo becomes its message, never raw JSON', () => {
+  const { extractModelReplyText } = require('../backend/server');
+  assert.equal(
+    extractModelReplyText(JSON.stringify({
+      message: 'ClearScript Sample at $1.25 fits your $2 budget.',
+      recommended: { name: 'ClearScript Sample', price: 1.25 },
+    })),
+    'ClearScript Sample at $1.25 fits your $2 budget.'
+  );
+  assert.equal(
+    extractModelReplyText('```json\n{"reply":"Fenced answer."}\n```'),
+    'Fenced answer.'
+  );
+  assert.equal(extractModelReplyText('Plain prose answer.'), 'Plain prose answer.');
+  // Structured but message-less, and empty replies, are unusable: the
+  // caller must fall back to the decision engine's own words.
+  assert.equal(extractModelReplyText('{"recommended":{"name":"X"}}'), null);
+  assert.equal(extractModelReplyText(''), null);
+  assert.equal(extractModelReplyText(null), null);
+});
+
+test('/api/ai unwraps a JSON-echo model reply and rules report aiConfigured', async () => {
+  const stub = http.createServer((req, res) => {
+    req.on('data', () => {});
+    req.on('end', () => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        choices: [{ message: { content: JSON.stringify({
+          message: 'ClearScript Sample at $1.25 is inside your $2 budget (sample data).',
+          recommended: { name: 'ClearScript Sample', price: 1.25 },
+        }) } }],
+      }));
+    });
+  });
+  await new Promise((resolve) => stub.listen(0, '127.0.0.1', resolve));
+  const saved = { ...process.env };
+  process.env.AI_API_KEY = 'test-key-not-real';
+  process.env.AI_API_URL = `http://127.0.0.1:${stub.address().port}/v1/chat/completions`;
+  process.env.AI_MODEL = 'stub-model';
+  try {
+    await withServer(async (base) => {
+      const body = await (await postAi(base, {
+        request: 'Find a transcription service. My maximum budget is $2.',
+        mode: 'demo',
+      })).json();
+      assert.equal(body.engine, 'ai+local');
+      assert.equal(body.reply,
+        'ClearScript Sample at $1.25 is inside your $2 budget (sample data).');
+      assert.ok(!body.reply.trim().startsWith('{'), 'chat must never show raw JSON');
+      // The page learns the configuration on load, before any chat turn.
+      const rules = await (await fetch(base + '/api/rules')).json();
+      assert.equal(rules.aiConfigured, true);
+      const health = await (await fetch(base + '/api/health')).json();
+      assert.equal(health.aiConfigured, true);
+    });
+  } finally {
+    for (const k of ['AI_API_KEY', 'AI_API_URL', 'AI_MODEL']) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+    await new Promise((resolve) => stub.close(resolve));
+  }
+});
+
+test('page checks assistant configuration on load instead of assuming none', async () => {
+  await withServer(async (base) => {
+    const html = await (await fetch(base + '/')).text();
+    for (const needle of ['loadBackendHealth', '"/api/health"', 'aiKnown',
+      'Checking assistant configuration…',
+      'AI model + local decision engine']) {
+      assert.ok(html.includes(needle), `page must contain: ${needle}`);
+    }
+    // The static first paint must not claim the model is unconfigured
+    // before the backend has been asked.
+    assert.ok(!html.includes('id="enginePill">Local decision engine — AI model not configured'));
+    assert.ok(!html.includes('id="dashEnginePill">Local decision engine — AI model not configured'));
   });
 });

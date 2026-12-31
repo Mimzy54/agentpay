@@ -186,11 +186,11 @@ test('live ignores the token and the token cannot change global rules', async ()
   await withServer({}, async (base) => {
     const { body } = await putRules(base, SESSION_A, { maxPerTransaction: 10, dailyLimit: 10 });
     // Even a tampered token is ignored in Live: global scope governs and
-    // Live still refuses for lack of live providers.
+    // A sample provider is refused in Live: only verified ASM services qualify.
     const live = await approve(base, { session: SESSION_A, token: 'v1.forged.token', mode: 'live' });
     assert.equal(live.status, 403);
     const liveBody = await live.json();
-    assert.equal(liveBody.rule, 'live_no_providers');
+    assert.equal(liveBody.rule, 'unknown_provider');
     assert.equal(liveBody.rulesScope, 'global');
 
     // Presenting the token alone (no session, no admin) cannot edit global.

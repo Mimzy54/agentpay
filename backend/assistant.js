@@ -16,6 +16,7 @@
  */
 
 const { recommend, inferCategory } = require('./decision');
+const { recommendLive } = require('./live');
 
 const LOCAL_ENGINE_LABEL =
   'Local decision engine — AI model not configured';
@@ -157,7 +158,7 @@ function trustExplanation(recommendation) {
  *    needs_clarification | recommendation | no_match | live_blocked |
  *    trust_explanation
  */
-function assist({ request = '', mode = 'demo', context = null } = {}) {
+function assist({ request = '', mode = 'demo', context = null, liveCatalogue = null } = {}) {
   const text = String(request || '').trim();
 
   if (isTrustQuestion(text)) {
@@ -174,17 +175,34 @@ function assist({ request = '', mode = 'demo', context = null } = {}) {
   }
 
   if (mode === 'live') {
+    const parsedLive = parseRequest(text);
+    if (!liveCatalogue || !liveCatalogue.providers || !liveCatalogue.providers.length) {
+      return {
+        status: 'live_blocked',
+        engine: 'local',
+        engineLabel: LOCAL_ENGINE_LABEL,
+        reply:
+          'Live discovery could not be verified just now, so I will not ' +
+          'recommend sample providers as real or invent live prices. ' +
+          ((liveCatalogue && liveCatalogue.error) || 'Try again in a moment, or switch to Demo mode for the labelled sample catalogue on Stellar testnet.'),
+        parsed: parsedLive,
+        recommendation: null,
+      };
+    }
+    const recommendation = recommendLive(liveCatalogue, {
+      request: text,
+      budget: parsedLive.budget,
+    });
+    const budgetNote = parsedLive.budget === null
+      ? ' You did not state a budget, so judge the real per-call price yourself; your spending rules and wallet signature still gate any payment.'
+      : '';
     return {
-      status: 'live_blocked',
+      status: recommendation.recommended ? 'recommendation' : 'no_match',
       engine: 'local',
       engineLabel: LOCAL_ENGINE_LABEL,
-      reply:
-        'Live mode has no live providers configured yet, so I will not ' +
-        'recommend sample providers as real or invent prices and reviews. ' +
-        'Switch to Demo mode to test the full decide, explain, approve and ' +
-        'pay flow with clearly labelled sample data on Stellar testnet.',
-      parsed: parseRequest(text),
-      recommendation: null,
+      reply: recommendation.explanation + budgetNote,
+      parsed: parsedLive,
+      recommendation,
     };
   }
 

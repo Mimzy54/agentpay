@@ -101,7 +101,7 @@ test('tampered payloads are refused against the server catalogue', async () => {
       [{ provider: 'Cheap Imitation' }, 'provider_name_mismatch'],
       [{ providerId: 'not-a-provider', provider: 'Nope' }, 'unknown_provider'],
       [{ providerId: '' }, 'provider_id_required'],
-      [{ mode: 'live' }, 'live_no_providers'],
+      [{ mode: 'live' }, 'network_mismatch'],
       [{ mode: 'production' }, 'invalid_mode'],
       [{ assetIssuer: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF' }, 'asset_issuer_mismatch'],
       [{ network: 'stellar-mainnet' }, 'network_mismatch'],

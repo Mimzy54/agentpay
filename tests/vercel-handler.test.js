@@ -54,7 +54,7 @@ test('vercel handler: health is honest about sample data and storage', async () 
   assert.equal(body.status, 'ok');
   assert.equal(body.network, 'stellar-testnet');
   assert.equal(body.sampleProviders, true);
-  assert.equal(body.liveProvidersConfigured, false);
+  assert.equal(body.liveProvidersConfigured, true);
   assert.match(body.storage, /in-memory/);
   assert.match(body.storage, /cold-start/);
 });
