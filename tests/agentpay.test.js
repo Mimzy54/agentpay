@@ -178,6 +178,10 @@ test('HTTP: health, recommend, rules round-trip and approval gate', async () => 
     const healthBody = await health.json();
     assert.equal(healthBody.status, 'ok');
     assert.equal(healthBody.network, 'stellar-testnet');
+    assert.equal(healthBody.networks.demo.network, 'stellar-testnet');
+    assert.equal(healthBody.networks.demo.sampleProviders, true);
+    assert.equal(healthBody.networks.live.network, 'stellar:pubnet');
+    assert.equal(healthBody.networks.live.sampleProviders, false);
     assert.equal(healthBody.asset.code, 'USDC');
     assert.equal(
       healthBody.asset.issuer,

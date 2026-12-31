@@ -10,6 +10,22 @@ AgentPay is a payment layer for people who want an AI agent to do the legwork �
 
 Demo Mode uses sample providers on Stellar testnet and moves no real money. Live Mode discovers real x402 services on Stellar pubnet and can execute a real USDC payment only after explicit real-money confirmation and a Freighter wallet signature. No pubnet paid call has been executed yet; the payment mechanism is proven by a real x402 settlement on Stellar testnet (see Proof). AgentPay is not claimed to be production-ready.
 
+## Judge quick start and evidence map
+
+No wallet or installation is needed for the first pass. Open the live application and follow the four-step Demo journey: ask for transcription within $2, approve the demo payment and open its Decision Receipt, try the $6 payment and watch the backend name the rule that blocks it, then inspect the settled testnet proof in History. Switch to Live to see the five real ASM x402 services and ask for DEX depth, issuer risk, the cheapest service or a comparison of the full live catalogue.
+
+| Claim | Where to verify it |
+| --- | --- |
+| Explained provider choice | Assistant recommendation, alternatives, trade-offs and Decision Receipt in the live app |
+| Server-enforced spending rules | Guided $6 blocked-payment step; `backend/rules.js`, `backend/security.js`, `POST /api/payments/approve` |
+| Demo/Live separation | Persistent mode banner; Demo sample/testnet labels; Live real ASM/pubnet labels |
+| Real live discovery | `GET /api/live/providers` and the ASM discovery/health URLs returned by that endpoint |
+| Stellar settlement proof | `proof.json` and the testnet explorer links under Proof below |
+| x402 payment mechanism | `docs/stellar-pay.js`, `backend/live.js`, `scripts/testnet_x402_proof.mjs`, x402 testnet transaction in `proof.json` |
+| Automated verification | `npm test` — 203 tests at the final submission check |
+
+Architecture in one line: **decision layer** (`backend/decision.js`, `backend/live.js`) explains the choice; **policy layer** (`backend/rules.js`, `backend/security.js`) gates it on the server; **wallet layer** (`docs/stellar-pay.js`) leaves signing with the user; **evidence layer** (History and Decision Receipt) records what was decided, approved and confirmed.
+
 ## Two environments: Demo and Live
 
 AgentPay runs in two separate environments, and the page always says which one you are in — a persistent banner, distinct colours, and the mode named on every recommendation, approval and receipt.
@@ -41,7 +57,7 @@ The Decision Receipt is where that separation becomes a product rather than a pr
 
 This is not a mock-up of that idea. Live Mode discovers five real x402 services on Stellar pubnet today — DEX depth, path quote, issuer risk, seller quality and a payment ping at 0.001–0.005 USDC per call — verifies the real HTTP 402 challenge against the approved provider, price and recipient, and signs through Freighter only after explicit real-money confirmation. The same signing path is proven end to end by a real x402 settlement on Stellar testnet, alongside settled testnet USDC payments judges can verify in the explorer. Demo Mode, with clearly labelled sample providers, exists so the full decision journey can be judged without spending real money; the two modes are never mixed.
 
-The first users are people already letting agents buy small digital services and feeling the trust gap at the payment step: independent builders and small teams paying per API call, creators buying transcription, image and writing services, and anyone who wants an agent's convenience without an agent's blank cheque. For Stellar, AgentPay is the missing consumer layer on top of x402: discovery and micropayments only become a market when ordinary users can see why a seller was chosen, cap what an agent may spend, and keep a receipt that proves both. Stellar already provides the fast, low-fee USDC settlement this needs; AgentPay provides the explained decision and the enforceable control that make people willing to use it.
+The first users are people already letting agents buy small digital services and feeling the trust gap at the payment step: independent builders and small teams paying per API call, creators buying transcription, image and writing services, and anyone who wants an agent's convenience without an agent's blank cheque. For Stellar, AgentPay is a consumer trust layer on top of x402: discovery and micropayments only become a market when ordinary users can see why a seller was chosen, cap what an agent may spend, and keep a receipt that proves both. Stellar already provides the fast, low-fee USDC settlement this needs; AgentPay provides the explained decision and the enforceable control that make people willing to use it.
 
 The limits are stated plainly. No pubnet paid call has been executed yet, so AgentPay is not claimed production-ready. Live Mode is honestly scoped to the five verified ASM services rather than thousands of unvetted endpoints, Albedo cannot sign x402 authorisations, and session history lives in the browser. Those are the next steps, in that order — none of them weakens the rule the product is built on: nothing spends past the user, and every decision can be explained.
 
@@ -51,7 +67,7 @@ The limits are stated plainly. No pubnet paid call has been executed yet, so Age
 2. **Compare.** Providers are scored on price value (30%), quality (25%), reliability (20%), availability (15%) and fit (10%). The weights are published in the response itself, so the score can be inspected rather than trusted.
 3. **Read the trade-offs.** Each provider lists why it scored as it did, its disadvantages, and a risk note. A provider over budget stays visible — hiding it would hide the trade-off — but it can never become the recommendation.
 4. **Approve.** The payment is checked against your rules on the server. If a rule fires, you are told which one and why, in numbers: "$5.00 is over your per-payment maximum of $2.00."
-5. **Sign.** If every rule passes, you sign in Freighter on Stellar testnet, reviewing the amount, the pinned USDC asset and the recipient there. Rejecting in the wallet is always an option, and nothing has moved until you sign.
+5. **Sign.** If every rule passes, you sign in your wallet — Albedo on mobile or Freighter on desktop for a classic Demo payment on Stellar testnet; Freighter for a Live x402 authorisation on pubnet. Rejecting in the wallet is always an option, and nothing has moved until you sign.
 6. **Verify.** The transaction hash is the receipt. History shows a payment as settled only once Horizon confirms it.
 
 ## Technology stack
@@ -115,6 +131,8 @@ The suite covers decision scoring inside budget, each spending rule blocking wit
 | `POST /api/payments/release` | Releases an unused approval reservation by id, freeing today's allowance. Idempotent; settles nothing |
 | `GET /api/rules` | Current rules, today's reserved total and remaining allowance. With an `X-AgentPay-Session` header, that browser's Demo-session rules (a presented `X-AgentPay-Rules-Token` is verified and its rules returned; an invalid one is refused by name); without one, the global rules |
 | `PUT /api/rules` | Validated partial update. With `X-AgentPay-Session`, edits only that Demo session's rules (no admin token; seeded from defaults) and returns a server-signed Demo rules token (`rulesToken`, 24-hour expiry) the browser presents on Demo approvals so the edit binds on every backend instance. Without a session, edits the global rules and requires `Authorization: Bearer <ADMIN_TOKEN>`; without a configured token, global changes are disabled (fail closed) and no Demo token is issued |
+| `POST /api/live/challenge` | Fetches and validates the selected live provider’s real HTTP 402 challenge through the backend; catalogue endpoints only |
+| `POST /api/live/pay` | Forwards the user-signed x402 `PAYMENT-SIGNATURE` retry for the exact approved provider and payload; idempotency-key required, backend never signs |
 | `POST /api/ai` | Assistant turn: parses category, budget and constraints, asks clarifying questions instead of guessing, returns the decision-engine recommendation with why/disadvantages/risk/evidence. With `AI_API_KEY` set, a model phrases the reply from that evidence; without it, the reply is the transparent local engine and is labelled “AI model not configured” |
 
 A recommendation request:
@@ -443,7 +461,7 @@ session events.
 
 The **Decision Receipt** is AgentPay's signature document. Ordinary payment
 apps tell you a payment happened; the Decision Receipt explains the
-intelligence behind the decision. Every completed payment carries one,
+intelligence behind the decision. Every payment decision made in the app can open one,
 opened from History (or the Assistant), with a unique receipt ID
 (`AP-DR-…`), the original request, requirements and budget, every provider
 evaluated, a visual scoring comparison — provider score bars plus a
@@ -510,17 +528,19 @@ with the extension; headless QA cannot exercise that popup.
 ```
 agentpay/
   docs/index.html        static frontend (GitHub Pages), Demo/Live modes
-  docs/assets/           supplied AgentPay logo crops (full lockup, A mark, favicon)
+  docs/assets/           original AgentPay vector logo, mark and favicon
   docs/stellar-pay.js    shared payment module (browser + Node tests)
   docs/vendor/           vendored Stellar SDK + Freighter API bundles
   backend/
     server.js            HTTP API, CORS, rate limits, reservations, assistant endpoint
     security.js          catalogue validation, admin-token check, idempotency, rate limiter
     assistant.js         Transparent local parser: category, budget, constraints, clarification, trust answer
+    live.js              ASM x402 discovery, validation, live scoring and challenge terms
     catalogue.js         single-source sample catalogue + published scoring weights
     decision.js          explained scoring over the catalogue
     rules.js             spending-rule validation and enforcement
-  tests/                 node:test suites (decision, rules, API, payment module)
+  api/                   Vercel serverless entries delegating to the shared backend handler
+  tests/                 node:test suites (decision, rules, API, live x402, payment module, UI)
   scripts/               testnet proof tooling + frontend catalogue snapshot generator
   proof.json             recorded testnet transaction hashes
 ```

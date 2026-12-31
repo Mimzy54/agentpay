@@ -453,6 +453,21 @@ function healthBody(state, options) {
     service: 'AgentPay backend',
     version: '1.0.0',
     network: 'stellar-testnet',
+    networks: {
+      demo: {
+        network: 'stellar-testnet',
+        horizonUrl:
+          process.env.STELLAR_HORIZON_URL ||
+          'https://horizon-testnet.stellar.org',
+        sampleProviders: true,
+      },
+      live: {
+        network: LIVE_NETWORK,
+        horizonUrl: 'https://horizon.stellar.org',
+        sampleProviders: false,
+        discoverySource: 'ASM Stellar x402',
+      },
+    },
     horizonUrl:
       process.env.STELLAR_HORIZON_URL || 'https://horizon-testnet.stellar.org',
     asset: { code: 'USDC', issuer: USDC_ISSUER_TESTNET },
