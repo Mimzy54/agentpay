@@ -395,9 +395,11 @@ pending, failed, cancelled and blocked — a desktop table and mobile cards
 showing reference, provider, service, amount, asset, date, time, network
 and status, and a detail view for every record. Historical proof rows are
 labelled demo evidence. Attempts made in the current session are recorded
-with their real status; blocked, cancelled or failed attempts have no hash
-and no explorer link, because no transaction exists, and the page says so
-instead of inventing blockchain verification. Live mode shows only live
+with their real status; blocked or cancelled attempts have no hash and no
+explorer link, because no transaction exists. A submitted-but-unconfirmed
+transaction shows its real hash as pending, and a transaction Horizon
+recorded as failed shows its hash as evidence of failure — neither is
+called settled, and no blockchain verification is invented. Live mode shows only live
 session events.
 
 The **Decision Receipt** is AgentPay's signature document. Ordinary payment
@@ -417,10 +419,20 @@ where supported, and printed or saved as PDF in a print layout that
 contains the receipt document only. It contains no wallet keys, passwords
 or private account details.
 
-Decision and blockchain proof stay visibly separate: the hash proves the
-payment settled; the explanation is AgentPay's own record and is never
-claimed to be recorded or verified on-chain. Amount paid and the Stellar
-hash appear only after Horizon confirmation. Demo receipts are labelled
+Decision and blockchain proof stay visibly separate. Every receipt opens
+with an evidence summary distinguishing (1) AI decision evidence,
+(2) user approval evidence and (3) blockchain evidence, plus an outcome
+line that states plainly whether the payment completed, is pending,
+failed, was cancelled or was blocked. Only a confirmed hash proves the
+payment settled; a pending hash proves submission only and a failed hash
+proves failure. The explanation is AgentPay's own record and is never
+claimed to be recorded or verified on-chain. Live receipts carry the
+backend fit (70%) and price (30%) scores from retrieved data, with the
+rejected reason for each alternative; no quality score is invented.
+History includes the settled x402 testnet proof
+(`#history/receipt/AP-DEMO-09`, 0.001 testnet USDC via the Rail402
+testnet facilitator) labelled as demonstration evidence, distinct from
+any pubnet paid call. Demo receipts are labelled
 demonstrations — sample provider data and testnet evidence, never
 real-money payment evidence. Historical proof payments open a receipt
 built from the actual proof record; fields that were not recorded at the

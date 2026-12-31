@@ -549,6 +549,15 @@ input[type=range]{width:100%;accent-color:var(--violet);min-height:44px;cursor:p
 .dr-foot .dr-sign{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:12px}
 .dr-foot .dr-sign b{color:#1e1b4b}
 .decision-receipt tr.dr-winner{background:#eef2ff;font-weight:700}
+.dr-evidence{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+.dr-evidence div{border:1px solid #c7d2fe;border-radius:12px;padding:11px 13px;background:#eef2ff}
+.dr-evidence span{display:block;color:#4338ca;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.dr-evidence b{display:block;margin-top:3px;font-size:13.5px}
+.dr-outcome{border-radius:12px;padding:12px 14px;margin:0 0 14px;border:1px solid #d1d5db;background:#f9fafb}
+.dr-outcome.completed{border-color:#6ee7b7;background:#ecfdf5}
+.dr-outcome.pending{border-color:#fcd34d;background:#fffbeb}
+.dr-outcome.failed,.dr-outcome.blocked{border-color:#fca5a5;background:#fef2f2}
+.dr-outcome.cancelled{border-color:#d1d5db;background:#f3f4f6}
 .tx-status.cancelled{border-color:var(--amber-line);color:var(--amber);background:var(--amber-bg)}
 .history-table td{vertical-align:top}
 .history-table .mono{font-size:12px;overflow-wrap:anywhere}
@@ -1315,7 +1324,8 @@ const HISTORY = [
   ["5 · Earlier XLM payment", "1.25 XLM settled from payer to provider — the payment path, proven end to end.", "b44285cd80a3838f137dc79c2acfbc9e1e2ceb24c200cf97144d0dd35c2c1958", "Settled · demo evidence", "1.25 XLM", "29 Dec 2026", "Historical proof provider"],
   ["6 · USDC purchase", "5 Circle testnet USDC bought through the Stellar DEX path payment.", "81b60729bf0ec7af8f84eb4f8aa7f177701228ca0312740c2387a261e87d1c89", "Settled · demo evidence", "5 USDC purchased", "29 Dec 2026", "Historical proof payer"],
   ["7 · USDC payment", "1.25 USDC settled from payer to provider, memo AgentPay demo.", PROOF_TX, "Settled · demo evidence", "1.25 USDC", "29 Dec 2026", "Historical proof provider"],
-  ["8 · Step-2 payment", "0.25 USDC settled through the step-2 payment module (docs/stellar-pay.js, same code path as the Freighter flow; demo keypair signed in the test environment), memo AgentPay step2.", "98fb9c7f22d87f333c43bd784a612bb9297cae9483fc1b3515bc6e3b3a030c67", "Settled · demo evidence", "0.25 USDC", "29 Dec 2026", "Historical proof provider"]
+  ["8 · Step-2 payment", "0.25 USDC settled through the step-2 payment module (docs/stellar-pay.js, same code path as the Freighter flow; demo keypair signed in the test environment), memo AgentPay step2.", "98fb9c7f22d87f333c43bd784a612bb9297cae9483fc1b3515bc6e3b3a030c67", "Settled · demo evidence", "0.25 USDC", "29 Dec 2026", "Historical proof provider"],
+  ["9 · x402 testnet settlement", "0.001 testnet USDC settled as a real x402 exact payment through the Rail402 testnet facilitator, built with docs/stellar-pay.js buildX402PayloadTransaction — the same code as the browser Live flow. The demo payer keypair signed locally because no browser wallet exists in the test environment; in the product Freighter signs the authorization (Albedo cannot sign auth entries). Testnet only, no real money, and distinct from any pubnet paid call.", "727905f4afe276b974d39df3c9e72b552269476b9e5651feffde7c709a369409", "Settled · demo evidence", "0.001 USDC", "31 Dec 2026", "Historical proof provider (x402 payTo)"]
 ];
 
 /* Decision weights + sample catalogue: ONE source of truth in
@@ -3475,19 +3485,29 @@ function renderLiveRecommendation(text, data, turn){
       mode:"LIVE", request:text, budget:data.budget || null,
       service: best.service, category: best.categoryLabel || best.category,
       requirements: "Live x402 service on Stellar pubnet" + (data.budget ? " within a " + money(data.budget) + " budget" : "") + ". Ranked by fit for your words, then real price; no quality scores are published for live services, so none are invented.",
-      recommended:{ name:best.name, price:best.price, score:"live", service:best.service,
+      recommended:{ name:best.name, price:best.price,
+        score:typeof best.score === "number" ? best.score : "live",
+        fitScore:best.fitScore, priceScore:best.priceScore, scoreBasis:best.scoreBasis,
+        service:best.service,
         endpoint:best.endpoint, payTo:best.payTo, facilitator:best.facilitator },
       providersEvaluated:(data.providers || []).map(pr => ({ name:pr.name, price:pr.price,
-        score:"live", service:pr.service, status:pr.status || "live",
+        score:typeof pr.score === "number" ? pr.score : "live",
+        fitScore:pr.fitScore, priceScore:pr.priceScore, scoreBasis:pr.scoreBasis,
+        service:pr.service, status:pr.status || "live",
         eligible: pr.withinBudget !== false,
-        note: pr.id === best.id ? "Selected" : (pr.withinBudget === false ? "Over budget" : "Alternative") })),
+        note: pr.id === best.id ? "Selected" : (pr.rejectedReason ||
+          (pr.withinBudget === false ? "Over budget" : "Alternative")) })),
       alternatives:(data.providers || []).filter(pr => pr.id !== best.id)
-        .map(pr => ({ name:pr.name, price:pr.price, score:"live", note:pr.service })),
-      explanation:best.why || "", advantages:[best.why || ""].filter(Boolean),
+        .map(pr => ({ name:pr.name, price:pr.price,
+          score:typeof pr.score === "number" ? pr.score : "live",
+          fitScore:pr.fitScore, priceScore:pr.priceScore,
+          note:pr.rejectedReason || pr.service })),
+      explanation:best.why || "",
+      advantages:(best.advantages && best.advantages.length ? best.advantages : [best.why || ""]).filter(Boolean),
       tradeoffs:(best.disadvantages || []).join(" "),
       disadvantages: best.disadvantages || [],
       risk:best.risk || "", riskLevel:"unknown",
-      criteriaNote:"Live ranking uses fit to your request, then real per-call price, verified endpoint status and budget fit. AgentPay does not invent quality, reliability or review scores for live services.",
+      criteriaNote:best.scoreBasis || "Live ranking uses fit to your request, then real per-call price, verified endpoint status and budget fit. AgentPay does not invent quality, reliability or review scores for live services.",
       evidenceQuality:"ASM x402 discovery manifest cross-checked with service health at " + (data.checkedAt || "last check") + ". No ratings or reviews claimed."
     });
     $("reviewBtn").addEventListener("click", () => requestPayment(provider,
@@ -3865,6 +3885,27 @@ function receiptVisualComparison(d){
           a.price, maxPrice, money(a.price) + " USDC", "alt")).join("") + "</div>" +
       '<p class="small">Bars show real per-call price. Live services publish no quality scores, so AgentPay ranks by fit to your words, then price — it does not invent ratings.</p>';
   }
+  if (!rec.parts && typeof rec.fitScore === "number"){
+    const runnerLive = runner;
+    html += "<h4>Scoring breakdown — " + esc(rec.name) +
+      (runnerLive ? " vs runner-up " + esc(runnerLive.name) : "") + "</h4>" +
+      '<div class="dr-bars">' +
+      drBar("Fit to your request", "Weight 70%" +
+        (runnerLive && typeof runnerLive.fitScore === "number"
+          ? " · " + (rec.fitScore > runnerLive.fitScore ? "▲ ahead of runner-up" :
+            rec.fitScore < runnerLive.fitScore ? "▼ behind runner-up" : "= level with runner-up") : ""),
+        rec.fitScore, 100,
+        rec.fitScore + " / 100" + (runnerLive && typeof runnerLive.fitScore === "number" ? " vs " + runnerLive.fitScore : ""), "") +
+      drBar("Price value (real manifest price)", "Weight 30%" +
+        (runnerLive && typeof runnerLive.priceScore === "number"
+          ? " · " + (rec.priceScore > runnerLive.priceScore ? "▲ ahead of runner-up" :
+            rec.priceScore < runnerLive.priceScore ? "▼ behind runner-up" : "= level with runner-up") : ""),
+        rec.priceScore, 100,
+        rec.priceScore + " / 100" + (runnerLive && typeof runnerLive.priceScore === "number" ? " vs " + runnerLive.priceScore : ""), "") +
+      "</div>" +
+      '<p class="small">' + esc(rec.scoreBasis || d.criteriaNote ||
+        "Fit 70% + price 30%, from retrieved data only. No quality score: none is published.") + "</p>";
+  }
   if (rec.parts){
     html += "<h4>Scoring breakdown — " + esc(rec.name) +
       (runner && runner.parts ? " vs runner-up " + esc(runner.name) : "") + "</h4>" +
@@ -3883,6 +3924,45 @@ function receiptVisualComparison(d){
       WEIGHTS.fit + "%. The same weights are applied to every provider, so you can recompute the total yourself.</p>";
   }
   return html;
+}
+function receiptOutcome(d){
+  const st = String((d.payment && d.payment.status) || "");
+  const proof = d.payment && d.payment.stellarProof;
+  if (/completed|confirmed settled|successful/i.test(st) && !/not settled|not yet/i.test(st) && proof && proof.state !== "pending" && proof.state !== "failed")
+    return { kind:"completed", text:"Payment completed and confirmed on " + (proof.network || d.network) +
+      ". The hash in section 7 is the blockchain evidence; verify it in the explorer." };
+  if (/pending|awaiting|submitted|not yet/i.test(st))
+    return { kind:"pending", text:"Payment is pending — not successful yet. " +
+      (proof && proof.hash
+        ? "A transaction hash exists because a transaction was submitted, but AgentPay does not call this paid until Horizon confirms it successful."
+        : "No confirmed Stellar transaction exists yet, so no payment is claimed.") };
+  if (/failed/i.test(st))
+    return { kind:"failed", text:"Payment failed — nothing settled. " +
+      (proof && proof.hash
+        ? "The hash in section 7 is the failed transaction recorded by Horizon; it is evidence of failure, not of payment."
+        : "No transaction was confirmed, so no hash is claimed and no money moved through AgentPay.") };
+  if (/cancelled|closed before|rejected by you/i.test(st))
+    return { kind:"cancelled", text:"Payment was cancelled before settlement — not paid. No Stellar transaction was submitted for this attempt, so there is no hash and nothing to verify on-chain." };
+  if (/blocked|rejected/i.test(st))
+    return { kind:"blocked", text:"Payment was blocked or rejected before settlement — not paid. The rule or rejection reason is recorded in section 6; no Stellar transaction exists for this attempt." };
+  return { kind:"decision", text:"Decision record only — no payment has been completed for this receipt yet. Amount paid and blockchain proof appear only after Horizon confirms a real transaction." };
+}
+function receiptEvidenceSummary(d){
+  const pay = d.payment || {}, proof = pay.stellarProof, outcome = receiptOutcome(d);
+  const chain = proof && proof.hash
+    ? (proof.state === "failed" ? "Failed transaction recorded — hash in section 7"
+      : proof.state === "pending" ? "Submitted — awaiting Horizon confirmation"
+      : "Confirmed settled — hash in section 7")
+    : "No transaction — nothing claimed on-chain";
+  return '<div class="dr-evidence" aria-label="Evidence summary">' +
+    '<div><span>1 · AI decision evidence</span><b>Sections 1–5: request, providers, scores, trade-offs, risk. AgentPay\'s own record — not on-chain.</b></div>' +
+    '<div><span>2 · User approval evidence</span><b>' +
+      (pay.userApproved ? "Approved by you" + (pay.approvedAt ? " · " + esc(pay.approvedAt) : "") +
+        "; rules outcome in section 6. Wallet signature is separate."
+        : "No approval recorded — nothing was authorised.") + "</b></div>" +
+    '<div><span>3 · Blockchain evidence</span><b>' + esc(chain) + "</b></div></div>" +
+    '<div class="dr-outcome ' + outcome.kind + '"><b>Outcome: ' + esc(pay.status || "Decision only") +
+    ".</b> " + esc(outcome.text) + "</div>";
 }
 function receiptHtml(d, idPrefix){
   normalizeReceipt(d);
@@ -3928,6 +4008,7 @@ function receiptHtml(d, idPrefix){
     (demo
       ? '<div class="dr-demo-banner">DEMONSTRATION RECEIPT — Demo mode. Sample / unverified data: provider records are labelled sample data and any payment proof is Stellar testnet evidence. This is not real-money payment evidence.</div>'
       : '<div class="dr-live-banner">LIVE RECEIPT — real x402 services on Stellar pubnet. Prices are real USDC; no ratings are claimed.</div>') +
+    receiptEvidenceSummary(d) +
     drSection(1, "Your request", '<div class="dr-quote">“' + esc(d.request || "Not recorded for this historical payment.") + '”</div>' +
       '<div class="dr-grid mt-12">' +
       drField("Requirements", esc(d.requirements || "Not recorded.")) +
@@ -3978,13 +4059,21 @@ function receiptHtml(d, idPrefix){
           drField("Transaction hash", '<span class="mono">' + esc(proof.hash) + "</span>") +
           drField("Network", esc(proof.network || d.network)) +
           drField("Confirmation status", esc(proof.confirmation ||
-            ("Confirmed settled" + (proof.ledger ? " · ledger " + proof.ledger : "")))) +
+            (proof.state === "failed" ? "Failed on-chain — nothing settled"
+            : proof.state === "pending" ? "Pending — submitted, awaiting Horizon confirmation; not settled yet"
+            : "Confirmed settled" + (proof.ledger ? " · ledger " + proof.ledger : "")))) +
           drField("Explorer verification", '<a href="' + esc(proof.explorer) +
             '" target="_blank" rel="noopener">Open in Stellar Explorer ↗</a>') + "</div>"
         : "<p><b>No Stellar transaction exists for this decision yet.</b> No payment is claimed by this receipt. No hash is shown because none exists — a payment is only claimed after Horizon confirms it on-chain.</p>") +
       "</div>" +
       '<p class="dr-ai-note mt-12"><b>What the blockchain proves — and what it does not.</b> ' +
-      (proof
+      (proof && proof.state === "failed"
+        ? "The hash above is a <b>failed</b> transaction on " + esc(proof.network || d.network) +
+          " — evidence that nothing settled. The decision explanation in this receipt is AgentPay's own record; it has <b>not</b> been recorded or verified on-chain."
+        : proof && proof.state === "pending"
+        ? "The hash above identifies a submitted transaction on " + esc(proof.network || d.network) +
+          " that Horizon has <b>not yet confirmed successful</b> — this receipt does not claim payment. The decision explanation is AgentPay's own record; it has <b>not</b> been recorded or verified on-chain."
+        : proof
         ? "The hash above proves the payment settled on " + esc(proof.network || d.network) +
           ". The decision explanation in this receipt is AgentPay's own record; it has <b>not</b> been recorded or verified on-chain."
         : "There is nothing on-chain to verify for this decision. The explanation above is AgentPay's own record and is <b>not</b> recorded or verified on-chain.") +
@@ -4098,12 +4187,26 @@ function decisionReceiptText(d){
       (typeof a.score === "number" ? " · score " + a.score + "/100" : " · live, no score published") +
       " · " + (a.note || "")).join("\n"),
     "",
+    "OUTCOME: " + (pay.status || "Decision only") + " — " + receiptOutcome(d).text,
+    "Evidence: (1) AI decision evidence in sections 1-5 is AgentPay's own record, not on-chain. " +
+      "(2) User approval evidence: " + (pay.userApproved ? "approved by you" +
+        (pay.approvedAt ? " " + pay.approvedAt : "") : "none recorded") +
+      ". (3) Blockchain evidence: " + (pay.stellarProof && pay.stellarProof.hash
+        ? (pay.stellarProof.state === "failed" ? "failed transaction hash in section 7"
+          : pay.stellarProof.state === "pending" ? "submitted, awaiting Horizon confirmation"
+          : "confirmed settled hash in section 7")
+        : "no transaction; nothing claimed on-chain") + ".",
+    "",
     "3. WHY THIS PROVIDER WON",
     "Selected: " + d.recommended.name + " — " + money(d.recommended.price) + " " + d.asset +
       (typeof d.recommended.score === "number" ? ", score " + d.recommended.score + "/100" : " per call"),
     d.recommended.parts
       ? "Scoring breakdown: " + Object.keys(WEIGHTS).map(k =>
           WEIGHT_LABELS[k] + " " + d.recommended.parts[k] + "/100 (weight " + WEIGHTS[k] + "%)").join("; ")
+      : typeof d.recommended.fitScore === "number"
+      ? "Scoring breakdown: Fit to request " + d.recommended.fitScore + "/100 (weight 70%); " +
+        "price value " + d.recommended.priceScore + "/100 (weight 30%). " +
+        (d.recommended.scoreBasis || d.criteriaNote || "")
       : "Scoring: " + (d.criteriaNote || "Ranked by fit, then real price; no invented scores."),
     d.explanation || "",
     d.comparisonNote || "",
@@ -4136,7 +4239,10 @@ function decisionReceiptText(d){
     pay.stellarProof
       ? "Transaction hash: " + pay.stellarProof.hash + "\nNetwork: " +
         (pay.stellarProof.network || d.network) + "\nConfirmation: " +
-        (pay.stellarProof.confirmation || "Confirmed settled") +
+        (pay.stellarProof.confirmation ||
+          (pay.stellarProof.state === "failed" ? "Failed on-chain — nothing settled"
+          : pay.stellarProof.state === "pending" ? "Pending — submitted, awaiting Horizon confirmation; not settled yet"
+          : "Confirmed settled")) +
         "\nExplorer: " + pay.stellarProof.explorer
       : "No Stellar transaction exists for this decision yet; no hash is claimed.",
     "The decision explanation is AgentPay's own record; it has not been recorded or verified on-chain.",
@@ -4702,8 +4808,13 @@ async function signAndSubmit(provider, amount, recipient){
     updateSessionTx({ status: userRejected ? "rejected" : "failed",
       statusLabel: userRejected ? "Rejected in wallet — nothing settled" : "Failed — nothing settled",
       what: msg });
+    const failedRec = state.sessionTransactions.find(x => x.id === state.currentTxId);
     updateDecisionPayment(provider.name, {
-      status: userRejected ? "Rejected in wallet — not paid" : "Failed — not paid", amountPaid:null });
+      status: userRejected ? "Rejected in wallet — not paid" : "Failed — not paid", amountPaid:null,
+      ...(failedRec && failedRec.hash ? { stellarProof:{ hash:failedRec.hash,
+        explorer:(state.mode === "live" ? "https://stellar.expert/explorer/public/tx/" : EXPLORER) + failedRec.hash,
+        network: state.mode === "live" ? "Stellar pubnet (mainnet)" : "Stellar testnet",
+        state:"failed", confirmation:"Failed on-chain — nothing settled" } } : {}) });
     setReceiptState("Failed or rejected — nothing settled");
     notice($("signOut"), "bad", "<b>" + esc(msg) + "</b>");
     logActivity("Payment not settled", provider.name + " at " + money(amount) + ": " + msg);
@@ -4821,6 +4932,12 @@ async function signAndSubmit(provider, amount, recipient){
       updateSessionTx({ status:"pending", statusLabel:"Pending — facilitator settled, awaiting Horizon confirmation",
         hash: settle.transaction,
         what:"Facilitator reported settlement; verifying on Horizon pubnet before calling it completed." });
+      updateDecisionPayment(provider.name, { status:"Pending — facilitator settled, awaiting Horizon confirmation, not yet completed",
+        userApproved:true,
+        stellarProof:{ hash:settle.transaction,
+          explorer:"https://stellar.expert/explorer/public/tx/" + settle.transaction,
+          network:"Stellar pubnet (mainnet)", state:"pending",
+          confirmation:"Pending — facilitator reported settlement; awaiting Horizon confirmation" } });
       const status = await pay.pollTransactionStatus(pay.HORIZON_PUBNET, settle.transaction, "live");
       if (status.status === "failed"){
         fail("Horizon recorded transaction " + status.hash + " as failed. Inspect it: " + status.explorer);
@@ -4848,7 +4965,7 @@ async function signAndSubmit(provider, amount, recipient){
       updateDecisionPayment(provider.name, { status:"Completed — confirmed settled on Stellar pubnet",
         amountPaid: amount, userApproved:true,
         rulesSatisfied:"Yes — backend gate passed before signing",
-        stellarProof:{ hash:status.hash, explorer:status.explorer, ledger:status.ledger } });
+        stellarProof:{ hash:status.hash, explorer:status.explorer, ledger:status.ledger, state:"confirmed", network:"Stellar pubnet (mainnet)", confirmation:"Confirmed settled on Stellar pubnet · ledger " + status.ledger } });
       bumpStat("completedSession", 1);
       state.signInFlight = false; if (doneBtn) doneBtn.disabled = false;
       setAwaiting(0);
@@ -4883,7 +5000,10 @@ async function signAndSubmit(provider, amount, recipient){
     updateSessionTx({ status:"pending", statusLabel:"Pending — submitted, awaiting Horizon confirmation",
       hash: submitted.hash,
       what:"Signed and submitted to Stellar testnet. Submitted is not settled until Horizon confirms." });
-    updateDecisionPayment(provider.name, { status:"Submitted — awaiting Horizon confirmation, not yet paid" });
+    updateDecisionPayment(provider.name, { status:"Pending — submitted, awaiting Horizon confirmation, not yet paid",
+      stellarProof:{ hash:submitted.hash, explorer:EXPLORER + submitted.hash,
+        network:"Stellar testnet", state:"pending",
+        confirmation:"Pending — submitted, awaiting Horizon confirmation; not settled yet" } });
     const verified = await pay.verifyTransaction(HORIZON, submitted.hash);
     if (!verified.successful){
       fail("Horizon recorded transaction " + verified.hash + " as failed. Nothing settled. Inspect it: " + verified.explorer);
@@ -4901,7 +5021,7 @@ async function signAndSubmit(provider, amount, recipient){
     updateDecisionPayment(provider.name, { status:"Completed — confirmed settled on Stellar testnet",
       amountPaid: amount, userApproved:true,
       rulesSatisfied:"Yes — backend gate passed before signing",
-      stellarProof:{ hash:verified.hash, explorer:verified.explorer, ledger:verified.ledger } });
+      stellarProof:{ hash:verified.hash, explorer:verified.explorer, ledger:verified.ledger, state:"confirmed", network:"Stellar testnet", confirmation:"Confirmed settled on Stellar testnet · ledger " + verified.ledger } });
     bumpStat("completedSession", 1);
     state.signInFlight = false; if (doneBtn) doneBtn.disabled = false;
     setAwaiting(0);
@@ -4950,7 +5070,8 @@ const PROOF_META = [
   { service:"Demo payment to provider", amount:1.25, asset:"XLM", timeLabel:"Time not recorded" },
   { service:"USDC bought via Stellar DEX path payment", amount:5, asset:"USDC", timeLabel:"Time not recorded" },
   { service:"Demo payment to provider · memo “AgentPay demo”", amount:1.25, asset:"USDC", timeLabel:"Time not recorded" },
-  { service:"Step-2 payment to provider · memo “AgentPay step2”", amount:0.25, asset:"USDC", timeLabel:"16:30 UTC" }
+  { service:"Step-2 payment to provider · memo “AgentPay step2”", amount:0.25, asset:"USDC", timeLabel:"16:30 UTC" },
+  { service:"x402 exact payment via Rail402 testnet facilitator", amount:0.001, asset:"USDC", timeLabel:"09:29 UTC" }
 ];
 function proofRecords(){
   return HISTORY.map(([step, what, hash, status, amount, date, recipient], i) => ({
@@ -4998,8 +5119,10 @@ function proofReceipt(rec){
       amountPaid: rec.amount,
       rulesSatisfied: "Not recorded for this historical proof payment — spending-rule gating is demonstrated live in the Assistant and Spending Rules flows.",
       userApproved: false,
-      fees: "Stellar testnet network fee paid by the historical proof payer account; exact fee is visible on the explorer transaction page and is not restated here.",
-      stellarProof: { hash: rec.hash, explorer: EXPLORER + rec.hash,
+      fees: rec.id === "AP-DEMO-09"
+        ? "x402 exact via Rail402 testnet facilitator (fee-sponsored settlement); the amount above is the exact price. Testnet only — no real money."
+        : "Stellar testnet network fee paid by the historical proof payer account; exact fee is visible on the explorer transaction page and is not restated here.",
+      stellarProof: { hash: rec.hash, explorer: EXPLORER + rec.hash, state: "confirmed",
         network: rec.network, confirmation: "Confirmed settled on Stellar testnet (historical proof)" }
     }
   };
@@ -5007,16 +5130,29 @@ function proofReceipt(rec){
 function receiptForRecord(rec){
   if (rec.decision){
     const d = JSON.parse(JSON.stringify(rec.decision));
-    if (rec.hash && !(d.payment && d.payment.stellarProof)){
-      d.payment = Object.assign({}, d.payment, {
-        status: rec.statusLabel,
-        amountPaid: rec.amount !== null && rec.amount !== undefined ? rec.amount : (d.payment || {}).amountPaid,
-        stellarProof: { hash: rec.hash,
-          explorer: (rec.mode === "live"
-            ? "https://stellar.expert/explorer/public/tx/" : EXPLORER) + rec.hash,
-          network: rec.network,
-          confirmation: rec.status === "completed" ? "Confirmed settled" : rec.statusLabel }
-      });
+    /* The session record is the latest truth for status and hash: a
+       receipt opened from History must never lag a pending, failed,
+       cancelled or completed outcome recorded after the decision. */
+    d.payment = Object.assign({}, d.payment, { status: rec.statusLabel });
+    if (rec.status === "completed")
+      d.payment.amountPaid = rec.amount !== null && rec.amount !== undefined
+        ? rec.amount : (d.payment || {}).amountPaid;
+    if (rec.status !== "completed") d.payment.amountPaid = null;
+    if (rec.hash){
+      d.payment.stellarProof = { hash: rec.hash,
+        explorer: (rec.mode === "live"
+          ? "https://stellar.expert/explorer/public/tx/" : EXPLORER) + rec.hash,
+        network: rec.network,
+        state: rec.status === "completed" ? "confirmed"
+          : rec.status === "pending" ? "pending" : "failed",
+        confirmation: rec.status === "completed" ? "Confirmed settled"
+          : rec.status === "pending"
+            ? "Pending — submitted, awaiting Horizon confirmation; not settled yet"
+            : "Failed on-chain — nothing settled" };
+    } else if (d.payment.stellarProof && rec.status !== "completed" &&
+        d.payment.stellarProof.state === "confirmed"){
+      /* A confirmed proof cannot belong to a non-completed record. */
+      delete d.payment.stellarProof;
     }
     return d;
   }
