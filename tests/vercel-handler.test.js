@@ -153,3 +153,12 @@ test('vercel.json gives every api entry the same duration budget', () => {
   const config = require('../vercel.json');
   assert.equal(config.functions['api/**/*.js'].maxDuration, 30);
 });
+
+test('vercel explicit live entries exist for two-segment live routes', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  for (const f of ['api/live/providers.js', 'api/live/catalogue.js']) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', f)), f);
+    assert.equal(typeof require(path.join(__dirname, '..', f)), 'function');
+  }
+});
