@@ -37,5 +37,21 @@
     "ledger": 6507633,
     "date": "2026-12-29T16:30:26.933Z",
     "note": "Assignment 2 step 2: built with docs/stellar-pay.js buildPaymentXdr (same code path as the browser Freighter flow), signed locally with the demo payer keypair because no browser extension exists in the test environment, submitted and verified on Horizon testnet."
+  },
+  "x402_testnet": {
+    "network": "stellar:testnet",
+    "facilitator": "https://testnet.rail402.dev",
+    "scheme": "exact",
+    "amount": "0.001",
+    "amount_atomic": "10000",
+    "asset": "USDC",
+    "asset_contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "payer": "GDDWWQB5GDBRUUCW4BTQY4RILKT5BXMWSCRBHVXQ76WMUSPD7YHOW3KG",
+    "pay_to": "GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU",
+    "transaction": "727905f4afe276b974d39df3c9e72b552269476b9e5651feffde7c709a369409",
+    "ledger": 6537141,
+    "explorer": "https://stellar.expert/explorer/testnet/tx/727905f4afe276b974d39df3c9e72b552269476b9e5651feffde7c709a369409",
+    "date": "2026-12-31T09:29:28.763Z",
+    "note": "Real x402 exact settlement on Stellar testnet via Rail402 testnet facilitator, built with docs/stellar-pay.js buildX402PayloadTransaction (same code as browser Live flow), authorization signed locally with the demo payer keypair because no browser wallet exists in this environment. In the product Freighter signAuthEntry signs; Albedo cannot sign auth entries. Testnet only, no real money. This is distinct from the classic testnet payment proof and from any pubnet paid call."
   }
 }

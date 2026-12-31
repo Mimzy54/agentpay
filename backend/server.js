@@ -115,6 +115,10 @@ function createState() {
     // demoSessionId -> { ...createScope(), createdAt, lastSeenAt }
     // Demo only, in memory, capped and expiring (see getDemoSession).
     sessions: new Map(),
+    // Idempotency keys for live x402 paid retries (in-memory; a cold
+    // start forgets them, and the signed authorization nonce/expiry
+    // still prevents facilitator replay of the same payload).
+    livePayKeys: new Map(),
   };
 }
 
@@ -716,6 +720,75 @@ function createHandler(state = createState(), options = {}) {
         return sendJson(req, res, catalogue.status === 'unavailable' ? 502 : 200, catalogue, options);
       }
 
+
+      if ((path === '/api/live/challenge' || path === '/api/live/pay') && req.method === 'POST') {
+        // Server-side proxy for the x402 challenge + paid retry: the ASM
+        // endpoints send no CORS headers, so a browser cannot read their
+        // 402/PAYMENT-RESPONSE headers directly. The backend only ever
+        // calls endpoints from its own verified live catalogue, and for
+        // /pay it validates the signed payload's accepted terms against
+        // that catalogue before forwarding. It never signs anything.
+        const body = await readJsonBody(req);
+        const catalogue = await getLiveCatalogue({ fetchImpl: options.liveFetchImpl });
+        const provider = (catalogue.providers || []).find((x) => x.id === body.providerId);
+        if (!provider) {
+          return sendJson(req, res, 404, {
+            error: 'live_provider_not_found',
+            message: 'That live provider is not in the verified discovery catalogue. Nothing was signed or paid.',
+          }, options);
+        }
+        const fetchImpl = options.liveFetchImpl || fetch;
+        if (path === '/api/live/challenge') {
+          const upstream = await fetchImpl(provider.endpoint, { method: provider.method || 'GET' });
+          return sendJson(req, res, 200, {
+            providerId: provider.id,
+            upstreamStatus: upstream.status,
+            paymentRequired: upstream.headers.get('payment-required'),
+          }, options);
+        }
+        const idem = String(req.headers['idempotency-key'] || '');
+        if (!idem) {
+          return sendJson(req, res, 400, {
+            error: 'idempotency_key_required',
+            message: 'Live payment submission requires an Idempotency-Key header so a retry cannot pay twice.',
+          }, options);
+        }
+        if (state.livePayKeys.has(idem)) {
+          return sendJson(req, res, 200, state.livePayKeys.get(idem), options);
+        }
+        let payload;
+        try {
+          payload = JSON.parse(Buffer.from(String(body.paymentSignature || ''), 'base64').toString('utf8'));
+        } catch (e) { payload = null; }
+        const accepted = payload && payload.accepted;
+        const termsOk = payload && payload.x402Version === 2 &&
+          payload.payload && typeof payload.payload.transaction === 'string' &&
+          accepted && accepted.scheme === 'exact' &&
+          accepted.network === 'stellar:pubnet' &&
+          accepted.payTo === provider.payTo &&
+          String(accepted.amount) === String(provider.amountAtomic) &&
+          accepted.asset === provider.assetContract;
+        if (!termsOk) {
+          return sendJson(req, res, 400, {
+            error: 'live_payload_mismatch',
+            message: 'The signed payment payload does not match the verified catalogue terms for this provider. It was not forwarded and nothing was paid.',
+          }, options);
+        }
+        const upstream = await fetchImpl(provider.endpoint, {
+          method: provider.method || 'GET',
+          headers: { 'PAYMENT-SIGNATURE': String(body.paymentSignature) },
+        });
+        const upstreamBody = await upstream.json().catch(() => null);
+        const result = {
+          providerId: provider.id,
+          upstreamStatus: upstream.status,
+          paymentResponse: upstream.headers.get('payment-response'),
+          body: upstreamBody,
+        };
+        state.livePayKeys.set(idem, result);
+        return sendJson(req, res, 200, result, options);
+      }
+
       if (path === '/api/catalogue' && req.method === 'GET') {
         return sendJson(req, res, 200, cataloguePayload(), options);
       }
@@ -1167,6 +1240,8 @@ function createHandler(state = createState(), options = {}) {
         '/api/catalogue',
         '/api/live/providers',
         '/api/live/catalogue',
+        '/api/live/challenge',
+        '/api/live/pay',
         '/api/rules',
         '/api/recommend',
         '/api/payments/approve',

@@ -4,9 +4,9 @@ const fs = require('node:fs');
 const html = fs.readFileSync(__dirname + '/../docs/index.html', 'utf8');
 
 test('live stopping point is clear before approval', () => {
-  assert.match(html, /Live check only — no payment settles yet/);
-  assert.match(html, /Check live payment/);
-  assert.match(html, /Verify live 402 challenge — no payment yet/);
+  assert.match(html, /Real Stellar pubnet payment/);
+  assert.match(html, /Review live payment/);
+  assert.match(html, /liveRealMoneyConfirm/);
   assert.doesNotMatch(html, /Approving and signing will move real funds/);
   assert.doesNotMatch(html, /then your wallet signs the exact x402 payment/);
 });

@@ -28,7 +28,7 @@ test('identity: flat surfaces, gold as jewellery, collapsible sidebar, mode word
  assert.match(html,/agentpaySidebarCollapsed/);
  for(const c of ['.state-empty','.state-loading','.state-error','.state-success','.search-field','.wallet-card']) assert.ok(html.includes(c),c);
  assert.match(html,/#netPill\{display:inline-flex\}/,'testnet chip stays visible on mobile');
- assert.match(html,/LIVE MODE — check only in this build/,'live confirmation warns in words, not colour alone');
+ assert.match(html,/LIVE MODE — real money/,'live confirmation warns in words, not colour alone');
  assert.match(html,/\.modebar\.demo\{[^}]*border-left:5px solid var\(--amber-deep\)/);
  assert.match(html,/body\[data-mode="live"\] \.mode-name::before\{background:var\(--green\)\}/);
 });

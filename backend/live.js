@@ -238,12 +238,34 @@ function relevance(provider, text) {
  */
 function recommendLive(catalogue, { request = '', budget = null } = {}) {
   const providers = (catalogue && catalogue.providers) || [];
-  const ranked = providers.map((p) => ({
-    ...p,
-    relevance: relevance(p, request),
-    withinBudget: budget === null || p.price <= budget,
-    why: '',
-  })).sort((a, b) =>
+  const maxRelevance = Math.max(1, ...providers.map((p) => relevance(p, request)));
+  const prices = providers.map((p) => p.price);
+  const minPrice = Math.min(...prices), maxPrice = Math.max(...prices);
+  const ranked = providers.map((p) => {
+    const rel = relevance(p, request);
+    // Scores from retrieved data only: keyword fit against the request
+    // and real manifest price relative to the live catalogue. No
+    // quality/reliability score is invented — none is published.
+    const fitScore = Math.round((rel / maxRelevance) * 100);
+    const priceScore = maxPrice === minPrice ? 100
+      : Math.round((1 - (p.price - minPrice) / (maxPrice - minPrice)) * 100);
+    return {
+      ...p,
+      relevance: rel,
+      fitScore,
+      priceScore,
+      score: Math.round(fitScore * 0.7 + priceScore * 0.3),
+      scoreBasis: 'Fit 70% (keyword match to your request) + price 30% (real manifest price vs live catalogue). No quality score: none is published.',
+      advantages: [
+        'Real price ' + p.priceLabel + ' per call from the discovery manifest.',
+        'Health-checked at ' + p.checkedAt + '; endpoint and payTo are public and checkable.',
+        'Fee-sponsored x402 exact: the facilitator sponsors network fees.',
+      ],
+      withinBudget: budget === null || p.price <= budget,
+      why: '',
+      rejectedReason: '',
+    };
+  }).sort((a, b) =>
     (b.withinBudget - a.withinBudget) ||
     (b.relevance - a.relevance) ||
     (a.price - b.price));
@@ -256,6 +278,16 @@ function recommendLive(catalogue, { request = '', budget = null } = {}) {
       ', verified from the discovery manifest at ' + p.checkedAt + '.';
   }
   const recommended = ranked.find((p) => p.withinBudget && p.relevance > 0) || null;
+  for (const p of ranked) {
+    if (recommended && p.id === recommended.id) continue;
+    p.rejectedReason = !p.withinBudget
+      ? 'Over your budget at ' + p.priceLabel + ' per call.'
+      : p.relevance === 0
+        ? 'Does not match your request (' + p.service.toLowerCase() + ').'
+        : recommended
+          ? 'Weaker fit or higher price than ' + recommended.name + ' for this request.'
+          : 'No clear match for this request.';
+  }
   const explanation = !providers.length
     ? 'Live discovery returned no providers, so there is nothing real to recommend.'
     : recommended

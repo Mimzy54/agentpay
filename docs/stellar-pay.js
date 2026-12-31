@@ -449,3 +449,236 @@ export async function signWithAlbedo(albedo, xdr, address, mode = "demo") {
   }
   return { signedXdr, signerAddress: address };
 }
+
+/* ---------------- x402 exact on Stellar (Live Mode) ----------------
+ * Protocol (coinbase/x402 scheme_exact_stellar, x402 v2): the resource
+ * server answers 402 with a base64 PaymentRequired header; the client
+ * builds a Soroban invokeHostFunction transfer(from,to,amount) on the
+ * SEP-41 token contract, signs ONLY the authorization entry (binding
+ * asset, recipient, amount, expiry ledger), and retries with a
+ * PAYMENT-SIGNATURE header carrying {x402Version, accepted, payload:
+ * {transaction}} where transaction is base64 XDR with placeholder
+ * source/fee/sequence — the facilitator rebuilds, sponsors fees,
+ * verifies and settles. AgentPay never sends a classic payment to
+ * payTo instead: that would take money without delivering the service.
+ *
+ * Wallet support, verified 2026-12-31: Freighter exposes signAuthEntry
+ * (SEP-43) in the vendored @stellar/freighter-api bundle. Albedo's
+ * intent API has no signAuthEntry (stellar-wallets-kit Albedo module
+ * throws "does not support"), so Albedo cannot sign x402 payments;
+ * it remains supported for classic Demo payments. */
+
+export const SOROBAN_RPC = {
+  demo: "https://soroban-testnet.stellar.org",
+  live: "https://mainnet.sorobanrpc.com",
+};
+export const X402_PLACEHOLDER_SOURCE =
+  "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
+
+function b64encode(str) {
+  if (typeof Buffer !== "undefined") return Buffer.from(str, "utf8").toString("base64");
+  return btoa(unescape(encodeURIComponent(str)));
+}
+function b64decode(str) {
+  if (typeof Buffer !== "undefined") return Buffer.from(str, "base64").toString("utf8");
+  return decodeURIComponent(escape(atob(str)));
+}
+
+/** Parse + validate a PaymentRequired header value. Throws plainly. */
+export function parsePaymentRequired(headerValue) {
+  if (!headerValue) throw new Error("The service sent no Payment-Required header, so there is no x402 challenge to verify. Nothing was signed.");
+  let parsed;
+  try { parsed = JSON.parse(b64decode(headerValue)); }
+  catch (e) { throw new Error("The service's Payment-Required header could not be decoded. Nothing was signed."); }
+  if (!parsed || parsed.x402Version !== 2 || !Array.isArray(parsed.accepts) || !parsed.accepts.length) {
+    throw new Error("The service's payment challenge is not x402 v2 with an accepts list. Nothing was signed.");
+  }
+  return parsed;
+}
+
+/** The accept entry must match the approved provider exactly. */
+export function validateX402Accept(accept, expected) {
+  const errors = [];
+  if (!accept) return ["No payment option was offered."];
+  if (accept.scheme !== "exact") errors.push("Scheme is " + accept.scheme + ", not exact.");
+  if (accept.network !== expected.network) errors.push("Network is " + accept.network + ", not " + expected.network + ".");
+  if (accept.payTo !== expected.payTo) errors.push("payTo does not match the approved recipient.");
+  if (String(accept.amount) !== String(expected.amountAtomic)) errors.push("Amount " + accept.amount + " does not match the approved " + expected.amountAtomic + " atomic units.");
+  if (expected.assetContract && accept.asset !== expected.assetContract) errors.push("Asset contract does not match the approved USDC contract.");
+  if (!accept.extra || accept.extra.areFeesSponsored !== true) errors.push("Challenge does not state areFeesSponsored; AgentPay only signs fee-sponsored exact payments.");
+  if (!(Number(accept.maxTimeoutSeconds) > 0)) errors.push("Challenge has no valid maxTimeoutSeconds.");
+  return errors;
+}
+
+export function x402TransferInvocation(sdk, { from, to, amountAtomic, assetContract }) {
+  return new sdk.xdr.SorobanAuthorizedInvocation({
+    function: sdk.xdr.SorobanAuthorizedFunction
+      .sorobanAuthorizedFunctionTypeContractFn(new sdk.xdr.InvokeContractArgs({
+        contractAddress: new sdk.Address(assetContract).toScAddress(),
+        functionName: "transfer",
+        args: [
+          new sdk.Address(from).toScVal(),
+          new sdk.Address(to).toScVal(),
+          sdk.nativeToScVal(BigInt(amountAtomic), { type: "i128" }),
+        ],
+      })),
+    subInvocations: [],
+  });
+}
+
+/**
+ * Build the x402 payload transaction XDR with a signed authorization
+ * entry. `signPreimage(preimageXdr)` must return the raw 64-byte
+ * Ed25519 signature (Buffer/Uint8Array/base64) over
+ * SHA256(preimage bytes) — Freighter's signAuthEntry does exactly
+ * this; a local Keypair signer does it in the testnet proof script.
+ * The SDK verifies the signature against `from` before returning.
+ */
+export async function buildX402PayloadTransaction(sdk, {
+  from, to, amountAtomic, assetContract, networkPassphrase,
+  validUntilLedger, signPreimage,
+}) {
+  if (!isStellarAddress(from) || !isStellarAddress(to)) {
+    throw new Error("x402 payer and recipient must be valid Stellar addresses.");
+  }
+  if (!/^\d+$/.test(String(amountAtomic)) || BigInt(amountAtomic) <= 0n) {
+    throw new Error("x402 amount must be a positive integer of atomic units.");
+  }
+  const invocation = x402TransferInvocation(sdk, { from, to, amountAtomic, assetContract });
+  const entry = await sdk.authorizeInvocation(
+    async (preimage) => {
+      const sig = await signPreimage(preimage.toXDR("base64"));
+      return typeof sig === "string"
+        ? Uint8Array.from(atob(sig), (c) => c.charCodeAt(0))
+        : sig;
+    },
+    validUntilLedger,
+    invocation,
+    from,
+    networkPassphrase
+  );
+  const op = sdk.Operation.invokeHostFunction({
+    func: sdk.xdr.HostFunction.hostFunctionTypeInvokeContract(
+      new sdk.xdr.InvokeContractArgs({
+        contractAddress: new sdk.Address(assetContract).toScAddress(),
+        functionName: "transfer",
+        args: [
+          new sdk.Address(from).toScVal(),
+          new sdk.Address(to).toScVal(),
+          sdk.nativeToScVal(BigInt(amountAtomic), { type: "i128" }),
+        ],
+      })
+    ),
+    auth: [entry],
+  });
+  const tx = new sdk.TransactionBuilder(
+    new sdk.Account(X402_PLACEHOLDER_SOURCE, "0"),
+    { fee: "0", networkPassphrase }
+  ).addOperation(op).setTimeout(0).build();
+  return tx.toXDR();
+}
+
+/** Freighter SEP-43 signAuthEntry signer for buildX402PayloadTransaction. */
+export function freighterAuthSigner(api, address, mode = "live") {
+  const net = networkConfig(mode);
+  return async (preimageXdr) => {
+    if (!api || typeof api.signAuthEntry !== "function") {
+      throw new Error("This Freighter build does not expose signAuthEntry, so it cannot sign an x402 authorization. Update Freighter and try again; nothing was signed.");
+    }
+    const network = await freighterNetwork(api);
+    if (network.networkPassphrase !== net.passphrase) {
+      throw new Error("Freighter is on " + (network.network || "another network") + ", not " + net.label + ". Switch Freighter and try again. Nothing was signed.");
+    }
+    const result = await withTimeout(
+      api.signAuthEntry(preimageXdr, { networkPassphrase: net.passphrase, address }),
+      180000,
+      "Freighter authorization signing timed out after 3 minutes. Nothing was signed or submitted."
+    );
+    const err = freighterError(result, "Freighter declined to sign the authorization.");
+    if (err) {
+      throw new Error("Authorization signing not completed: " + err.message + ". You can reject in Freighter at any point — nothing was signed, submitted or settled.");
+    }
+    if (!result || !result.signedAuthEntry) {
+      throw new Error("Freighter returned no signed authorization. Nothing was submitted.");
+    }
+    if (result.signerAddress && result.signerAddress !== address) {
+      throw new Error("Freighter signed with a different account than the connected wallet. Nothing was submitted.");
+    }
+    return result.signedAuthEntry;
+  };
+}
+
+export const ALBEDO_X402_UNSUPPORTED =
+  "Albedo cannot sign x402 payments: its intent API has no signAuthEntry, " +
+  "and an x402 payment is a signed Soroban authorization entry, not a " +
+  "classic transaction. Use Freighter (desktop extension) for Live x402 " +
+  "payments. Albedo still works for Demo testnet payments. Nothing was signed.";
+
+export function buildPaymentPayload({ accept, transactionXdr, resourceUrl, description }) {
+  return {
+    x402Version: 2,
+    resource: { url: resourceUrl, description: description || "", mimeType: "application/json" },
+    accepted: accept,
+    payload: { transaction: transactionXdr },
+  };
+}
+export function encodePaymentSignature(payload) {
+  return b64encode(JSON.stringify(payload));
+}
+export function parsePaymentResponse(headerValue) {
+  if (!headerValue) return null;
+  try { return JSON.parse(b64decode(headerValue)); } catch (e) { return null; }
+}
+
+/** Latest ledger sequence from Soroban RPC (for auth expiry). */
+export async function fetchLatestLedger(rpcUrl, fetchFn = fetch) {
+  const res = await fetchFn(rpcUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLatestLedger" }),
+  });
+  if (!res.ok) throw new Error("Soroban RPC returned HTTP " + res.status + " for the latest ledger. Nothing was signed.");
+  const body = await res.json();
+  const seq = body && body.result && body.result.sequence;
+  if (!Number.isInteger(seq)) throw new Error("Soroban RPC did not return a ledger sequence. Nothing was signed.");
+  return seq;
+}
+
+/**
+ * Transaction status that distinguishes pending / successful / failed.
+ * Horizon 404 shortly after submission means pending, not failed.
+ */
+export async function transactionStatus(horizon, hash, mode = "demo", fetchFn = fetch) {
+  const net = networkConfig(mode);
+  const res = await fetchFn(`${horizon}/transactions/${hash}`);
+  if (res.status === 404) {
+    return { hash, status: "pending", successful: null, ledger: null,
+      explorer: net.explorerTx + hash,
+      note: "Not yet visible on Horizon; submitted is not settled." };
+  }
+  if (!res.ok) throw new Error("Horizon returned HTTP " + res.status + " checking " + hash + ".");
+  const body = await res.json();
+  return {
+    hash: body.hash,
+    status: body.successful ? "successful" : "failed",
+    successful: !!body.successful,
+    ledger: body.ledger,
+    createdAt: body.created_at,
+    explorer: net.explorerTx + body.hash,
+  };
+}
+
+/** Poll until successful/failed or timeout; never calls pending success. */
+export async function pollTransactionStatus(horizon, hash, mode = "demo", {
+  fetchFn = fetch, attempts = 10, delayMs = 3000,
+  sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+} = {}) {
+  let last = null;
+  for (let i = 0; i < attempts; i++) {
+    last = await transactionStatus(horizon, hash, mode, fetchFn);
+    if (last.status !== "pending") return last;
+    if (i < attempts - 1) await sleep(delayMs);
+  }
+  return { ...last, status: "pending",
+    note: "Still pending after polling; check the explorer link. AgentPay does not call this settled." };
+}

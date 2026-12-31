@@ -2013,7 +2013,7 @@ function setMode(mode, announce){
   } else {
     $("modeName").textContent = "LIVE MODE";
     $("modeDesc").innerHTML = LIVE_PROVIDERS.length
-      ? "Real x402 services on <b>Stellar pubnet</b>, discovered live from ASM (" + LIVE_PROVIDERS.length + " services, checked " + esc(LIVE_META.checkedAt || "just now") + "). Real prices, your rules and a verified 402 challenge. Paid settlement is not wired in this build, so no real money moves here yet."
+      ? "Real x402 services on <b>Stellar pubnet</b>, discovered live from ASM (" + LIVE_PROVIDERS.length + " services, checked " + esc(LIVE_META.checkedAt || "just now") + "). Real prices, your rules, a verified 402 challenge, then Freighter signs the x402 authorization and the facilitator settles. Real money moves only after your explicit confirmation and wallet signature."
       : "<b>Loading live x402 services from ASM discovery…</b> Sample providers are never shown as real in Live mode.";
   }
   renderMarket();
@@ -2027,7 +2027,7 @@ function setMode(mode, announce){
   if (announce){
     notice($("globalNotice"), state.mode === "live" ? "warn" : "info",
       state.mode === "live"
-        ? "<b>LIVE MODE.</b> Real x402 services on Stellar pubnet from ASM discovery. Prices are real USDC per call; discovery, spending rules, approval and 402-challenge verification work today, but paid settlement is not wired yet, so no real money moves in this build. Sample providers belong to Demo and are hidden here."
+        ? "<b>LIVE MODE.</b> Real x402 services on Stellar pubnet from ASM discovery. Prices are real USDC per call. Discovery, spending rules, approval, 402-challenge verification and Freighter authorization signing are wired; the facilitator settles only after your explicit real-money confirmation and signature. Albedo cannot sign x402 authorizations. Sample providers belong to Demo and are hidden here."
         : "<b>DEMO MODE.</b> Sample providers, illustrative data, Stellar testnet demo payments. No real money moves.");
     logActivity("Environment switched", "Now in " + modeLabel() + " mode.");
     loadRules(); /* Demo shows this session's rules; Live shows global rules */
@@ -3464,7 +3464,7 @@ function renderLiveRecommendation(text, data, turn){
         ". Compare them in the table below or the Marketplace.</p></div>" +
       "</div>" +
       '<div class="approve-bar"><div><b>Your approval comes next.</b><div class="small">Review runs the backend spending-rule gate first. Real USDC moves only after you approve and sign in your wallet on pubnet.</div></div>' +
-       '<button class="btn" id="reviewBtn" type="button">Check live payment — ' + esc(best.priceLabel) + "</button></div>" +
+       '<button class="btn" id="reviewBtn" type="button">Review live payment — ' + esc(best.priceLabel) + "</button></div>" +
       '<div class="row mt-14">' +
       '<button class="btn ghost" id="viewProviderBtn" type="button">View provider</button>' +
       '<button class="btn ghost" id="compareBtn" type="button">Compare in Marketplace</button>' +
@@ -4194,11 +4194,11 @@ function liveProviderCard(p){
       'Facilitator: <span class="mono">' + esc(p.facilitator || "—") + '</span><br>' +
       'Source: ' + esc(p.source || "ASM discovery") + ' · last checked ' + esc(p.checkedAt || LIVE_META.checkedAt || "—") + '<br>' +
       'Ratings/reviews: <b>none published — none claimed</b></p>' +
-    '<p class="small"><b>Live check only:</b> rules + real 402 verification; paid settlement is not wired yet and no real money moves in this build.</p>' +
+    '<p class="small"><b>Real pubnet payment:</b> rules + 402 verification first, then Freighter authorization signing. Nothing pays without your explicit confirmation.</p>' +
     '<div class="provider-actions">' +
       '<button class="btn ghost small-btn compare-toggle" type="button" data-compare="' + p.id + '" aria-pressed="' + selected + '">' + (selected ? 'Compared ✓' : 'Compare') + '</button>' +
       '<button class="btn ghost small-btn" type="button" data-detail="' + p.id + '">View details</button>' +
-      '<button class="btn small-btn" type="button" data-buy="' + p.id + '">Check live payment</button>' +
+      '<button class="btn small-btn" type="button" data-buy="' + p.id + '">Review live payment</button>' +
     '</div></article>';
 }
 function marketFiltered(){
@@ -4315,7 +4315,7 @@ function renderMarketDetail(){
           '<br>Status: <b>' + esc(p.status || "") + '</b> · last checked ' + esc(p.checkedAt || "") +
           '<br>Discovery: <a href="' + esc(p.discoveryUrl || "#") + '" target="_blank" rel="noopener">x402 manifest ↗</a></p></div>' +
       '</div>' +
-      '<div class="approve-bar"><div><b>Live check only — no payment settles yet.</b><div class="small">Review payment runs the backend spending-rule gate and can verify the service’s real 402 challenge. Paid x402 settlement is not wired in this build, so AgentPay stops before signing and no real money moves.</div></div>' +
+      '<div class="approve-bar"><div><b>Real Stellar pubnet payment.</b><div class="small">Review runs the backend spending-rule gate, verifies the real 402 challenge, then asks Freighter to sign the x402 authorization. The facilitator settles only after your explicit confirmation. Albedo cannot sign x402 authorizations.</div></div>' +
       '<button class="btn" type="button" data-buy="' + p.id + '">Review payment — ' + esc(p.priceLabel) + '</button></div>' +
       '</section>';
     return;
@@ -4484,9 +4484,9 @@ function openApproval(provider, reason){
   const recipient = provider.recipient || provider.payTo || PROVIDER_ACCT;
   $("modalBody").innerHTML =
     '<span class="pill">' + modeLabel() + ' · New payment — awaiting your approval</span>' +
-    '<h2 id="modalTitle">' + (state.mode === "live" ? "Check this live payment?" : "Approve this payment?") + '</h2>' +
-    (state.mode === "live" ? '<div class="notice warn state-error"><b>LIVE MODE — check only in this build.</b> AgentPay will run your spending rules and can verify the real 402 challenge, then stops before signing because paid x402 settlement is not wired yet. No real money will move.</div>' : '') +
-    '<p class="sub">Nothing has been paid yet. Approving sends this to the backend spending-rule gate first. In Demo, only a backend pass moves it to wallet signature; in Live, this build stops after rules and 402 verification. Approval alone never settles a payment.</p>' +
+    '<h2 id="modalTitle">' + (state.mode === "live" ? "Approve this live payment?" : "Approve this payment?") + '</h2>' +
+    (state.mode === "live" ? '<div class="notice warn state-error"><b>LIVE MODE — real money.</b> AgentPay runs your spending rules and verifies the real 402 challenge first. Signing the x402 authorization in Freighter and confirming will pay real USDC on Stellar pubnet through the facilitator. Nothing moves until you sign and confirm.</div>' : '') +
+    '<p class="sub">Nothing has been paid yet. Approving sends this to the backend spending-rule gate first. Only a backend pass moves it to wallet signature; in Live, the 402 challenge is verified and you confirm the real-money payment before signing. Approval alone never settles a payment.</p>' +
     '<div class="amount">' + (provider.priceLabel ? esc(provider.priceLabel) : money(amount) + ' <small>USDC</small>') + '</div>' +
     '<div class="kv"><span>Provider</span><b>' + esc(provider.name) + "</b></div>" +
     '<div class="kv"><span>Service</span><b>' + esc(provider.service || "Service") + "</b></div>" +
@@ -4504,7 +4504,7 @@ function openApproval(provider, reason){
     '<div id="approveOut"></div>' +
     '<div class="actions">' +
       '<button class="btn danger" id="rejectBtn" type="button">Reject</button>' +
-      '<button class="btn" id="approveBtn" type="button">' + (state.mode === "live" ? "Run rules check — " : "Approve ") + (provider.priceLabel ? esc(provider.priceLabel) : money(amount)) + "</button>" +
+      '<button class="btn" id="approveBtn" type="button">' + (state.mode === "live" ? "Approve — " : "Approve ") + (provider.priceLabel ? esc(provider.priceLabel) : money(amount)) + "</button>" +
     "</div>";
   $("overlay").classList.add("on"); openModalFocus();
   $("rejectBtn").addEventListener("click", () => {
@@ -4638,12 +4638,12 @@ function showReceipt(provider, amount, r){
     '<div class="kv"><span>Allowance remaining</span><b>' + money(typeof r.remaining === "number" ? r.remaining : remainingAllowance()) + " of " + money(state.rules.daily) + " today</b></div>" +
     '<div id="signOut"></div>' +
     (state.mode === "live"
-      ? '<div class="notice warn"><b>Live check only.</b> The next step fetches the service\'s real 402 challenge and verifies amount, payTo and network. Paid settlement is not wired yet, so AgentPay stops before signing and no real money moves.</div>'
+      ? '<div class="notice warn"><b>Real pubnet payment.</b> The next step fetches and verifies the real 402 challenge, checks your Freighter balance, then asks you to sign the x402 authorization. You confirm the real-money payment explicitly before anything is sent. Facilitator sponsors network fees.</div>'
       : '<div class="notice info"><b>Historical proof payment (separate, earlier).</b> The settled ' + PROOF_LABEL +
       ' in History proves the payment path end to end; it is not this payment. Verify it: <a href="' + EXPLORER + PROOF_TX +
       '" target="_blank" rel="noopener">open the historical proof transaction in the Stellar explorer</a>.</div>') +
     '<div class="actions">' +
-      (r.signable ? '<button class="btn" id="signBtn" type="button">' + (state.mode === "live" ? "Verify live 402 challenge — no payment yet" : "Sign with " + (state.wallet.provider ? walletName() : "wallet (Albedo mobile / Freighter desktop)") + " — ") +
+      (r.signable ? '<button class="btn" id="signBtn" type="button">' + (state.mode === "live" ? "Verify 402 + sign authorization — " : "Sign with " + (state.wallet.provider ? walletName() : "wallet (Albedo mobile / Freighter desktop)") + " — ") +
         (provider.priceLabel ? esc(provider.priceLabel) : money(amount) + " USDC") +
         (state.mode === "live" ? " (live · pubnet)" : " (demo · testnet)") + "</button>" : "") +
       '<button class="btn ghost" id="doneBtn" type="button">Done</button></div>';
@@ -4708,7 +4708,7 @@ async function signAndSubmit(provider, amount, recipient){
     notice($("signOut"), "bad", "<b>" + esc(msg) + "</b>");
     logActivity("Payment not settled", provider.name + " at " + money(amount) + ": " + msg);
     state.signInFlight = false;
-    if (btn){ btn.disabled = false; btn.textContent = state.mode === "live" ? "Verify live 402 challenge — no payment yet" : "Try signing again"; }
+    if (btn){ btn.disabled = false; btn.textContent = state.mode === "live" ? "Verify 402 + sign authorization — " : "Try signing again"; }
     if (doneBtn) doneBtn.disabled = false;
   };
   if (!mod || mod.error){
@@ -4720,9 +4720,14 @@ async function signAndSubmit(provider, amount, recipient){
   }
   const { sdk, freighterApi, albedo, pay } = mod;
   try {
-    if (state.mode !== "live" && (!state.wallet.connected || !state.wallet.address || state.wallet.restored)){
-      const providerChoice = state.wallet.provider ||
-        (/Android|iPhone|iPad/i.test(navigator.userAgent) ? "albedo" : "freighter");
+    if (state.mode === "live" && state.wallet.provider === "albedo" && state.wallet.connected){
+      fail(pay.ALBEDO_X402_UNSUPPORTED); return;
+    }
+    const liveConfirmPending = state.mode === "live" &&
+      !($("liveRealMoneyConfirm") && $("liveRealMoneyConfirm").checked);
+    if (!liveConfirmPending && (!state.wallet.connected || !state.wallet.address || state.wallet.restored)){
+      const providerChoice = state.mode === "live" ? "freighter" : (state.wallet.provider ||
+        (/Android|iPhone|iPad/i.test(navigator.userAgent) ? "albedo" : "freighter"));
       notice($("signOut"), "info", "Connecting " + (providerChoice === "albedo" ? "Albedo" : "Freighter") +
         " first for " + netLabel() + " — approve in your wallet. Connecting signs nothing.");
       const result = providerChoice === "albedo"
@@ -4736,41 +4741,120 @@ async function signAndSubmit(provider, amount, recipient){
     const address = state.wallet.address || "";
 
     if (state.mode === "live"){
-      /* Genuine x402 step: fetch the service's real 402 challenge and
-         verify it matches this approval before any signature. Stellar
-         x402 exact settles via a signed Soroban transfer authorisation
-         through the facilitator — a classic payment sent directly to
-         payTo would take real money without delivering the service, so
-         AgentPay refuses to do that. */
+      /* Genuine x402 exact flow: fetch + verify the real 402 challenge,
+         explicit real-money confirmation, Freighter signAuthEntry on the
+         Soroban authorization preimage, PAYMENT-SIGNATURE retry, then
+         Horizon verification. A classic payment to payTo is never sent:
+         it would take real money without delivering the service. */
       notice($("signOut"), "info", "Fetching the live 402 payment challenge from " + esc(provider.endpoint) + "…");
-      const challengeRes = await fetch(provider.endpoint, { method: provider.method || "GET" });
-      if (challengeRes.status !== 402){
-        fail("The live service answered HTTP " + challengeRes.status + " instead of a 402 payment challenge, so no payment was signed. Nothing settled.");
+      /* Via the backend proxy: ASM sends no CORS headers, so the browser
+         cannot read its 402 headers directly. The backend only calls
+         catalogue endpoints and never signs. */
+      const challengeRes = await api("/api/live/challenge", { method:"POST",
+        body: JSON.stringify({ providerId: provider.id }) });
+      if (challengeRes.upstreamStatus !== 402){
+        fail("The live service answered HTTP " + challengeRes.upstreamStatus + " instead of a 402 payment challenge, so no payment was signed. Nothing settled.");
         return;
       }
-      let challenge = null;
-      const header = challengeRes.headers.get("Payment-Required") || challengeRes.headers.get("payment-required");
-      if (header){ try { challenge = JSON.parse(atob(header)); } catch(e){} }
-      const accept = challenge && Array.isArray(challenge.accepts) ? challenge.accepts[0] : null;
-      if (!accept || accept.network !== "stellar:pubnet" ||
-          accept.payTo !== (provider.payTo || recipient) ||
-          String(accept.amount) !== String(provider.amountAtomic)){
-        fail("The live 402 challenge does not match this approval (network, payTo or amount differs), so AgentPay stopped before signing. Nothing settled.");
+      let challenge;
+      try {
+        challenge = pay.parsePaymentRequired(challengeRes.paymentRequired);
+      } catch(e){ fail(e.message); return; }
+      const accept = challenge.accepts[0];
+      const acceptErrors = pay.validateX402Accept(accept, {
+        network: "stellar:pubnet", payTo: provider.payTo || recipient,
+        amountAtomic: provider.amountAtomic, assetContract: provider.assetContract });
+      if (acceptErrors.length){
+        fail("The live 402 challenge does not match this approval: " + acceptErrors.join(" ") + " AgentPay stopped before signing. Nothing settled.");
         return;
       }
-      notice($("signOut"), "warn",
-        "<b>402 challenge verified.</b> " + esc(provider.name) + " asks exactly <b>" + esc(provider.priceLabel) +
-        "</b> to <span class='mono'>" + esc(accept.payTo) + "</span> on stellar:pubnet via facilitator " +
-        esc(provider.facilitator || "") + ". Your rules approved this check; no wallet signature was requested.<br>" +
-        "<b>Exact remaining step:</b> Stellar x402 settles through a signed Soroban USDC transfer authorisation submitted by the facilitator. " +
-        "That authorisation-signing step is not yet wired to Albedo/Freighter in this build, so AgentPay will not take your real money with a classic payment that would not deliver the service. " +
-        "Nothing has been signed, submitted or settled, and your reservation will expire on its own.");
-      updateSessionTx({ status:"pending", statusLabel:"Approved — awaiting x402 authorisation signing, not settled",
-        what:"Backend rules passed and the live 402 challenge matched. Soroban authorisation signing via facilitator is the remaining step; nothing signed or settled." });
-      logActivity("Live x402 challenge verified", provider.name + " " + provider.priceLabel + " challenge matches approval; authorisation signing remains.");
-      state.signInFlight = false;
-      if (btn){ btn.disabled = false; btn.textContent = "Verify live 402 challenge again — no payment yet"; }
-      if (doneBtn) doneBtn.disabled = false;
+      const confirmBox = $("liveRealMoneyConfirm");
+      if (!confirmBox || !confirmBox.checked){
+        notice($("signOut"), "warn",
+          "<b>402 challenge verified.</b> " + esc(provider.name) + " asks exactly <b>" + esc(provider.priceLabel) +
+          "</b> to <span class='mono'>" + esc(accept.payTo) + "</span> on stellar:pubnet via facilitator " +
+          esc(provider.facilitator || "") + " (fees sponsored). Your spending rules passed.<br>" +
+          "<label><input type='checkbox' id='liveRealMoneyConfirm'> I understand this pays <b>real USDC on Stellar pubnet</b> and is final once the facilitator settles.</label><br>" +
+          "Tick the box, then tap the button again to sign the authorization in Freighter. Albedo cannot sign x402 authorizations.");
+        updateSessionTx({ status:"pending", statusLabel:"Approved — awaiting your real-money confirmation, not settled",
+          what:"Backend rules passed and the live 402 challenge matched. Waiting for explicit real-money confirmation before Freighter authorization signing." });
+        state.signInFlight = false;
+        if (btn){ btn.disabled = false; btn.textContent = "Confirm real payment + sign in Freighter — " + (provider.priceLabel || money(amount) + " USDC"); }
+        if (doneBtn) doneBtn.disabled = false;
+        return;
+      }
+      notice($("signOut"), "info", "Checking your Freighter wallet on Horizon pubnet — USDC trustline and balance…");
+      const liveAccount = await pay.fetchAccount(pay.HORIZON_PUBNET, address);
+      const liveReady = pay.checkUsdcReadiness(liveAccount, amount, "live");
+      if (!liveReady.ready){ fail(liveReady.guidance); return; }
+      const latestLedger = await pay.fetchLatestLedger(pay.SOROBAN_RPC.live);
+      const validUntil = latestLedger + Math.ceil(Number(accept.maxTimeoutSeconds) / 5);
+      notice($("signOut"), "info",
+        "<b>Review in Freighter.</b> You are signing a Soroban authorization for exactly <b>" +
+        esc(provider.priceLabel) + "</b> USDC (contract " + esc(shortAddr(accept.asset)) +
+        ") to <span class='mono'>" + esc(accept.payTo) + "</span>, valid until ledger " +
+        validUntil + ", Stellar pubnet. If Freighter shows anything different, reject it there.");
+      const transactionXdr = await pay.buildX402PayloadTransaction(sdk, {
+        from: address, to: accept.payTo, amountAtomic: accept.amount,
+        assetContract: accept.asset, networkPassphrase: pay.PUBNET_PASSPHRASE,
+        validUntilLedger: validUntil,
+        signPreimage: pay.freighterAuthSigner(freighterApi, address, "live"),
+      });
+      const payload = pay.buildPaymentPayload({
+        accept, transactionXdr, resourceUrl: provider.endpoint,
+        description: provider.service || provider.name });
+      setReceiptState("Authorization signed — submitting to facilitator, not settled yet");
+      notice($("signOut"), "info", "<b>Authorization signed.</b> Sending PAYMENT-SIGNATURE to the service; the facilitator verifies and settles. Submitted is not settled.");
+      state.reservationSubmitted = true;
+      const paidRes = await api("/api/live/pay", { method:"POST",
+        headers: { "Idempotency-Key": state.approvalKey || newIdempotencyKey() },
+        body: JSON.stringify({ providerId: provider.id,
+          paymentSignature: pay.encodePaymentSignature(payload) }) });
+      const settle = pay.parsePaymentResponse(paidRes.paymentResponse);
+      if (paidRes.upstreamStatus !== 200 || !settle || settle.success !== true || !settle.transaction){
+        fail("The service answered HTTP " + paidRes.upstreamStatus + " and the facilitator did not confirm settlement" +
+          (settle && settle.errorReason ? " (" + settle.errorReason + ")" : "") +
+          ". AgentPay does not call this paid. The authorization expires at ledger " + validUntil + ".");
+        return;
+      }
+      const paidBody = paidRes.body || null;
+      updateSessionTx({ status:"pending", statusLabel:"Pending — facilitator settled, awaiting Horizon confirmation",
+        hash: settle.transaction,
+        what:"Facilitator reported settlement; verifying on Horizon pubnet before calling it completed." });
+      const status = await pay.pollTransactionStatus(pay.HORIZON_PUBNET, settle.transaction, "live");
+      if (status.status === "failed"){
+        fail("Horizon recorded transaction " + status.hash + " as failed. Inspect it: " + status.explorer);
+        return;
+      }
+      if (status.status === "pending"){
+        notice($("signOut"), "warn",
+          "<b>Facilitator settled, Horizon confirmation still pending.</b> Hash <span class='mono'>" +
+          esc(settle.transaction) + "</span>. AgentPay does not call this completed until Horizon confirms. " +
+          '<a href="' + esc(status.explorer) + '" target="_blank" rel="noopener">Check the explorer ↗</a>');
+        state.signInFlight = false; if (doneBtn) doneBtn.disabled = false;
+        return;
+      }
+      setReceiptState("Confirmed settled on Stellar pubnet");
+      notice($("signOut"), "good",
+        "<b>Confirmed settled.</b> " + esc(provider.priceLabel) + " to " + esc(provider.name) +
+        " is confirmed on Stellar pubnet, ledger " + esc(status.ledger) + ".<br>" +
+        '<span class="small">Transaction hash: <span class="mono">' + esc(status.hash) + "</span><br>" +
+        '<a href="' + esc(status.explorer) + '" target="_blank" rel="noopener">Open this payment in the Stellar explorer ↗</a>' +
+        (paidBody ? "<br>Service response: <span class='mono'>" + esc(JSON.stringify(paidBody).slice(0, 300)) + "</span>" : "") +
+        "</span>");
+      updateSessionTx({ status:"completed", statusLabel:"Completed — confirmed on Stellar pubnet",
+        hash: status.hash,
+        what:"x402 exact payment confirmed settled on Stellar pubnet, ledger " + status.ledger + ". Verify independently in the explorer." });
+      updateDecisionPayment(provider.name, { status:"Completed — confirmed settled on Stellar pubnet",
+        amountPaid: amount, userApproved:true,
+        rulesSatisfied:"Yes — backend gate passed before signing",
+        stellarProof:{ hash:status.hash, explorer:status.explorer, ledger:status.ledger } });
+      bumpStat("completedSession", 1);
+      state.signInFlight = false; if (doneBtn) doneBtn.disabled = false;
+      setAwaiting(0);
+      logActivity("Live x402 payment confirmed", provider.priceLabel + " to " + provider.name + " confirmed, hash " + shortHash(status.hash) + ".");
+      loadUserBalances();
+      if (btn) btn.remove();
       return;
     }
 
