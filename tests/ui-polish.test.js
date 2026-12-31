@@ -54,7 +54,7 @@ test('decision receipt is shareable, printable and claims no payment', () => {
   assert.match(html, /Evidence quality/);
   assert.match(html, /navigator\.share/);
   assert.match(html, /window\.print\(\)/);
-  assert.match(html, /@media print\{[\s\S]*\.shell,\.overlay\{display:none!important\}/);
+  assert.match(html, /@media print\{[\s\S]*\.decision-receipt\.printing/);
 });
 
 test('readability: larger secondary text and comfortable tap targets', () => {

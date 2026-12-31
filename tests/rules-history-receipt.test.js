@@ -42,8 +42,9 @@ test('approved-provider restriction is configurable by name and enforced', () =>
 
 test('history is a filterable activity centre with detail views', () => {
   for (const text of ['Transaction History', 'historyFilters', 'data-history-filter',
-    'Completed', 'Pending', 'Failed', 'Rejected', 'data-tx-detail', 'openTxDetail',
-    'Transaction ID', 'Date and time', 'Network', 'Transaction hash', 'Stellar explorer'])
+    'Successful', 'Pending', 'Failed', 'Cancelled', 'Blocked', 'data-tx-detail', 'openTxDetail',
+    'Transaction reference', 'Provider', 'Service', 'Amount', 'Asset', 'Date', 'Time',
+    'Network', 'Transaction hash', 'Stellar explorer', 'Decision Receipt'])
     assert.ok(html.includes(text), text);
   assert.match(html, /\.history-cards\{display:block\}/);
 });
@@ -64,9 +65,9 @@ test('live history excludes demo proof and invents nothing', () => {
 });
 
 test('decision receipt covers decision, rules, approval and proof honestly', () => {
-  for (const text of ['Providers evaluated', 'Why this provider was selected',
-    'Alternatives considered', 'Amount paid', 'Spending rules satisfied',
-    'User approved', 'Stellar transaction proof', 'updateDecisionPayment',
+  for (const text of ['Providers evaluated', 'Why this provider won',
+    'Alternatives considered', 'Payment amount', 'Spending rules checked',
+    'User approval record', 'Blockchain proof', 'updateDecisionPayment',
     'amount paid and Stellar proof appear solely after Horizon confirms',
     'receiptCopyBtn', 'receiptShareBtn', 'receiptPrintBtn'])
     assert.ok(html.includes(text), text);

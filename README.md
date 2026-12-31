@@ -225,7 +225,7 @@ The interface keeps its dark navy and violet identity, with practical fixes for 
 
 Demo clarity is explicit throughout: the historical proof payer and its balances are labelled **demo evidence — not your wallet**, kept separate from your live connected Freighter wallet. The recommended provider is shown prominently with its score, budget remaining, benefits, disadvantages, risk, evidence and the alternatives considered, with sample-data warnings kept visible.
 
-Each completed comparison also produces a **Decision Receipt**: a shareable, printable record of the request, budget, providers evaluated, selected provider, alternatives, scores, explanation, trade-offs and evidence quality. As the payment progresses it records the rules outcome and whether you approved; amount paid and Stellar proof appear only after Horizon confirms a real transaction. Until then it claims no payment.
+Each completed comparison also produces a **Decision Receipt** — AgentPay's signature document: a premium, shareable, printable record with a unique receipt ID, the request and budget, providers evaluated, a visual scoring comparison, the selected provider and why it won, advantages, trade-offs, risk and evidence quality. As the payment progresses it records the rules outcome and whether you approved; amount paid and Stellar proof appear only after Horizon confirms a real transaction. Until then it claims no payment.
 
 ## Design system
 
@@ -388,23 +388,43 @@ what to do next — in the approval screen, the blocked-payment demo and
 History. Backend block responses carry `permittedAmount` and `nextAction`
 for every spending rule and catalogue refusal.
 
-History is a financial activity centre with status filters — completed,
-pending, failed and rejected — a desktop table and mobile cards, and a
-detail view for every record: transaction ID, provider, amount, date and
-time, status, network, recipient, hash and explorer link where a
-transaction exists. Historical proof rows are labelled demo evidence.
-Attempts made in the current session are recorded with their real status;
-blocked, rejected or failed attempts have no hash and no explorer link,
-because no transaction exists, and the page says so instead of inventing
-blockchain verification. Live mode shows only live session events.
+History is a financial activity centre with status filters — successful,
+pending, failed, cancelled and blocked — a desktop table and mobile cards
+showing reference, provider, service, amount, asset, date, time, network
+and status, and a detail view for every record. Historical proof rows are
+labelled demo evidence. Attempts made in the current session are recorded
+with their real status; blocked, cancelled or failed attempts have no hash
+and no explorer link, because no transaction exists, and the page says so
+instead of inventing blockchain verification. Live mode shows only live
+session events.
 
-The Decision Receipt is the accountability record for a completed
-comparison: request, providers evaluated, selected provider, why it won,
-alternatives, trade-offs, risk, evidence quality, whether spending rules
-were satisfied, whether you approved, the amount paid and Stellar proof
-where available. It can be viewed from the Assistant or a History detail,
-copied, shared and printed. Decision and payment proof stay distinct:
-amount paid and the Stellar hash appear only after Horizon confirmation.
+The **Decision Receipt** is AgentPay's signature document. Ordinary payment
+apps tell you a payment happened; the Decision Receipt explains the
+intelligence behind the decision. Every completed payment carries one,
+opened from History (or the Assistant), with a unique receipt ID
+(`AP-DR-…`), the original request, requirements and budget, every provider
+evaluated, a visual scoring comparison — provider score bars plus a
+per-criterion breakdown against the runner-up on the published weights —
+the selected provider and why it won, advantages, disadvantages and
+accepted trade-offs, a risk indicator, alternatives considered, amount,
+asset, network, applicable fees, the spending rules checked, the user
+approval record, transaction status, and, where a real Stellar transaction
+exists, its hash, confirmation status and explorer verification link. The
+receipt ID can be copied; the receipt can be copied, downloaded, shared
+where supported, and printed or saved as PDF in a print layout that
+contains the receipt document only. It contains no wallet keys, passwords
+or private account details.
+
+Decision and blockchain proof stay visibly separate: the hash proves the
+payment settled; the explanation is AgentPay's own record and is never
+claimed to be recorded or verified on-chain. Amount paid and the Stellar
+hash appear only after Horizon confirmation. Demo receipts are labelled
+demonstrations — sample provider data and testnet evidence, never
+real-money payment evidence. Historical proof payments open a receipt
+built from the actual proof record; fields that were not recorded at the
+time (original request, comparison, scoring) are labelled as not recorded
+instead of being invented. A receipt deep link looks like
+`#history/receipt/AP-DEMO-07`.
 
 ## Responsive QA
 
