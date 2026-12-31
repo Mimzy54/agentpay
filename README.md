@@ -474,3 +474,8 @@ agentpay/
 ## Licence
 
 MIT — see [LICENSE](LICENSE). Built by Miracle Chukwu.
+
+
+## Critical stability pass (31 December 2026)
+
+Live Mode is discovery, spending-rule approval and real 402-challenge verification only in this build. Paid x402 settlement is not wired, the interface stops before signing, and no real money moves. The admin-token and backend-address controls are operator-only (`?operator=1`) and hidden from the normal judge view. Safe backend reads time out instead of hanging and retry once for a cold start; payment submissions are not automatically retried. Approval and signing controls are guarded against duplicate taps and modal-close races, backend refusals are not misreported as unreachable, and failed approvals do not count as spending.
