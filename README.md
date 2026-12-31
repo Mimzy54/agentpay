@@ -2,11 +2,13 @@
 
 **Intelligent payments. Explained decisions. Complete control.**
 
-Your agent finds the service. You approve the payment. AgentPay explains every choice.
+AgentPay is an intelligent payment agent that evaluates service providers, explains its decisions, enforces user spending rules and executes approved payments through Stellar.
+
+Live application: https://mimzy54.github.io/agentpay/ · Repository: https://github.com/Mimzy54/agentpay
 
 AgentPay is a payment layer for people who want an AI agent to do the legwork — finding a transcription service, an image tool, an API — without handing that agent an open wallet. You state what you need and what you will spend. AgentPay compares providers in the open, shows why the winner won and what you give up by choosing it, checks the payment against spending rules you set, and then stops. The final signature is always yours, in your own wallet.
 
-This is a Stellar **testnet** build with **sample providers**. No real money moves, and nothing in this repository pretends otherwise.
+Demo Mode uses sample providers on Stellar testnet and moves no real money. Live Mode discovers real x402 services on Stellar pubnet and can execute a real USDC payment only after explicit real-money confirmation and a Freighter wallet signature. No pubnet paid call has been executed yet; the payment mechanism is proven by a real x402 settlement on Stellar testnet (see Proof). AgentPay is not claimed to be production-ready.
 
 ## Two environments: Demo and Live
 
@@ -36,7 +38,22 @@ That separation is the whole design:
 5. **Sign.** If every rule passes, you sign in Freighter on Stellar testnet, reviewing the amount, the pinned USDC asset and the recipient there. Rejecting in the wallet is always an option, and nothing has moved until you sign.
 6. **Verify.** The transaction hash is the receipt. History shows a payment as settled only once Horizon confirms it.
 
-## Running it
+## Technology stack
+
+- Static HTML/CSS/JavaScript frontend (no build step), hosted on GitHub Pages.
+- Node.js backend using only `node:http`, deployed as Vercel serverless functions.
+- Stellar SDK (`@stellar/stellar-sdk`), Horizon, Freighter (desktop) and Albedo (mobile) wallet integrations, vendored browser bundles with no CDN dependency.
+- x402 `exact` scheme on Stellar with Soroban USDC transfer authorisation through the Rail402 facilitator.
+- Optional OpenAI-compatible AI model for phrasing Assistant replies from decision-engine evidence; the transparent local engine works without it.
+
+## Installation and running it
+
+```bash
+git clone https://github.com/Mimzy54/agentpay.git
+cd agentpay
+npm install
+npm start
+```
 
 You need Node.js 18 or newer. The backend itself uses only `node:http`; `@stellar/stellar-sdk` is a dependency for the payment tests and proof scripts (`npm install` once). The frontend is static — the official Stellar SDK and Freighter API browser bundles are vendored in `docs/vendor/`, so the page has no CDN dependency.
 
@@ -63,8 +80,10 @@ presents a local check as a backend decision.
 Run the tests:
 
 ```bash
-node --test
+npm test
 ```
+
+190 automated tests pass at the final submission check (31 December 2026).
 
 The suite covers decision scoring inside budget, each spending rule blocking with its name attached, approval and auto-pay behaviour, rule validation, and the HTTP surface end to end.
 
@@ -153,10 +172,10 @@ if it fails the engine's own words are shown and labelled.
 | `STELLAR_HORIZON_URL` | Horizon endpoint reported by the health check | `https://horizon-testnet.stellar.org` |
 | `USDC_ASSET_CODE` / `USDC_ISSUER` | The pinned asset (see below) | `USDC` / testnet issuer |
 
-## Stellar testnet configuration
+## Stellar configuration
 
-- **Network:** Stellar testnet only. There is no mainnet switch in this build, and the rules validator rejects any other network value.
-- **Horizon:** `https://horizon-testnet.stellar.org`
+- **Networks:** Demo Mode runs on Stellar **testnet**; Live Mode runs on Stellar **pubnet** for real x402 services. The mode is labelled throughout the interface, and Demo sample providers are never shown as live services.
+- **Horizon:** `https://horizon-testnet.stellar.org` (Demo) and `https://horizon.stellar.org` (Live verification)
 - **Asset, pinned by code and issuer:** `USDC` issued by `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` (Circle, testnet). The issuer matters as much as the code: anyone can mint a worthless token called "USDC", so AgentPay checks both, never the ticker alone.
 - **Wallet:** Albedo (mobile web wallet, vendored `@albedo-link/intent`, no install) or [Freighter](https://www.freighter.app/) (desktop extension), network-aware: Demo signs on testnet, Live verifies pubnet. Signing happens in the wallet, under the account holder's control. No private keys are requested, stored or handled anywhere in this codebase.
 - **Trustlines:** a Stellar account needs a trustline to the pinned USDC issuer before it can hold that asset. The demo accounts below already have theirs open.
@@ -165,11 +184,10 @@ if it fails the engine's own words are shown and labelled.
 
 AgentPay does **live x402 discovery and payment**: it reads the ASM discovery manifest, verifies it against service health, recommends among the real services (fit + real price scoring, no invented quality), gates payment through backend spending rules, fetches and verifies the service's real HTTP 402 challenge (amount, payTo, network, asset contract, fee sponsorship), then — only after an explicit real-money confirmation — asks **Freighter** to sign the Soroban authorization entry (`signAuthEntry`, SEP-43), retries with `PAYMENT-SIGNATURE`, and verifies settlement on Horizon pubnet, distinguishing pending, successful and failed. **Albedo cannot sign x402 payments** (its intent API has no `signAuthEntry`); it remains supported for classic Demo testnet payments, and the interface says so. A classic payment to payTo is never sent instead. The same signing code is proven on **Stellar testnet**: a real x402 exact settlement of 0.001 testnet USDC through the Rail402 testnet facilitator is recorded in `proof.json` (`x402_testnet`, script `scripts/testnet_x402_proof.mjs`), distinct from the classic testnet payment proof. No pubnet paid call is claimed until one settles through the interface and is labelled with its transaction hash.
 
-AgentPay does **live x402 discovery**: it reads the ASM discovery manifest, verifies it against service health, recommends among the real services, gates payment through backend spending rules, and fetches and verifies the service's real HTTP 402 challenge (amount, payTo, network) before any signature. Honest limit: Stellar x402 `exact` settles through a signed Soroban USDC transfer authorisation submitted by the facilitator (Rail402). That authorisation-signing step is not yet wired to Albedo/Freighter in this build, so AgentPay stops after challenge verification and says so — it will not send a classic payment to payTo that takes real money without delivering the service. No paid x402 call is claimed until one settles and is labelled with its transaction hash, the same standard the proof below is held to.
 
 ## Proof: real testnet transactions
 
-Recorded 29 December 2026 and stored in [`proof.json`](proof.json). Payer `GDDWWQB5GDBRUUCW4BTQY4RILKT5BXMWSCRBHVXQ76WMUSPD7YHOW3KG`, provider `GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU`.
+Recorded 29–31 December 2026 and stored in [`proof.json`](proof.json). Payer `GDDWWQB5GDBRUUCW4BTQY4RILKT5BXMWSCRBHVXQ76WMUSPD7YHOW3KG`, provider `GDFXPUARX34P2RK46IYPF7GNB35LUHY54Q3RN32F6XMOS3IOCV7SN3GU`.
 
 | Step | Transaction |
 | --- | --- |
@@ -181,10 +199,11 @@ Recorded 29 December 2026 and stored in [`proof.json`](proof.json). Payer `GDDWW
 | Testnet USDC bought via DEX path payment | [`81b60729…d1c89`](https://stellar.expert/explorer/testnet/tx/81b60729bf0ec7af8f84eb4f8aa7f177701228ca0312740c2387a261e87d1c89) |
 | Demo payment, 1.25 USDC, settled | [`98b877d8…3bfc`](https://stellar.expert/explorer/testnet/tx/98b877d82493c625ffec3a5df0c47a121d095c7c00e484461364a142f5f73bfc) |
 | Step-2 payment, 0.25 USDC, settled | [`98fb9c7f…0c67`](https://stellar.expert/explorer/testnet/tx/98fb9c7f22d87f333c43bd784a612bb9297cae9483fc1b3515bc6e3b3a030c67) |
+| x402 exact payment, 0.001 testnet USDC, settled via Rail402 testnet facilitator (31 Dec 2026) | [`727905f4…9409`](https://stellar.expert/explorer/testnet/tx/727905f4afe276b974d39df3c9e72b552269476b9e5651feffde7c709a369409) |
 
 The sequence matters, so it is worth stating plainly. The first settled demo payment was 1.25 XLM, labelled as XLM. Real Circle testnet USDC — the pinned issuer above, not a lookalike token — was then bought through a DEX path payment, and 1.25 USDC was paid to the provider account. Both payments are real testnet transactions; neither is presented as the other, and neither is mainnet money.
 
-## Signing a payment (Assignment 2, step 2)
+## Signing a payment
 
 After the backend approves a payment, the receipt offers **Sign with Freighter**. The page connects Freighter, verifies the address and that the wallet is on Stellar testnet, checks the pinned-USDC trustline and balance on Horizon with plain guidance if either is missing, builds the exact USDC payment transaction (`docs/stellar-pay.js`, shared with the Node tests), and hands that transaction to Freighter for your review and signature. Signed transactions are submitted to Horizon testnet and shown as **confirmed** only after Horizon returns them successful, with the new hash and explorer link.
 
@@ -210,7 +229,7 @@ node backend/server.js
 
 Set `PORT` if your host does not provide one, set `CORS_ORIGIN` to your GitHub Pages origin (for example `https://your-username.github.io`), and set a long random `ADMIN_TOKEN` so global rule changes stay protected (Demo-session edits need no token). Add `AI_API_KEY` only if you want model-phrased assistant replies; everything works without it through the labelled local decision engine.
 
-### Backend security (Assignment 2, step 4)
+### Backend security
 
 The browser is not trusted, and the backend is written that way:
 
@@ -462,7 +481,8 @@ with the extension; headless QA cannot exercise that popup.
 
 ## Honest limits
 
-- **Sample providers.** The catalogue in `backend/catalogue.js` is illustrative demo data — prices, quality and reliability scores, availability. They are labelled as samples in every response. Live provider integrations are the next step, not a hidden feature.
+- **Sample providers in Demo.** The catalogue in `backend/catalogue.js` is illustrative demo data — prices, quality and reliability scores, availability — labelled as samples in every response. Live Mode instead discovers real ASM x402 services; their quality/reliability are not published and are never invented, so Live scoring uses fit and real price only.
+- **No pubnet paid call yet.** Live x402 signing is implemented for Freighter and proven by a real testnet x402 settlement; a pubnet payment still requires the account holder's explicit confirmation, a funded Freighter wallet and Horizon confirmation before it can be claimed. Albedo cannot sign x402 authorisation entries.
 - **One catalogue, one scoring model.** `backend/catalogue.js` is the single source of truth: the decision engine scores it, approval validation checks against it, default approved-provider rules derive from it, and `GET /api/catalogue` serves it. The frontend's embedded fallback snapshot is generated from it (`node scripts/generate-frontend-catalogue.js`) and a drift test fails if the two disagree. Backend and frontend fallback use identical factors, weights (price value 30%, quality 25%, reliability 20%, availability 15%, fit 10%) and formulas, parity-tested, so a provider scores the same locally and server-side for the same budget and request. Every category compares at least three sample providers. Compatibility, security and value are display fields from the sample record; they inform the reader and the Best Value badge, not the decision score.
 - **Demo is testnet; Live is pubnet.** Demo proof payments are genuine Stellar testnet transactions with no monetary value. Live Mode discovers real ASM x402 services on Stellar pubnet and can settle a real USDC payment only after explicit real-money confirmation and a Freighter wallet signature; no pubnet payment is claimed until Horizon confirms one.
 - **In-memory state.** Global rules, reservations, idempotency records and rate-limit counters live in the backend process and reset on restart or serverless cold start, so a reservation made on one Vercel instance may not be releasable from another (it expires on its own in 15 minutes). Demo rules are carried in the signed token described above and survive across instances for 24 hours when `ADMIN_TOKEN` is set; without it they are per-instance memory like the rest. Demo sessions are per-browser, capped and expiring, not per-user accounts. The persistence path is a small database (SQLite for a single instance, Postgres beyond that) holding rules, reservations with expiry, and idempotency keys with their decisions, plus per-user identity in front of the admin token. Until then this is a testnet demo backend, and it says so.

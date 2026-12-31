@@ -16,7 +16,7 @@ const dash = html.slice(html.indexOf('id="v-dash"'), html.indexOf('id="v-assista
 
 test('dashboard welcome explains discover, evaluate, approve and pay', () => {
   for (const t of ['Intelligent payments. Explained decisions. Complete control.',
-    'discovers', 'evaluates', 'facilitates the Stellar payment',
+    'AgentPay is an intelligent payment agent that evaluates service providers, explains its decisions, enforces user spending rules and executes approved payments through Stellar.',
     'Discover', 'Evaluate &amp; explain', 'Approve &amp; pay',
     'You keep the final word on every payment']) assert.ok(dash.includes(t), t);
 });
