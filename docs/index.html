@@ -660,6 +660,20 @@ input[type="search"],.market-search input{background:var(--navy-900)}
   .topbar .pill{flex:0 0 auto}
 }
 
+/* Comprehensive QA pass: small phones, tablet history, no page-level sideways scroll. */
+html,body{overflow-x:clip}
+.mono{overflow-wrap:anywhere}
+.stat-card,.tx-card,.provider-card,.card{min-width:0}
+@media(max-width:1100px){#v-history .tblwrap{display:none}.history-cards{display:block}}
+@media(min-width:1101px){#historyCards{display:none}}
+@media(max-width:380px){
+  .intel-grid{grid-template-columns:1fr}
+  .intel-grid .stat-card:last-child{grid-column:auto}
+  .command-status{grid-template-columns:1fr}
+  .topbar .pill{max-width:72vw;white-space:normal}
+  .welcome-wordmark{font-size:23px}
+  .figure,.big,.stat-value{overflow-wrap:anywhere}
+}
 @media print{
   body{background:#fff!important}
   body *{visibility:hidden}
@@ -721,7 +735,7 @@ input[type="search"],.market-search input{background:var(--navy-900)}
     <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open navigation"><svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg> Menu</button>
   </div>
   <nav id="nav" aria-label="AgentPay modules">
-    <button data-v="dash" class="on" title="Dashboard" aria-label="Dashboard"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span><span class="nav-label">Dashboard</span></button>
+    <button data-v="dash" class="on" aria-current="page" title="Dashboard" aria-label="Dashboard"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span><span class="nav-label">Dashboard</span></button>
     <button data-v="assistant" title="Assistant" aria-label="Assistant"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span class="nav-label">Assistant</span></button>
     <button data-v="market" title="Marketplace" aria-label="Marketplace"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7l1.5-3h13L20 7"/><path d="M4 7h16v3a3 3 0 0 1-6 0 3 3 0 0 1-4 0 3 3 0 0 1-6 0z"/><path d="M5 13v8h14v-8"/><path d="M9.5 21v-5h5v5"/></svg></span><span class="nav-label">Marketplace</span></button>
     <button data-v="rules" title="Spending Rules" aria-label="Spending Rules"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M12 6H5m7 0h7"/><path d="M5 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/><path d="M19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></svg></span><span class="nav-label">Spending Rules</span></button>
@@ -757,7 +771,7 @@ input[type="search"],.market-search input{background:var(--navy-900)}
       <button type="button" id="modeLiveBtn">LIVE</button>
     </div>
   </div>
-  <div id="globalNotice"></div>
+  <div id="globalNotice" role="status" aria-live="polite"></div>
 
   <!-- ================= DASHBOARD ================= -->
   <section class="view on" id="v-dash">
@@ -1217,7 +1231,7 @@ input[type="search"],.market-search input{background:var(--navy-900)}
 
 
 <nav class="bottom-nav" id="bottomNav" aria-label="AgentPay mobile navigation">
-  <button data-v="dash" class="on" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Home</button>
+  <button data-v="dash" class="on" aria-current="page" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Home</button>
   <button data-v="assistant" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/></svg>Assistant</button>
   <button data-v="market" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l1.5-3h13L20 7M4 7v13h16V7M4 7h16M9 20v-6h6v6"/></svg>Market</button>
   <button data-v="rules" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Rules</button>
@@ -1235,21 +1249,38 @@ input[type="search"],.market-search input{background:var(--navy-900)}
      @stellar/stellar-sdk 12.3.0 (window.StellarSdk) and
      @stellar/freighter-api 6.0.2 (window.freighterApi) and
      @albedo-link/intent 0.13.0 (window.albedo, mobile web wallet). -->
-<script src="./vendor/stellar-sdk.min.js"></script>
-<script src="./vendor/freighter-api.min.js"></script>
-<script src="./vendor/albedo-intent.min.js"></script>
-<script type="module">
-/* Assignment 2, step 2: real Freighter signing, using the shared
-   payment module the Node tests also exercise. */
-try {
-  const pay = await import("./stellar-pay.js");
-  if (!window.StellarSdk || !window.freighterApi) throw new Error("wallet bundles did not load");
-  window.AgentPayStellar = { sdk: window.StellarSdk, freighterApi: window.freighterApi,
-    albedo: window.albedo || null, pay };
-} catch (e) {
-  window.AgentPayStellar = { error: String(e && e.message || e) };
-}
-window.dispatchEvent(new CustomEvent("agentpay-stellar-ready"));
+<script>
+/* Wallet bundles (~900 KB, mostly the Stellar SDK) load lazily on the
+   first Connect/Sign tap, not on page load. */
+window.__agentpayStellarPromise = null;
+window.loadAgentPayStellar = function(){
+  if (window.AgentPayStellar && !window.AgentPayStellar.error)
+    return Promise.resolve(window.AgentPayStellar);
+  if (window.__agentpayStellarPromise) return window.__agentpayStellarPromise;
+  const loadScript = src => new Promise((resolve, reject) => {
+    const el = document.createElement("script"); el.src = src;
+    el.onload = resolve; el.onerror = () => reject(new Error("could not load " + src));
+    document.head.appendChild(el);
+  });
+  window.__agentpayStellarPromise = (async () => {
+    await Promise.all([
+      loadScript("./vendor/stellar-sdk.min.js"),
+      loadScript("./vendor/freighter-api.min.js"),
+      loadScript("./vendor/albedo-intent.min.js"),
+    ]);
+    const pay = await import("./stellar-pay.js");
+    if (!window.StellarSdk || !window.freighterApi) throw new Error("wallet bundles did not load");
+    window.AgentPayStellar = { sdk: window.StellarSdk, freighterApi: window.freighterApi,
+      albedo: window.albedo || null, pay };
+    window.dispatchEvent(new CustomEvent("agentpay-stellar-ready"));
+    return window.AgentPayStellar;
+  })().catch(e => {
+    window.__agentpayStellarPromise = null;
+    window.AgentPayStellar = { error: String(e && e.message || e) };
+    throw e;
+  });
+  return window.__agentpayStellarPromise;
+};
 </script>
 <script>
 "use strict";
@@ -2605,8 +2636,10 @@ async function loadUserBalances(){
 /* ---------------- navigation ---------------- */
 function goto(view){
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + view));
-  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
-  document.querySelectorAll("#bottomNav button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
+  document.querySelectorAll("#nav button,#bottomNav button").forEach(b => {
+    const on = b.dataset.v === view; b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
   $("nav").classList.remove("open");
   $("menuBtn").setAttribute("aria-expanded", "false");
   $("menuBtn").setAttribute("aria-label", "Open navigation");
@@ -2700,9 +2733,7 @@ async function connectWallet(provider){
     ? "<b>Opening Albedo…</b> Approve in the Albedo window that opens, then return here. If no window opens, allow popups for this page and tap again."
     : "<b>Connecting Freighter…</b> Check the extension popup and approve there.");
   try {
-    const mod = stellarModule();
-    if (!mod) throw new Error("Wallet tools are still loading. Give the page a moment and tap Connect again.");
-    if (mod.error) throw new Error("Wallet tools could not load (" + mod.error + "). Check your connection and reload.");
+    const mod = await window.loadAgentPayStellar();
     const result = provider === "albedo"
       ? await mod.pay.connectAlbedo(mod.albedo, state.mode)
       : await mod.pay.connectFreighter(mod.freighterApi, state.mode);
@@ -4414,7 +4445,7 @@ function openApproval(provider, reason){
       '<button class="btn danger" id="rejectBtn" type="button">Reject</button>' +
       '<button class="btn" id="approveBtn" type="button">Approve ' + (provider.priceLabel ? esc(provider.priceLabel) : money(amount)) + "</button>" +
     "</div>";
-  $("overlay").classList.add("on");
+  $("overlay").classList.add("on"); openModalFocus();
   $("rejectBtn").addEventListener("click", () => {
     setAwaiting(0);
     updateSessionTx({ status:"cancelled", statusLabel:"Cancelled — rejected by you",
@@ -4583,7 +4614,7 @@ function setReceiptState(label){
 async function signAndSubmit(provider, amount, recipient){
   const btn = $("signBtn");
   if (btn) btn.disabled = true;
-  const mod = stellarModule();
+  let mod = stellarModule();
   const fail = (msg) => {
     const userRejected = /reject|declin|cancel/i.test(msg);
     updateSessionTx({ status: userRejected ? "rejected" : "failed",
@@ -4597,8 +4628,11 @@ async function signAndSubmit(provider, amount, recipient){
     if (btn) btn.disabled = false;
   };
   if (!mod || mod.error){
-    fail("Wallet tools could not load" + (mod && mod.error ? " (" + mod.error + ")" : " yet") + ". Reload the page and try again. Nothing was signed or submitted.");
-    return;
+    try { mod = await window.loadAgentPayStellar(); }
+    catch(e){
+      fail("Wallet tools could not load (" + e.message + "). Check your connection and try again. Nothing was signed or submitted.");
+      return;
+    }
   }
   const { sdk, freighterApi, albedo, pay } = mod;
   try {
@@ -4708,7 +4742,26 @@ async function signAndSubmit(provider, amount, recipient){
     fail(e.message || String(e));
   }
 }
-function closeModal(){ $("overlay").classList.remove("on"); }
+let modalReturnFocus = null;
+function openModalFocus(){
+  modalReturnFocus = document.activeElement;
+  const first = $("overlay").querySelector("button:not([disabled]),a[href],input,select,textarea");
+  if (first) first.focus();
+}
+function closeModal(){
+  $("overlay").classList.remove("on");
+  if (modalReturnFocus && document.contains(modalReturnFocus)) modalReturnFocus.focus();
+  modalReturnFocus = null;
+}
+document.addEventListener("keydown", e => {
+  if (e.key !== "Tab" || !$("overlay").classList.contains("on")) return;
+  const items = [...$("overlay").querySelectorAll("button:not([disabled]),a[href],input,select,textarea")]
+    .filter(el => el.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+});
 $("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeModal(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
@@ -4950,7 +5003,7 @@ function openTxDetail(id){
       (rec.hash ? '<button class="copy-btn" type="button" data-copy-hash="' + esc(rec.hash) + '">Copy hash</button>' +
         '<a class="btn ghost" href="' + explorer + '" target="_blank" rel="noopener">Stellar explorer ↗</a>' : "") +
       '<button class="btn ghost" type="button" id="txDetailDone">Done</button></div>';
-  $("overlay").classList.add("on");
+  $("overlay").classList.add("on"); openModalFocus();
   $("txDetailDone").addEventListener("click", closeModal);
 }
 document.addEventListener("click", async e => {

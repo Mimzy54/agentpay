@@ -35,3 +35,24 @@ test('Demo and Live remain unmistakable at every width', () => {
   assert.match(html, /mode-toggle/);
   assert.match(html, /Connect with Albedo/);
 });
+
+test('comprehensive QA: no page sideways scroll, tablet history cards, small-phone stacking', () => {
+  assert.match(html, /html,body\{overflow-x:clip\}/);
+  assert.match(html, /@media\(max-width:1100px\)\{#v-history \.tblwrap\{display:none\}\.history-cards\{display:block\}\}/);
+  assert.match(html, /\.intel-grid\{grid-template-columns:1fr\}/);
+  assert.match(html, /\.mono\{overflow-wrap:anywhere\}/);
+});
+
+test('accessibility: aria-current nav, live notice, modal focus trap and return', () => {
+  assert.match(html, /aria-current="page"/);
+  assert.match(html, /id="globalNotice" role="status" aria-live="polite"/);
+  assert.match(html, /function openModalFocus\(\)/);
+  assert.match(html, /modalReturnFocus\.focus\(\)/);
+  assert.match(html, /e\.key !== "Tab"/);
+});
+
+test('performance: wallet bundles lazy-load on first connect/sign, not page load', () => {
+  assert.doesNotMatch(html, /<script src="\.\/vendor\/stellar-sdk\.min\.js"><\/script>/);
+  assert.match(html, /window\.loadAgentPayStellar = function\(\)/);
+  assert.match(html, /await window\.loadAgentPayStellar\(\)/);
+});
