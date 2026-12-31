@@ -195,7 +195,8 @@ function followUpExplanation(intent, recommendation, requestText = '') {
     providers.find((x) => x.id !== best.id);
   const price = best.priceLabel || ('$' + Number(best.price).toFixed(2));
   if (intent === 'alternatives') {
-    const alts = providers.filter((x) => x.id !== best.id).slice(0, 3);
+    const alts = providers.filter((x) => x.id !== best.id)
+      .sort((a,b)=>((b.relevance||0)-(a.relevance||0))||((b.score||0)-(a.score||0))).slice(0, 3);
     if (!alts.length) return `${best.name} was the only provider evaluated, so there is no alternative to compare against.`;
     return 'The alternatives considered were: ' + alts.map((a) =>
       `${a.name} at ${a.priceLabel || ('$' + Number(a.price).toFixed(2))}` +
