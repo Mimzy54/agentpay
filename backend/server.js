@@ -876,6 +876,8 @@ function createHandler(state = createState(), options = {}) {
             rule: 'invalid_demo_session',
             ruleLabel: 'Valid Demo session',
             reason: invalidSessionBody().message,
+            permittedAmount: 0,
+            nextAction: 'Reload Spending Rules so a valid Demo session is created, then try again.',
           }, options);
         }
         // Session rules govern Demo approvals only. A Live approval (which
@@ -916,6 +918,8 @@ function createHandler(state = createState(), options = {}) {
               rule: verified.error,
               ruleLabel: 'Signed Demo rules token',
               reason: verified.message,
+              permittedAmount: 0,
+              nextAction: 'Re-save your Demo rules in Spending Rules for a fresh signed token, then try again.',
               rulesScope: 'demo-session',
               rulesSource: 'signed-token',
             }, options);
@@ -937,6 +941,8 @@ function createHandler(state = createState(), options = {}) {
             ruleLabel: 'Idempotency key required',
             reason:
               'Send an Idempotency-Key header (8–128 characters) with every approval, so a retry or double-tap returns the original decision instead of reserving your daily allowance twice.',
+            permittedAmount: 0,
+            nextAction: 'Try again from the approval screen so AgentPay can send a fresh idempotency key.',
           }, options);
         }
 
@@ -971,6 +977,8 @@ function createHandler(state = createState(), options = {}) {
               ruleLabel: 'Idempotency key already used',
               reason:
                 'That idempotency key was already used for a different payment request. Use a fresh key for a new payment; reuse the same key only to retry the identical request.',
+              permittedAmount: 0,
+              nextAction: 'Start a new approval for the changed payment instead of reusing the old request.',
             }, options);
           }
           return sendJson(req, res, prior.status, {

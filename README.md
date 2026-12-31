@@ -358,8 +358,17 @@ catalogue and lists only the real ASM x402 services from verified discovery.
 ## Spending Rules, History and Decision Receipt
 
 Spending Rules is a protection centre, not a settings form. A shield banner
-states the current posture in plain words, current rules are listed with
-their values and active status, and a four-step guard flow shows how a
+states the current posture in plain words, a spending overview shows the
+daily limit, maximum individual payment, current spending (spent or
+reserved today, from the backend reservation total), remaining allowance
+and a progress bar, and a security overview states the approval
+requirement, the active spending protections, wallet authorisation status
+and network status — only backend-enforced protections are shown as
+active, and a backend outage is labelled a local demo check only. Amount
+controls pair sliders with typed inputs; moving a slider is an unsaved
+change that is not enforced until the backend confirms the save, and the
+page confirms or refuses the save in plain words. Current rules are listed
+with their values and active status, and a four-step guard flow shows how a
 proposal becomes a payment: agent proposes, rules gate, you decide, wallet
 signs. Daily limits, the maximum individual transaction, the approved
 provider list (ticked by name), approval requirements and automatic payment
@@ -373,8 +382,11 @@ the same editor shows the global rules, which still need the admin token;
 Demo edits never change them. Automatic payment is opt-in and off by default;
 enabling it turns approval-required off, every limit still binds, the
 backend enforces it, and your wallet signature (Albedo or Freighter) is still
-required — it never silently settles, in Live mode included. A blocked payment names the exact rule
-that fired, in the approval screen, the blocked-payment demo and History.
+required — it never silently settles, in Live mode included. A blocked
+payment explains which rule fired, why, what amount is permitted now and
+what to do next — in the approval screen, the blocked-payment demo and
+History. Backend block responses carry `permittedAmount` and `nextAction`
+for every spending rule and catalogue refusal.
 
 History is a financial activity centre with status filters — completed,
 pending, failed and rejected — a desktop table and mobile cards, and a

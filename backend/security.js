@@ -110,6 +110,8 @@ function blockedDecision(rule, ruleLabel, reason, details = {}) {
     rule,
     ruleLabel,
     reason,
+    permittedAmount: 0,
+    nextAction: 'Fix the named issue and try again. No transaction was created and nothing was signed.',
     ...details,
   };
 }
@@ -294,6 +296,8 @@ function validatePaymentPayload(body, liveProviders = []) {
           provider: provider.name,
           amount,
           cataloguePrice: provider.price,
+          permittedAmount: provider.price,
+          nextAction: `Approve the verified catalogue price of ${provider.price} USDC for ${provider.name}, subject to your spending rules, or choose another provider. Edited amounts are refused.`,
           currency: 'USDC',
           mode,
         }
@@ -309,7 +313,9 @@ function validatePaymentPayload(body, liveProviders = []) {
         'recipient_mismatch',
         'Catalogue recipient',
         'The recipient in the request is not the catalogue recipient for this provider. Payments are approved only to the address the server has on record.',
-        { providerId, provider: provider.name, amount: provider.price, mode }
+        { providerId, provider: provider.name, amount: provider.price, mode,
+          permittedAmount: provider.price,
+          nextAction: 'Use the catalogue recipient shown by AgentPay for this provider, or choose another provider. Edited recipients are refused.' }
       ),
     };
   }

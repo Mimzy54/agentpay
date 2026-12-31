@@ -19,7 +19,7 @@ test('auto-pay is bounded, off by default and never silently settles', () => {
   assert.equal(DEFAULT_RULES.approvalRequired, true);
   for (const text of ['Opt-in only, off by default',
     'bounded by every limit and approved-provider rule',
-    'Freighter signature is still required',
+    'wallet signature (Albedo or Freighter) is still required',
     'Live payments still need your explicit approval and wallet signature on pubnet',
     'turning it on turns approval-required off'])
     assert.ok(html.includes(text), text);

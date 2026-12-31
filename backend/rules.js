@@ -180,7 +180,10 @@ function evaluatePayment(payment = {}, rules = DEFAULT_RULES) {
       'invalid_amount',
       'Valid amount',
       'Amount must be a number greater than 0.',
-      { amount: payment.amount ?? null, provider: provider || null }
+      { amount: payment.amount ?? null, provider: provider || null,
+        permittedAmount: Math.min(rules.maxPerTransaction,
+          Math.max(0, rules.dailyLimit - spentToday)),
+        nextAction: 'Enter an amount greater than $0, no more than the permitted amount shown, then try again.' }
     );
   }
   if (!provider && !providerId) {
@@ -188,7 +191,10 @@ function evaluatePayment(payment = {}, rules = DEFAULT_RULES) {
       'provider_required',
       'Provider required',
       'Name the provider being paid; anonymous payments are not approved.',
-      { amount }
+      { amount,
+        permittedAmount: Math.min(rules.maxPerTransaction,
+          Math.max(0, rules.dailyLimit - spentToday)),
+        nextAction: 'Choose a named provider, then try again. AgentPay does not approve anonymous payments.' }
     );
   }
 
@@ -203,6 +209,9 @@ function evaluatePayment(payment = {}, rules = DEFAULT_RULES) {
         amount,
         provider: providerLabel,
         limit: rules.maxPerTransaction,
+        permittedAmount: Math.min(rules.maxPerTransaction,
+          Math.max(0, rules.dailyLimit - spentToday)),
+        nextAction: `Lower this payment to ${money(Math.min(rules.maxPerTransaction, Math.max(0, rules.dailyLimit - spentToday)))} or less, or raise your maximum individual payment in Spending Rules and save it to the backend before trying again.`,
         currency: rules.currency,
       }
     );
@@ -219,6 +228,9 @@ function evaluatePayment(payment = {}, rules = DEFAULT_RULES) {
         spentToday,
         limit: rules.dailyLimit,
         remainingToday: Math.max(0, rules.dailyLimit - spentToday),
+        permittedAmount: Math.min(rules.maxPerTransaction,
+          Math.max(0, rules.dailyLimit - spentToday)),
+        nextAction: `Lower this payment to ${money(Math.min(rules.maxPerTransaction, Math.max(0, rules.dailyLimit - spentToday)))} or less, wait until tomorrow, or raise your daily spending limit in Spending Rules and save it to the backend before trying again.`,
         currency: rules.currency,
       }
     );
@@ -239,6 +251,8 @@ function evaluatePayment(payment = {}, rules = DEFAULT_RULES) {
           amount,
           provider: providerLabel,
           approvedProviders: [...rules.approvedProviders],
+          permittedAmount: 0,
+          nextAction: `Choose an approved provider, or tick ${providerLabel} in Approved provider restrictions in Spending Rules and save it to the backend before trying again.`,
           currency: rules.currency,
         }
       );
@@ -256,7 +270,9 @@ function evaluatePayment(payment = {}, rules = DEFAULT_RULES) {
         'approval_required',
         'Approval required for every payment',
         'Your rules require your approval for every payment, and this payment has not been approved by you yet.',
-        { amount, provider: providerLabel, currency: rules.currency }
+        { amount, provider: providerLabel, permittedAmount: amount,
+          nextAction: 'Approve this exact payment yourself, then sign it in your wallet. The amount is within your limits; only your approval is missing.',
+          currency: rules.currency }
       );
     }
     if (!rules.autoPayEnabled) {
@@ -264,7 +280,9 @@ function evaluatePayment(payment = {}, rules = DEFAULT_RULES) {
         'auto_pay_not_enabled',
         'Automatic payment not enabled',
         'Automatic payment is off (it is opt-in and off by default), so this payment needs your explicit approval.',
-        { amount, provider: providerLabel, currency: rules.currency }
+        { amount, provider: providerLabel, permittedAmount: amount,
+          nextAction: 'Approve this exact payment yourself and sign it in your wallet, or turn on automatic payment in Spending Rules (which turns approval-required off) and save it to the backend. Wallet signature is still required in this build.',
+          currency: rules.currency }
       );
     }
   }

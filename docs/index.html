@@ -443,6 +443,32 @@ body[data-mode="live"] .verdict{border-color:var(--green-line);box-shadow:0 0 0 
 .approved-item input{width:20px;height:20px;min-height:0;margin:2px 0 0;flex:0 0 20px;accent-color:var(--violet)}
 .approved-item small{display:block;color:var(--faint);line-height:1.45}
 .approved-item.off{opacity:.62}
+.spend-overview{margin-top:18px;position:relative;z-index:1}
+.spend-overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
+.rules-progress{height:14px}
+.rules-progress i{background:var(--gold)}
+.progress-caption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13.5px}
+.security-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
+.security-item{border:1px solid var(--line-soft);border-radius:16px;padding:16px;background:rgba(10,16,48,.55)}
+.security-item h3{margin:0 0 6px;font-size:16px}
+.security-item p{color:var(--muted);font-size:14px;line-height:1.55;margin:6px 0 0}
+.security-state{display:inline-flex;align-items:center;gap:7px;font-weight:800}
+.security-state::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--amber)}
+.security-state.ok::before{background:#34d399}.security-state.bad::before{background:#fb7185}
+.protection-list{margin:8px 0 0;padding-left:20px;color:var(--muted);line-height:1.65;font-size:14px}
+.amount-control{border:1px solid var(--line-soft);border-radius:16px;padding:16px;background:rgba(10,16,48,.45)}
+.amount-control label{margin-top:0}
+.amount-input-row{display:flex;align-items:center;gap:10px}
+.amount-input-row input[type=number]{flex:1;min-width:0}
+.amount-unit{font-weight:800;color:var(--gold)}
+input[type=range]{width:100%;accent-color:var(--violet);min-height:44px;cursor:pointer}
+.slider-scale{display:flex;justify-content:space-between;color:var(--faint);font-size:12.5px}
+.save-status{display:flex;align-items:center;gap:9px;border:1px solid var(--line2);border-radius:14px;padding:12px 14px;margin:14px 0;color:var(--muted);background:rgba(10,16,48,.5)}
+.save-status.ok{border-color:var(--green-line);color:#c9f5de;background:var(--green-bg)}
+.save-status.bad{border-color:var(--red-line);color:#ffd7e1;background:var(--red-bg)}
+.save-status.warn{border-color:var(--amber-line);color:var(--amber);background:var(--amber-bg)}
+.blocked-explanation{margin-top:10px;border-top:1px solid rgba(255,255,255,.18);padding-top:10px;line-height:1.6}
+.blocked-explanation b{color:#fff}
 .history-filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
 .history-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin:16px 0 4px}
 .tx-status{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
@@ -970,10 +996,20 @@ input[type="search"],.market-search input{background:var(--navy-900)}
         <div><h3 id="protectionTitle">Your spending is protected</h3>
         <p class="sub m-0" id="protectionDetail">Approval is required before paying, auto-pay is off, and every payment still needs your wallet signature. Rules stop overspending; they never authorise a payment by themselves.</p></div>
       </div>
-      <div class="rule-status-grid">
-        <div class="stat-card"><div class="stat-label">Remaining today</div><div class="stat-value gold" id="rulesRemaining">$10.00</div><div class="stat-note" id="rulesRemainingNote">Of your daily allowance</div></div>
-        <div class="stat-card"><div class="stat-label">Rule enforcement</div><div class="stat-value big-md" id="rulesEnforcement">Checking backend…</div><div class="stat-note">Server-side when the backend answers; local demo values are labelled when it does not</div></div>
-        <div class="stat-card"><div class="stat-label">Approval mode</div><div class="stat-value big-md" id="rulesApprovalMode">You approve every payment</div><div class="stat-note" id="rulesApprovalNote">Auto-pay off · wallet signature still required</div></div>
+      <div class="spend-overview" aria-label="Spending overview">
+        <div class="row between"><h3 class="m-0">Spending overview</h3><span class="pill" id="rulesOverviewScope">Checking backend…</span></div>
+        <div class="spend-overview-grid">
+          <div class="stat-card"><div class="stat-label">Daily spending limit</div><div class="stat-value" id="rulesDailyLimit">$10.00</div><div class="stat-note">The most the agent may spend or reserve today</div></div>
+          <div class="stat-card"><div class="stat-label">Maximum individual payment</div><div class="stat-value" id="rulesPerTxLimit">$2.00</div><div class="stat-note">Any single payment above this is blocked</div></div>
+          <div class="stat-card"><div class="stat-label">Current spending</div><div class="stat-value" id="rulesCurrentSpending">$0.00</div><div class="stat-note" id="rulesCurrentNote">Spent or reserved today</div></div>
+          <div class="stat-card"><div class="stat-label">Remaining allowance</div><div class="stat-value gold" id="rulesRemaining">$10.00</div><div class="stat-note" id="rulesRemainingNote">Of your daily allowance</div></div>
+        </div>
+        <div class="bar spend-progress rules-progress" role="progressbar" aria-label="Spending progress today" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="rulesSpendProgress"><i id="rulesSpendBar" style="width:0%"></i></div>
+        <div class="progress-caption"><span id="rulesProgressText">$0.00 of $10.00 used today (0%)</span><span id="rulesProgressLeft">$10.00 remaining</span></div>
+        <div class="rule-status-grid">
+          <div class="stat-card"><div class="stat-label">Rule enforcement</div><div class="stat-value big-md" id="rulesEnforcement">Checking backend…</div><div class="stat-note">Server-side when the backend answers; local demo values are labelled when it does not</div></div>
+          <div class="stat-card"><div class="stat-label">Approval mode</div><div class="stat-value big-md" id="rulesApprovalMode">You approve every payment</div><div class="stat-note" id="rulesApprovalNote">Auto-pay off · wallet signature still required</div></div>
+        </div>
       </div>
     </div>
 
@@ -985,25 +1021,44 @@ input[type="search"],.market-search input{background:var(--navy-900)}
         <div class="guard-step"><b><span class="step-no">1</span>Agent proposes</b><p>A recommendation or marketplace choice creates a proposed payment — nothing has moved.</p></div>
         <div class="guard-step"><b><span class="step-no">2</span>Rules gate</b><p>Per-payment maximum, daily limit, approved providers and approval mode are checked, then rechecked by the backend.</p></div>
         <div class="guard-step"><b><span class="step-no">3</span>You decide</b><p>Unless you explicitly opt into bounded auto-pay, the approval screen waits for you. Rejection pays nothing.</p></div>
-        <div class="guard-step"><b><span class="step-no">4</span>Wallet signs</b><p>Freighter shows the exact Stellar transaction. Only your signature can submit it; Horizon confirmation is the proof.</p></div>
+        <div class="guard-step"><b><span class="step-no">4</span>Wallet signs</b><p>Your wallet (Albedo on mobile or Freighter on desktop) shows the exact Stellar transaction. Only your signature can submit it; Horizon confirmation is the proof.</p></div>
+      </div>
+    </div>
+
+    <div class="card mt-14" id="securityOverview">
+      <div class="row between"><h2 class="m-0">Security overview</h2><span class="status-chip warn" id="securityStatusChip">Checking…</span></div>
+      <p class="sub">Only protections that are actually enforced are shown as active. If the backend is unreachable, this section says so and does not claim server protection.</p>
+      <div class="security-grid">
+        <div class="security-item"><h3>Approval requirement</h3><span class="security-state ok" id="securityApprovalState">Checking…</span><p id="securityApprovalDetail">Checking your approval rule.</p></div>
+        <div class="security-item"><h3>Active spending protections</h3><span class="security-state" id="securityProtectionsState">Checking…</span><ul class="protection-list" id="securityProtectionsList"></ul></div>
+        <div class="security-item"><h3>Wallet authorisation</h3><span class="security-state" id="securityWalletState">Wallet not connected</span><p id="securityWalletDetail">Connecting a wallet never authorises a payment. You still review and sign each exact transaction in your wallet.</p></div>
+        <div class="security-item"><h3>Network status</h3><span class="security-state" id="securityNetworkState">Checking network…</span><p id="securityNetworkDetail">Checking Demo testnet or Live pubnet status.</p></div>
       </div>
     </div>
 
     <div class="card mt-14" id="rulesEditor">
       <h2>Review and modify your rules</h2>
       <p class="sub" id="rulesEditorNote">In Demo mode these are your <b>demo session rules</b>: changes save through the backend <span class="mono">PUT /api/rules</span> for this browser session only — no admin token needed, and global/Live rules are untouched. The backend returns them in a server-signed token this browser carries and presents on Demo approvals, so your edit binds on every backend instance for 24 hours; reservations still live in backend memory and can reset if it restarts. If the backend refuses, the server values are reloaded so unsaved values never look saved.</p>
+      <div class="save-status" id="rulesSaveStatus" role="status" aria-live="polite">Rules shown are the last values confirmed by the backend. Moving a slider does not change protection until the backend confirms the save.</div>
       <div class="grid grid-rules">
-        <div>
-          <label for="rulePerTx">Maximum individual transaction (USDC)</label>
-          <input id="rulePerTx" type="number" min="0" step="0.25" value="2">
+        <div class="amount-control">
+          <label for="rulePerTx">Maximum individual payment</label>
+          <p class="sub">The largest single payment the agent may propose. Anything above this is blocked.</p>
+          <div class="amount-input-row"><input id="rulePerTx" type="number" min="0.01" step="0.25" value="2" inputmode="decimal"><span class="amount-unit">USDC</span></div>
+          <input id="rulePerTxRange" type="range" min="0.25" max="10" step="0.25" value="2" aria-label="Maximum individual payment slider">
+          <div class="slider-scale"><span>$0.25</span><span id="rulePerTxRangeMax">$10.00</span></div>
         </div>
-        <div>
-          <label for="ruleDaily">Daily spending limit (USDC)</label>
-          <input id="ruleDaily" type="number" min="0" step="1" value="10">
+        <div class="amount-control">
+          <label for="ruleDaily">Daily spending limit</label>
+          <p class="sub">The most the agent may spend or reserve in one day.</p>
+          <div class="amount-input-row"><input id="ruleDaily" type="number" min="0.01" step="1" value="10" inputmode="decimal"><span class="amount-unit">USDC</span></div>
+          <input id="ruleDailyRange" type="range" min="1" max="50" step="1" value="10" aria-label="Daily spending limit slider">
+          <div class="slider-scale"><span>$1.00</span><span id="ruleDailyRangeMax">$50.00</span></div>
         </div>
       </div>
+      <p class="sub">Use the slider or type an amount. When you finish, AgentPay saves it through the backend and confirms here. If the backend refuses or cannot be reached, the old confirmed rules are reloaded — unsaved values never look saved.</p>
       <div class="switchrow">
-        <div><b>Approved providers only</b><div class="sub">Block any provider that is not ticked in your approved list below.</div></div>
+        <div><b>Approved providers only</b><div class="sub">When on, the backend blocks any provider that is not ticked in your approved list below. When off, any provider may be proposed, but your limits and approval still apply.</div></div>
         <label class="switch"><input type="checkbox" id="ruleApproved" checked aria-label="Approved providers only"><i></i></label>
       </div>
       <div id="approvedProvidersBox">
@@ -1012,11 +1067,11 @@ input[type="search"],.market-search input{background:var(--navy-900)}
         <div class="approved-list" id="approvedProviderList"></div>
       </div>
       <div class="switchrow">
-        <div><b>Approval required before paying</b><div class="sub">Recommended. Always show the approval screen with amount, recipient, reason and remaining allowance first.</div></div>
+        <div><b>Approval required before paying</b><div class="sub">Recommended. You must approve every payment yourself before it can move to wallet signature.</div></div>
         <label class="switch"><input type="checkbox" id="ruleApproval" checked aria-label="Approval required before paying"><i></i></label>
       </div>
       <div class="switchrow">
-        <div><b>Automatic payment permission</b><div class="sub">Opt-in only, off by default, and turning it on turns approval-required off. It is bounded by every limit and approved-provider rule above, enforced by the backend, and in this build your Freighter signature is still required — auto-pay never silently settles, and Live payments still need your explicit approval and wallet signature on pubnet.</div></div>
+        <div><b>Automatic payment permission</b><div class="sub">Opt-in only, off by default, and turning it on turns approval-required off. It is bounded by every limit and approved-provider rule above, enforced by the backend, and in this build your wallet signature (Albedo or Freighter) is still required — auto-pay never silently settles, and Live payments still need your explicit approval and wallet signature on pubnet.</div></div>
         <label class="switch"><input type="checkbox" id="ruleAutoPay" aria-label="Auto-pay within rules"><i></i></label>
       </div>
       <div id="adminTokenBox">
@@ -2044,6 +2099,7 @@ function applyBackendRules(body){
   if (typeof body.reservedToday === "number") state.spentToday = body.reservedToday;
   $("rulePerTx").value = r.maxPerTransaction;
   $("ruleDaily").value = r.dailyLimit;
+  syncRuleSliders();
   $("ruleApproved").checked = state.rules.approvedOnly;
   $("ruleApproval").checked = r.approvalRequired;
   $("ruleAutoPay").checked = r.autoPayEnabled;
@@ -2142,7 +2198,13 @@ async function demoApprove(payload, idempotencyKey){
     return attempt();
   }
 }
+function setRulesSaveStatus(kind, text){
+  const el = $("rulesSaveStatus"); if (!el) return;
+  el.className = "save-status" + (kind ? " " + kind : "");
+  el.textContent = text;
+}
 async function saveRules(){
+  setRulesSaveStatus("warn", "Saving to the backend… your previous confirmed rules still apply until the backend confirms.");
   syncRules(true);
   const payload = rulesPayload();
   const demo = state.mode === "demo";
@@ -2164,6 +2226,7 @@ async function saveRules(){
       (demo
         ? " The server now enforces these on this browser session's Demo approvals, including the blocked-payment demo below, through a server-signed token this browser carries — so the edit binds on every backend instance for 24 hours. Global and Live rules are unchanged; reservations still reset if the backend restarts."
         : " The server now enforces these on every payment approval."));
+    setRulesSaveStatus("ok", "✓ Saved and enforced by the backend at " + new Date().toLocaleTimeString() + ". Maximum individual payment " + money(state.rules.perTx) + ", daily limit " + money(state.rules.daily) + ".");
     logActivity("Spending rules saved", "Backend confirmed per-transaction " + money(state.rules.perTx) + ", daily " + money(state.rules.daily) + (demo ? " for this demo session." : "."));
   } catch(e){
     if (e.status){
@@ -2171,11 +2234,13 @@ async function saveRules(){
       // That is a governed refusal, not a connection failure: reload the
       // server rules so the page never shows unsaved values as saved.
       state.backend.connected = true;
+      setRulesSaveStatus("bad", "✕ Not saved. The backend refused the change, so your previous confirmed rules still apply.");
       notice($("rulesNotice"), "bad", "<b>Rules were not changed.</b> " + esc(e.message));
       logActivity("Rules change refused by backend", e.message);
       await loadRules();
     } else {
       state.backend.connected = false;
+      setRulesSaveStatus("bad", "✕ Not saved. The backend could not be reached, so this change is not enforced.");
       notice($("rulesNotice"), "bad", "<b>Backend unreachable — rules were not saved.</b> " + esc(e.message) +
         " The values on this page are local demo values only until the backend answers; the backend did not govern this change.");
       logActivity("Rules save failed", e.message);
@@ -2516,6 +2581,7 @@ function renderWallet(){
   }
   for (const id of ["disconnectBtn","disconnectBtn2"]) if ($(id)) $(id).hidden = !connected;
   renderDashboardWallet();
+  renderSecurityOverview();
 }
 async function detectWallet(){
   restoreWallet();
@@ -2661,17 +2727,81 @@ function approvalModeText(){
   if (state.rules.autoPay) return "Bounded auto-pay opted in";
   return "Approval screen still shown";
 }
+function renderSecurityOverview(){
+  if (!$("securityOverview")) return;
+  const connected = state.backend.connected;
+  const chip = $("securityStatusChip");
+  chip.textContent = connected ? "Backend enforced" : "Backend unreachable";
+  chip.className = "status-chip " + (connected ? "ok" : "warn");
+  const approvalState = $("securityApprovalState");
+  approvalState.textContent = state.rules.approvalRequired
+    ? "You approve every payment"
+    : (state.rules.autoPay ? "Bounded auto-pay opted in" : "Approval screen still shown");
+  approvalState.className = "security-state " + (state.rules.approvalRequired ? "ok" : "warn");
+  $("securityApprovalDetail").textContent = state.rules.approvalRequired
+    ? "The backend blocks a payment that has not been approved by you. Approval still does not settle it; your wallet signature comes next."
+    : (state.rules.autoPay
+      ? "You opted in to automatic payment within your limits and approved-provider rules. In this build your wallet signature is still required, so auto-pay never silently settles."
+      : "Automatic payment is off, so the backend still requires your explicit approval even though approval-required is off.");
+  const protections = [
+    "Maximum individual payment: " + money(state.rules.perTx),
+    "Daily spending limit: " + money(state.rules.daily) + " (" + money(remainingAllowance()) + " remaining)",
+    state.rules.approvedOnly
+      ? "Approved providers only: " + state.rules.approvedNames.length + " providers allowed"
+      : "Approved-provider restriction: off (limits and approval still apply)",
+    state.rules.approvalRequired ? "Approval required before paying" :
+      (state.rules.autoPay ? "Automatic payment opted in, bounded by the rules above" : "Automatic payment off"),
+    "Wallet signature required before settlement"
+  ];
+  $("securityProtectionsState").textContent = connected
+    ? (state.mode === "demo" ? "Active for this Demo session" : "Active for Live global rules")
+    : "Not backend-enforced right now";
+  $("securityProtectionsState").className = "security-state " + (connected ? "ok" : "bad");
+  $("securityProtectionsList").innerHTML = protections.map(x => "<li>" + esc(x) + "</li>").join("") +
+    (connected ? "" : "<li>Backend unreachable: the page can run a labelled local demo check only. Do not treat these as server-enforced until the backend answers.</li>");
+  const walletConnected = state.wallet.connected && state.wallet.address;
+  $("securityWalletState").textContent = walletConnected
+    ? "Connected · " + walletName() + " · " + shortAddr(state.wallet.address)
+    : "Wallet not connected";
+  $("securityWalletState").className = "security-state " + (walletConnected ? "ok" : "warn");
+  $("securityWalletDetail").textContent = walletConnected
+    ? walletName() + " is connected for " + netLabel() + (state.wallet.restored ? " (restored for display only; signing asks again in your wallet)" : "") + ". Connecting never authorises a payment; you review and sign each exact transaction yourself."
+    : "No wallet is connected, so no payment can be signed. Connect Albedo on mobile or Freighter on desktop when you are ready. Connecting never authorises a payment.";
+  $("securityNetworkState").textContent = state.mode === "live"
+    ? "LIVE · Stellar pubnet · real USDC"
+    : "DEMO · Stellar testnet · no real money";
+  $("securityNetworkState").className = "security-state " + (state.mode === "live" ? "warn" : "ok");
+  $("securityNetworkDetail").textContent = state.networkStatus + ". " + (state.mode === "live"
+    ? "Live uses the global rules and real x402 services only; sample providers are never shown as real."
+    : "Demo uses your session rules and labelled sample providers; historical testnet proof is separate from your session.");
+}
 function renderRulesOverview(){
   if (!$("currentRules")) return;
   const left = remainingAllowance();
   $("rulesRemaining").textContent = money(left);
   $("rulesRemainingNote").textContent = money(state.spentToday) + " spent or reserved of " + money(state.rules.daily) + " today";
+  const spentPct = state.rules.daily > 0 ? Math.min(100, Math.round(state.spentToday / state.rules.daily * 100)) : 0;
+  if ($("rulesDailyLimit")) $("rulesDailyLimit").textContent = money(state.rules.daily);
+  if ($("rulesPerTxLimit")) $("rulesPerTxLimit").textContent = money(state.rules.perTx);
+  if ($("rulesCurrentSpending")) $("rulesCurrentSpending").textContent = money(state.spentToday);
+  if ($("rulesCurrentNote")) $("rulesCurrentNote").textContent = state.backend.connected
+    ? "Spent or reserved today, from the backend reservation total"
+    : "Local demo figure only — backend unreachable";
+  if ($("rulesSpendBar")) $("rulesSpendBar").style.width = spentPct + "%";
+  if ($("rulesSpendProgress")) $("rulesSpendProgress").setAttribute("aria-valuenow", String(spentPct));
+  if ($("rulesProgressText")) $("rulesProgressText").textContent =
+    money(state.spentToday) + " of " + money(state.rules.daily) + " used today (" + spentPct + "%)";
+  if ($("rulesProgressLeft")) $("rulesProgressLeft").textContent = money(left) + " remaining";
+  if ($("rulesOverviewScope")) $("rulesOverviewScope").textContent = state.backend.connected
+    ? (state.mode === "demo" ? "Demo session · backend confirmed" : "Live global rules · backend confirmed")
+    : "Local demo values · backend unreachable";
+  renderSecurityOverview();
   $("rulesEnforcement").textContent = state.backend.connected ? "Enforced by backend" : "Local demo values";
   $("rulesApprovalMode").textContent = approvalModeText();
   $("rulesApprovalNote").textContent = state.rules.autoPay && !state.rules.approvalRequired
     ? "Limits and approved list still bind · wallet signature still required"
     : "Auto-pay off · wallet signature still required";
-  $("rulesStatusChip").textContent = state.backend.connected ? "Protection active · backend enforced" : "Protection active · local demo";
+  $("rulesStatusChip").textContent = state.backend.connected ? "Protection active · backend enforced" : "Local demo check only · backend unreachable";
   $("rulesStatusChip").className = "status-chip " + (state.backend.connected ? "ok" : "warn");
   $("rulesModePill").textContent = modeLabel() + (state.mode === "demo" ? " session rules · Stellar testnet" : " · global rules · Stellar pubnet");
   if ($("adminTokenBox")) $("adminTokenBox").style.display = state.mode === "demo" ? "none" : "";
@@ -2783,6 +2913,30 @@ $("ruleApproved").addEventListener("change", () => {
   state.rules.approvedOnly = $("ruleApproved").checked;
   renderApprovedProviders();
 });
+function syncRuleSliders(){
+  const pairs = [["rulePerTx","rulePerTxRange","rulePerTxRangeMax"],
+                 ["ruleDaily","ruleDailyRange","ruleDailyRangeMax"]];
+  for (const [inputId, rangeId, maxId] of pairs){
+    const input = $(inputId), range = $(rangeId); if (!input || !range) continue;
+    const value = parseFloat(input.value) || 0;
+    if (value > parseFloat(range.max)) range.max = String(Math.ceil(value));
+    range.value = String(Math.max(parseFloat(range.min), value));
+    if ($(maxId)) $(maxId).textContent = money(parseFloat(range.max));
+  }
+}
+for (const [rangeId, inputId] of [["rulePerTxRange","rulePerTx"],["ruleDailyRange","ruleDaily"]]){
+  $(rangeId).addEventListener("input", () => {
+    $(inputId).value = $(rangeId).value;
+    setRulesSaveStatus("warn", "Unsaved change: " + money(parseFloat($(rangeId).value) || 0) + " is not enforced yet. Release the slider and AgentPay will save it through the backend.");
+  });
+  $(rangeId).addEventListener("change", saveRules);
+}
+for (const id of ["rulePerTx","ruleDaily"]){
+  $(id).addEventListener("input", () => {
+    syncRuleSliders();
+    setRulesSaveStatus("warn", "Unsaved change: this amount is not enforced yet. Finish editing and AgentPay will save it through the backend.");
+  });
+}
 ["rulePerTx","ruleDaily","ruleApproved","ruleApproval","ruleAutoPay"].forEach(id =>
   $(id).addEventListener("change", saveRules));
 $("apiBaseSave").addEventListener("click", async () => {
@@ -2811,24 +2965,49 @@ $("adminTokenClear").addEventListener("click", () => {
   notice($("rulesNotice"), "info", "<b>Admin token cleared</b> from this browser session. Demo session rules still save without it; global rule changes will be refused until it is entered again.");
 });
 
+/* One blocked-payment explanation shape everywhere: which rule fired,
+   why, what amount is permitted, and what to do next. Backend bodies
+   carry permittedAmount/nextAction; local fallback computes the same. */
+function blockedExplanationHtml(body, attempted){
+  const permitted = typeof body.permittedAmount === "number" ? body.permittedAmount : null;
+  return '<div class="blocked-explanation">' +
+    "<b>Rule that stopped it:</b> " + esc(body.ruleLabel || body.rule || "Spending rule") + "<br>" +
+    "<b>Why:</b> " + esc(body.reason || "This payment breaks your spending rules.") + "<br>" +
+    (typeof attempted === "number" ? "<b>Amount attempted:</b> " + money(attempted) + "<br>" : "") +
+    "<b>Amount permitted now:</b> " + (permitted === null ? "No amount is permitted until the named issue is fixed." :
+      permitted === 0 ? "$0.00 for this provider or request until you change the rule or choose an approved provider." :
+      money(permitted) + " or less, subject to the other rules.") + "<br>" +
+    "<b>What you can do next:</b> " + esc(body.nextAction || "Lower the amount, choose an approved provider, or change the rule in Spending Rules and save it to the backend before trying again.") +
+    "<br>No transaction was created and nothing was signed.</div>";
+}
 /* The rule check every payment must pass. Returns null if allowed,
    or {rule, message} naming the exact rule that fired. */
 function checkRules(provider, amount){
+  const permitted = Math.min(state.rules.perTx, remainingAllowance());
   if (amount > state.rules.perTx)
-    return { rule:"Per-transaction maximum",
-      message:"<b>Blocked by your per-transaction maximum rule.</b> This payment is " + money(amount) +
-        " and your maximum is " + money(state.rules.perTx) + ". AgentPay stopped before the approval screen — no transaction was created and nothing was signed. Raise the maximum in Spending Rules if you want this payment to proceed." };
+    return { rule:"Maximum individual payment", ruleLabel:"Maximum individual payment " + money(state.rules.perTx),
+      reason: money(amount) + " is over your maximum individual payment of " + money(state.rules.perTx) + ".",
+      permittedAmount: permitted,
+      nextAction: "Lower this payment to " + money(permitted) + " or less, or raise your maximum individual payment in Spending Rules and save it to the backend before trying again.",
+      message:"<b>Blocked by your maximum individual payment rule.</b> This payment is " + money(amount) +
+        " and your maximum is " + money(state.rules.perTx) + ". AgentPay stopped before the approval screen — no transaction was created and nothing was signed. Permitted now: " + money(permitted) + " or less. Raise the maximum in Spending Rules if you want this payment to proceed." };
   if (state.spentToday + amount > state.rules.daily)
-    return { rule:"Daily limit",
-      message:"<b>Blocked by your daily limit rule.</b> You have approved " + money(state.spentToday) +
+    return { rule:"Daily spending limit", ruleLabel:"Daily spending limit " + money(state.rules.daily),
+      reason: money(state.spentToday) + " already spent or reserved today; " + money(amount) + " more breaks your " + money(state.rules.daily) + " daily limit.",
+      permittedAmount: permitted,
+      nextAction: "Lower this payment to " + money(permitted) + " or less, wait until tomorrow, or raise your daily spending limit in Spending Rules and save it to the backend before trying again.",
+      message:"<b>Blocked by your daily spending limit rule.</b> You have approved " + money(state.spentToday) +
         " this session and this " + money(amount) + " payment would pass your " + money(state.rules.daily) +
-        " daily limit, leaving " + money(remainingAllowance()) + " of allowance. No transaction was created." };
+        " daily limit, leaving " + money(remainingAllowance()) + " of allowance. Permitted now: " + money(permitted) + " or less. No transaction was created." };
   if (state.rules.approvedOnly && provider &&
       !state.rules.approvedNames.includes(provider.name) &&
       !state.rules.approvedNames.includes(provider.id))
-    return { rule:"Approved providers only",
+    return { rule:"Approved providers only", ruleLabel:"Approved providers only",
+      reason: provider.name + " is not on your approved providers list.",
+      permittedAmount: 0,
+      nextAction: "Choose an approved provider, or tick " + provider.name + " in Approved provider restrictions in Spending Rules and save it to the backend before trying again.",
       message:"<b>Blocked by your approved-providers-only rule.</b> " + esc(provider.name) +
-        " is not on your approved list, so AgentPay stopped before the approval screen. Add the provider to your approved list, or switch the rule off in Spending Rules, if you want to proceed." };
+        " is not on your approved list, so AgentPay stopped before the approval screen. Permitted for this provider now: $0.00. Add the provider to your approved list, or switch the rule off in Spending Rules, if you want to proceed." };
   return null;
 }
 $("blockedDemoBtn").addEventListener("click", async () => {
@@ -2869,8 +3048,7 @@ $("blockedDemoBtn").addEventListener("click", async () => {
   } catch(e){
     if (e.body && e.body.status === "blocked"){
       state.backend.connected = true; renderBackend();
-      notice($("blockedOut"), "bad", "<b>Blocked by the backend.</b> " + esc(e.body.reason) +
-        '<br><span class="small">Rule fired: <b>' + esc(e.body.ruleLabel || e.body.rule) + "</b> · amount attempted " + money(demo.price) + " · server limit " + money(state.rules.perTx) + ". No transaction was created and nothing was signed.</span>");
+      notice($("blockedOut"), "bad", "<b>Blocked by the backend.</b>" + blockedExplanationHtml(e.body, demo.price));
       updateSessionTx({ status:"rejected", statusLabel:"Rejected — blocked by rule",
         rule: e.body.ruleLabel || e.body.rule,
         what:"Blocked by the backend: " + e.body.reason + " No transaction was created and nothing was signed." });
@@ -2891,8 +3069,7 @@ $("blockedDemoBtn").addEventListener("click", async () => {
       completeJourneyStep("blocked", "Blocked locally only — the backend was unreachable, so it did not govern this. Rule fired locally: " +
         blocked.rule + " (" + money(demo.price) + " attempted, your maximum " + money(state.rules.perTx) +
         "). Retry when the backend answers for the server-side proof.");
-      notice($("blockedOut"), "bad", "<b>Backend unreachable — local demo check only.</b> " + blocked.message +
-        '<br><span class="small">Rule fired locally: <b>' + esc(blocked.rule) + "</b>. The backend did not govern this.</span>");
+      notice($("blockedOut"), "bad", "<b>Backend unreachable — local demo check only.</b> The backend did not govern this." + blockedExplanationHtml(blocked, demo.price));
     } else {
       updateSessionTx({ status:"failed", statusLabel:"Failed — backend unreachable",
         what:"Backend unreachable, so this attempt was not approved server-side. No transaction was submitted." });
@@ -3935,8 +4112,7 @@ async function approvePayment(provider, amount, reason){
   } catch(e){
     if (e.body && e.body.status === "blocked"){
       state.backend.connected = true; renderBackend();
-      notice($("approveOut"), "bad", "<b>Blocked by the backend.</b> " + esc(e.body.reason) +
-        '<br><span class="small">Rule fired: <b>' + esc(e.body.ruleLabel || e.body.rule) + "</b>. No transaction was created and nothing was signed.</span>");
+      notice($("approveOut"), "bad", "<b>Blocked by the backend.</b>" + blockedExplanationHtml(e.body, amount));
       updateSessionTx({ status:"rejected", statusLabel:"Rejected — blocked by rule",
         rule: e.body.ruleLabel || e.body.rule,
         what:"Blocked by the backend: " + e.body.reason + " No transaction was created and nothing was signed." });
@@ -3958,8 +4134,7 @@ async function approvePayment(provider, amount, reason){
         amountPaid:null, userApproved:true,
         rulesSatisfied:"No — local check only: " + blocked.rule });
       bumpStat("decisions", 1); bumpStat("blocked", 1);
-      notice($("approveOut"), "bad", "<b>Backend unreachable — local demo check only.</b> " + blocked.message +
-        '<br><span class="small">The backend did not govern this decision.</span>');
+      notice($("approveOut"), "bad", "<b>Backend unreachable — local demo check only.</b> The backend did not govern this decision." + blockedExplanationHtml(blocked, amount));
       if (btn) btn.disabled = false;
       return;
     }
