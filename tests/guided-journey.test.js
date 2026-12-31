@@ -11,11 +11,12 @@ test('guided journey is first on the dashboard, proof pair included', () => {
   assert.ok(dash.indexOf('id="journeyCard"') > -1);
   assert.ok(dash.indexOf('id="journeyCard"') < dash.indexOf('dash-hero'),
     'journey card must precede the hero so the proof pair is above the fold');
-  for (const t of ['Guided demo · about a minute',
+  for (const t of ['Guided demo · under three minutes',
     'Argue with the agent. It still cannot spend past you.',
     'Ask — and argue with the answer',
     'Try to break the rule — one blocked',
-    'See settled proof — one settled',
+    'Explore History — settled testnet proof',
+    'Approve the demo payment — then read the Decision Receipt',
     'DEMO · SAMPLE PROVIDERS'])
     assert.ok(dash.includes(t), t);
 });
@@ -63,8 +64,8 @@ test('progress is session state with reset, hidden in Live mode', () => {
   assert.match(html, /sessionStorage\.getItem\("agentpayJourney"\)/);
   assert.match(html, /sessionStorage\.setItem\("agentpayJourney"/);
   assert.match(html, /id="journeyReset">Reset journey</);
-  assert.match(html, /" of 3 done"/);
-  assert.match(html, /one blocked, one settled, both checkable/);
+  assert.match(html, /" of 4 done"/);
+  assert.match(html, /explained, approved, blocked and settled proof, all checkable/);
   assert.match(html, /body\[data-mode="live"\] \.journey-card\{display:none\}/);
   assert.match(html, /role="progressbar" aria-label="Guided demo progress"/);
 });

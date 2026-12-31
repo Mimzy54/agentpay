@@ -83,6 +83,7 @@ main{flex:1;min-width:0;padding:26px 30px 10px;max-width:1180px;margin:0 auto;wi
 .modebar.demo .mode-name{color:var(--amber)}
 .modebar.live .mode-name{color:var(--green)}
 .modebar .mode-desc{color:var(--muted);font-size:14px;max-width:640px}
+.mode-short{display:none;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:3px}
 .mode-toggle{display:flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden;flex:0 0 auto}
 .mode-toggle button{background:transparent;border:0;color:var(--muted);font:inherit;font-weight:750;padding:11px 18px;min-height:48px;cursor:pointer;letter-spacing:.06em}
 .mode-toggle button.on-demo{background:#b98a1f;color:#1a1200}
@@ -231,6 +232,7 @@ body[data-mode="live"] .journey-card{display:none}
   #connectBtn{display:none}
   .modebar{padding:8px 12px;margin-bottom:10px}
   .modebar .mode-desc{display:none}
+  .mode-short{display:block}
   .modebar{flex-wrap:nowrap}
   .modebar .mode-toggle{width:auto;flex:0 0 auto}
   #walletPill{display:none}
@@ -772,8 +774,8 @@ html,body{overflow-x:clip}
   </div>
   <div class="modebar demo" id="modeBar" role="status" aria-label="Current environment">
     <div>
-      <div class="mode-name" id="modeName">DEMO MODE</div>
-      <div class="mode-desc" id="modeDesc">Sample providers and illustrative data for testing and showcase. Payments here are Stellar <b>testnet</b> demo payments — real transactions, no real money.</div>
+      <div class="mode-name" id="modeName">DEMO MODE</div><div class="mode-short" id="modeShort">Sample data · no real money · approval creates no Stellar transaction</div>
+      <div class="mode-desc" id="modeDesc">Sample providers and illustrative data — <b>no real money</b>. Approving a demo payment creates <b>no Stellar transaction</b> unless you then sign on Stellar <b>testnet</b>. Historical testnet proof in History is separate, earlier evidence.</div>
     </div>
     <div class="mode-toggle" role="group" aria-label="Switch environment">
       <button type="button" id="modeDemoBtn" class="on-demo">DEMO</button>
@@ -791,15 +793,15 @@ html,body{overflow-x:clip}
     <div class="card journey-card" id="journeyCard" aria-label="Guided demo journey">
       <div class="journey-head">
         <div>
-          <div class="dash-eyebrow">Guided demo · about a minute</div>
+          <div class="dash-eyebrow">Guided demo · under three minutes</div>
           <h2>Argue with the agent. It still cannot spend past you.</h2>
-          <p class="sub m-0">Three steps, in order: ask for a service, try to break your own spending rule, then check a payment that already settled. Sample providers throughout — no real money, nothing to install.</p>
+          <p class="sub m-0">Four steps, in order: ask for a service, approve the demo payment and read its Decision Receipt, try to break your own spending rule, then check a payment that already settled on testnet. Sample providers throughout — no real money, no wallet needed, nothing to install.</p>
         </div>
         <span class="pill sample">DEMO · SAMPLE PROVIDERS</span>
       </div>
       <div class="journey-progress">
-        <b id="journeyProgress">0 of 3 done</b>
-        <div class="journey-bar" role="progressbar" aria-label="Guided demo progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="journeyBar"><i id="journeyBarFill"></i></div>
+        <b id="journeyProgress">0 of 4 done</b>
+        <div class="journey-bar" role="progressbar" aria-label="Guided demo progress" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" id="journeyBar"><i id="journeyBarFill"></i></div>
         <button class="btn ghost small-btn" type="button" id="journeyReset">Reset journey</button>
       </div>
       <ol class="journey-steps">
@@ -814,8 +816,20 @@ html,body{overflow-x:clip}
             <button class="btn" type="button" id="journeyAskBtn">Ask: transcription · $2</button>
           </div>
         </li>
-        <li class="journey-step" id="journeyStepBlocked">
+        <li class="journey-step" id="journeyStepApprove">
           <span class="journey-tick" aria-hidden="true">2</span>
+          <div class="journey-copy">
+            <b>Approve the demo payment — then read the Decision Receipt</b>
+            <p>Review the recommended sample payment. The backend checks your spending rules before anything else; approval alone creates <b>no Stellar transaction</b> and settles nothing. Then open the Decision Receipt to see why that provider won.</p>
+            <p class="journey-detail" id="journeyApproveDetail" hidden></p>
+          </div>
+          <div class="journey-actions">
+            <button class="btn" type="button" id="journeyApproveBtn">Review &amp; approve demo payment</button>
+            <button class="btn ghost small-btn" type="button" id="journeyReceiptBtn">Decision Receipt</button>
+          </div>
+        </li>
+        <li class="journey-step" id="journeyStepBlocked">
+          <span class="journey-tick" aria-hidden="true">3</span>
           <div class="journey-copy">
             <b>Try to break the rule — one blocked</b>
             <p>Attempt the $6.00 ReelCraft sample payment against your <b id="journeyMax">$2.00</b> maximum. The backend must stop it and name the exact rule. No transaction is created.</p>
@@ -827,9 +841,9 @@ html,body{overflow-x:clip}
           </div>
         </li>
         <li class="journey-step" id="journeyStepProof">
-          <span class="journey-tick" aria-hidden="true">3</span>
+          <span class="journey-tick" aria-hidden="true">4</span>
           <div class="journey-copy">
-            <b>See settled proof — one settled</b>
+            <b>Explore History — settled testnet proof</b>
             <p>Historical proof, not a payment you make now: <b>1.25 USDC settled</b> on Stellar testnet, 29 Dec 2026. Check hash <span class="mono">98b877d824…f73bfc</span> in the explorer.</p>
             <p class="journey-detail" id="journeyProofDetail" hidden></p>
           </div>
@@ -1984,8 +1998,8 @@ const state = {
      ticked as the judge completes each step in this browser
      session. The automatic first Assistant run on page load does
      not tick step 1 — only an explicit ask does. */
-  journey: { ask:false, blocked:false, proof:false,
-    askDetail:"", blockDetail:"", proofDetail:"" },
+  journey: { ask:false, approve:false, blocked:false, proof:false,
+    askDetail:"", approveDetail:"", blockDetail:"", proofDetail:"" },
   journeyAskArmed: false,
   userBalances: { usdc:null, xlm:null, note:"" },
   networkStatus: "Stellar testnet · checking…"
@@ -2019,9 +2033,11 @@ function setMode(mode, announce){
   $("modeLiveBtn").className = state.mode === "live" ? "on-live" : "";
   if (state.mode === "demo"){
     $("modeName").textContent = "DEMO MODE";
-    $("modeDesc").innerHTML = "Sample providers and illustrative data for testing and showcase. Payments here are Stellar <b>testnet</b> demo payments — real transactions, no real money.";
+    $("modeShort").textContent = "Sample data · no real money · approval creates no Stellar transaction";
+    $("modeDesc").innerHTML = "Sample providers and illustrative data — <b>no real money</b>. Approving a demo payment creates <b>no Stellar transaction</b> unless you then sign on Stellar <b>testnet</b>. Historical testnet proof in History is separate, earlier evidence.";
   } else {
     $("modeName").textContent = "LIVE MODE";
+    $("modeShort").textContent = "Real x402 services · Stellar pubnet · real USDC only after confirmation + signature";
     $("modeDesc").innerHTML = LIVE_PROVIDERS.length
       ? "Real x402 services on <b>Stellar pubnet</b>, discovered live from ASM (" + LIVE_PROVIDERS.length + " services, checked " + esc(LIVE_META.checkedAt || "just now") + "). Real prices, your rules, a verified 402 challenge, then Freighter signs the x402 authorization and the facilitator settles. Real money moves only after your explicit confirmation and wallet signature."
       : "<b>Loading live x402 services from ASM discovery…</b> Sample providers are never shown as real in Live mode.";
@@ -2038,7 +2054,7 @@ function setMode(mode, announce){
     notice($("globalNotice"), state.mode === "live" ? "warn" : "info",
       state.mode === "live"
         ? "<b>LIVE MODE.</b> Real x402 services on Stellar pubnet from ASM discovery. Prices are real USDC per call. Discovery, spending rules, approval, 402-challenge verification and Freighter authorization signing are wired; the facilitator settles only after your explicit real-money confirmation and signature. Albedo cannot sign x402 authorizations. Sample providers belong to Demo and are hidden here."
-        : "<b>DEMO MODE.</b> Sample providers, illustrative data, Stellar testnet demo payments. No real money moves.");
+        : "<b>DEMO MODE.</b> Sample providers and illustrative data. No real money moves, and approving a demo payment creates no Stellar transaction unless you sign on testnet.");
     logActivity("Environment switched", "Now in " + modeLabel() + " mode.");
     loadRules(); /* Demo shows this session's rules; Live shows global rules */
   }
@@ -2411,7 +2427,7 @@ function loadJourney(){
   try {
     const saved = JSON.parse(sessionStorage.getItem("agentpayJourney") || "null");
     if (saved && typeof saved === "object")
-      for (const k of ["ask","blocked","proof","askDetail","blockDetail","proofDetail"])
+      for (const k of ["ask","approve","blocked","proof","askDetail","approveDetail","blockDetail","proofDetail"])
         if (k in saved) state.journey[k] = saved[k];
   } catch(e){}
 }
@@ -2429,8 +2445,9 @@ function setEngineLabel(text){
 function renderJourney(){
   if (!$("journeyCard")) return;
   const steps = [["ask","journeyStepAsk","journeyAskDetail","askDetail","1"],
-    ["blocked","journeyStepBlocked","journeyBlockDetail","blockDetail","2"],
-    ["proof","journeyStepProof","journeyProofDetail","proofDetail","3"]];
+    ["approve","journeyStepApprove","journeyApproveDetail","approveDetail","2"],
+    ["blocked","journeyStepBlocked","journeyBlockDetail","blockDetail","3"],
+    ["proof","journeyStepProof","journeyProofDetail","proofDetail","4"]];
   let done = 0;
   for (const [key, liId, detailId, detailKey, num] of steps){
     const li = $(liId); if (!li) continue;
@@ -2444,16 +2461,17 @@ function renderJourney(){
       detail.textContent = state.journey[detailKey] || "";
     }
   }
-  $("journeyProgress").textContent = done + " of 3 done" +
-    (done === 3 ? " — one blocked, one settled, both checkable" : "");
+  $("journeyProgress").textContent = done + " of 4 done" +
+    (done === 4 ? " — explained, approved, blocked and settled proof, all checkable" : "");
   $("journeyBar").setAttribute("aria-valuenow", String(done));
-  $("journeyBarFill").style.width = (done / 3 * 100) + "%";
+  $("journeyBarFill").style.width = (done / 4 * 100) + "%";
   if ($("journeyMax")) $("journeyMax").textContent = money(state.rules.perTx);
   if ($("journeyEngine")) $("journeyEngine").textContent = state.engineLabel;
 }
 function completeJourneyStep(key, detail){
   state.journey[key] = true;
   if (detail) state.journey[key === "ask" ? "askDetail" :
+    key === "approve" ? "approveDetail" :
     key === "blocked" ? "blockDetail" : "proofDetail"] = detail;
   saveJourney(); renderJourney();
 }
@@ -2472,6 +2490,33 @@ $("journeyAskBtn").addEventListener("click", () => {
   goto("assistant");
   runAssistant();
 });
+$("journeyApproveBtn").addEventListener("click", () => {
+  if (state.mode !== "demo") setMode("demo", true);
+  const rec = state.lastRecommendation;
+  if (rec && rec.provider && state.lastDecision){
+    goto("assistant");
+    requestPayment(rec.provider,
+      "Guided demo: the recommended sample provider from your last comparison. Approving runs the backend spending-rule check; it creates no Stellar transaction and settles nothing without your wallet signature.");
+    return;
+  }
+  /* No comparison yet: run step 1 first, then the judge taps Review. */
+  state.journeyAskArmed = true;
+  state.pendingRequest = null;
+  $("askInput").value = "Find a transcription service for my audio file. My maximum budget is $2.";
+  goto("assistant");
+  notice($("globalNotice"), "info", "<b>Step 1 first.</b> Compare the sample providers below, then tap <b>Review payment</b> to approve the demo payment and open its Decision Receipt.");
+  runAssistant();
+});
+$("journeyReceiptBtn").addEventListener("click", () => {
+  if (state.mode !== "demo") setMode("demo", true);
+  if (state.lastDecision){
+    goto("assistant");
+    setTimeout(() => $("decisionReceipt").scrollIntoView({ behavior:"smooth", block:"start" }), 60);
+  } else {
+    goto("history");
+    setTimeout(() => { const rec = historyRecords().find(r => r.id === "AP-DEMO-09"); const d = rec && receiptForRecord(rec); if (d) showHistoryReceipt(d); }, 60);
+  }
+});
 $("journeyBlockBtn").addEventListener("click", () => {
   if (state.mode !== "demo") setMode("demo", true);
   goto("rules");
@@ -2489,8 +2534,8 @@ $("journeyExplorer").addEventListener("click", () => {
     "Done — historical proof opened in the public explorer. It settled on Stellar testnet before this session; it is not a payment you made now.");
 });
 $("journeyReset").addEventListener("click", () => {
-  state.journey = { ask:false, blocked:false, proof:false,
-    askDetail:"", blockDetail:"", proofDetail:"" };
+  state.journey = { ask:false, approve:false, blocked:false, proof:false,
+    askDetail:"", approveDetail:"", blockDetail:"", proofDetail:"" };
   state.journeyAskArmed = false;
   saveJourney(); renderJourney();
   logActivity("Guided demo reset", "Journey progress cleared for this session. No records were deleted.");
@@ -3596,7 +3641,7 @@ function renderBackendRecommendation(text, data, turn){
           "/100 · reliability " + pr.scoreComponents.reliability + "/100 · " +
           esc((pr.valueForMoney && pr.valueForMoney.label) || "") + '</span></span>' +
           '<span class="alt-figures"><b>' + money(pr.price) + ' USDC</b><br><span class="small">sample price<br>score ' + pr.score + " / 100</span></span></div>").join("") + "</div>" : "") +
-      '<div class="approve-bar"><div><b>Your approval comes next.</b><div class="small">Review runs the backend spending-rule check first. Nothing is paid until you approve and sign in Freighter.</div></div>' +
+      '<div class="approve-bar"><div><b>Your approval comes next.</b><div class="small">Review runs the backend spending-rule check first. Nothing is paid until you approve and sign in your wallet (Albedo on mobile, Freighter on desktop).</div></div>' +
       '<button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.price) + "</button></div>" +
       '<div class="row mt-14"><button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' +
       '<button class="btn ghost" id="viewProviderBtn" type="button">View provider</button>' +
@@ -3758,7 +3803,7 @@ function runAssistantLocal(providedText){
         esc(p.service) + " · turnaround " + esc(p.turnaround) + "<br>Quality " + p.quality + "/100 · reliability " + p.reliability +
         "/100 · value " + ratingBand(p.value) + '</span></span><span class="alt-figures"><b>' + money(p.price) +
         ' USDC</b><br><span class="small">sample price<br>score ' + s.total + " / 100</span></span></div>").join("") + "</div>" : "") +
-    '<div class="approve-bar"><div><b>Your approval comes next.</b><div class="small">Review runs the spending-rule check first. Nothing is paid until you approve and sign in Freighter.</div></div>' +
+    '<div class="approve-bar"><div><b>Your approval comes next.</b><div class="small">Review runs the spending-rule check first. Nothing is paid until you approve and sign in your wallet (Albedo on mobile, Freighter on desktop).</div></div>' +
       '<button class="btn" id="reviewBtn" type="button">Review payment — ' + money(best.p.price) + "</button></div>" +
     '<div class="row mt-14"><button class="btn ghost" id="trustBtn" type="button">Why should I trust this recommendation?</button>' + receiptButtonsHtml() + "</div>" +
     '<div id="trustOut"></div>' +
@@ -4668,11 +4713,14 @@ async function approvePayment(provider, amount, reason){
       headline:"Approved. Not settled yet.",
       body:"The backend checked your spending rules and passed this payment. Status: <b>" + esc(decision.status) +
         "</b>. " + esc(decision.reason) + " <b>No new transaction has been submitted or settled.</b> " +
-        "The next step is yours: review the exact transaction in Freighter and sign it, or walk away. Nothing moves until you sign.",
+        "The next step is yours: sign on testnet in Albedo (mobile) or Freighter (desktop), or walk away and read the Decision Receipt. Nothing moves until you sign.",
       remaining: decision.remainingTodayAfter,
       signable: true
     });
     bumpStat("decisions", 1);
+    if (state.mode === "demo") completeJourneyStep("approve",
+      "Done — backend spending rules passed for " + money(amount) + " to " + provider.name +
+      " (sample). Approved is not settled: no Stellar transaction was created. Open the Decision Receipt to see why this provider won.");
     logActivity("Backend approved payment", money(amount) + " to " + provider.name + " passed server rules; awaiting wallet signature, not settled.");
   } catch(e){
     if (e.body && e.body.status === "blocked"){
@@ -4752,7 +4800,16 @@ function showReceipt(provider, amount, r){
       (r.signable ? '<button class="btn" id="signBtn" type="button">' + (state.mode === "live" ? "Verify 402 + sign authorization — " : "Sign with " + (state.wallet.provider ? walletName() : "wallet (Albedo mobile / Freighter desktop)") + " — ") +
         (provider.priceLabel ? esc(provider.priceLabel) : money(amount) + " USDC") +
         (state.mode === "live" ? " (live · pubnet)" : " (demo · testnet)") + "</button>" : "") +
+      (state.lastDecision ? '<button class="btn ghost" id="modalReceiptBtn" type="button">View Decision Receipt</button>' : "") +
       '<button class="btn ghost" id="doneBtn" type="button">Done</button></div>';
+  if ($("modalReceiptBtn")) $("modalReceiptBtn").addEventListener("click", () => {
+    if (state.signInFlight) return;
+    /* Closing without signing releases any reservation via Done's path,
+       then lands on the receipt — the differentiator, one tap away. */
+    $("doneBtn").click();
+    goto("assistant");
+    setTimeout(() => $("decisionReceipt").scrollIntoView({ behavior:"smooth", block:"start" }), 120);
+  });
   $("doneBtn").addEventListener("click", async () => {
     if (state.signInFlight) return;
     if (!state.reservationSubmitted){

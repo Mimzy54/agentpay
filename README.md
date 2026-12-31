@@ -268,18 +268,22 @@ Freighter signing and Stellar payments are unchanged.
 ## Dashboard
 
 The Dashboard is the first screen and leads with the guided demo journey,
-not the balances. In Demo mode a three-step card sits at the top — **one
-blocked, one settled**: (1) one click asks for transcription inside a $2
-budget and shows the explained comparison, with the engine labelled exactly
-as the backend reports it (AI model + local decision engine when a model is
-configured, local decision engine when it is not); (2) one click attempts
-the $6.00 ReelCraft sample payment against your per-transaction maximum and
-the backend stops it, naming the exact rule that fired — if your edited
-rules allow $6, the step honestly stays unticked; (3) the historical
-1.25 USDC settled proof opens in History and the public explorer, labelled
-historical proof, not a payment you make now. Progress ticks are session
-state with a reset; the automatic first Assistant run on page load never
-ticks step 1. The journey card is hidden in Live mode.
+not the balances. In Demo mode a four-step card sits at the top, designed
+to be finished in under three minutes with no wallet: (1) one click asks
+for transcription inside a $2 budget and shows the explained comparison,
+with the engine labelled exactly as the backend reports it (AI model +
+local decision engine when a model is configured, local decision engine
+when it is not); (2) review and approve the recommended demo payment —
+the backend spending-rule gate runs first, approval alone creates no
+Stellar transaction and settles nothing, and the Decision Receipt is one
+tap from the approval result; (3) one click attempts the $6.00 ReelCraft
+sample payment against your per-transaction maximum and the backend stops
+it, naming the exact rule that fired — if your edited rules allow $6, the
+step honestly stays unticked; (4) the historical 1.25 USDC settled proof
+opens in History and the public explorer, labelled historical proof, not
+a payment you make now. Progress ticks are session state with a reset;
+the automatic first Assistant run on page load never ticks step 1. The
+journey card is hidden in Live mode.
 
 Below it, the Dashboard is a command centre. A welcome section states the
 operating mode (Demo clearly labelled), Stellar network, wallet connection
