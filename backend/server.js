@@ -557,7 +557,9 @@ async function handleAi(req, res, body, options) {
   if (['follow_up', 'trust_explanation', 'live_blocked'].includes(turn.status) ||
       (mode === 'live' && turn.status === 'no_match')) {
     return sendJson(req, res, 200, {
-      ...turn, aiConfigured: true, text: turn.reply,
+      ...turn, engine: 'ai+local',
+      engineLabel: AI_ENGINE_LABEL + ' (deterministic evidence answer)',
+      aiConfigured: true, text: turn.reply,
     }, options);
   }
 
@@ -605,6 +607,7 @@ async function handleAi(req, res, body, options) {
     if (!upstream.ok || !text) {
       return sendJson(req, res, 200, {
         ...turn,
+        engineLabel: 'AI model configured — showing decision-engine reply',
         aiConfigured: true,
         aiError: upstream.ok
           ? 'Configured AI provider returned no usable plain-text reply; showing the decision engine reply instead.'

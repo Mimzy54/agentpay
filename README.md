@@ -83,7 +83,7 @@ Run the tests:
 npm test
 ```
 
-190 automated tests pass at the final submission check (31 December 2026).
+193 automated tests pass at the final submission check (31 December 2026).
 
 The suite covers decision scoring inside budget, each spending rule blocking with its name attached, approval and auto-pay behaviour, rule validation, and the HTTP surface end to end.
 
@@ -520,7 +520,7 @@ Live Mode is discovery, spending-rule approval, real 402-challenge verification 
 
 ## Final security and QA pass (31 December 2026)
 
-190 automated tests pass (`npm test`). This pass closed three live-payment
+193 automated tests pass (`npm test`). This pass closed three live-payment
 races/gaps found by adversarial review: parallel Live approvals can no
 longer jointly break the daily limit (the catalogue fetch now happens
 before the idempotency check, so check-and-reserve is atomic); parallel

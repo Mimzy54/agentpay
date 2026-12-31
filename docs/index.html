@@ -993,14 +993,14 @@ html,body{overflow-x:clip}
     <div class="card assistant-hero">
       <div class="row between">
         <span class="dash-eyebrow">Decision assistant</span>
-        <span class="row"><span class="pill sample">SAMPLE PROVIDER DATA</span>
+        <span class="row"><span class="pill sample" id="assistantModePill">DEMO · SAMPLE PROVIDER DATA</span>
         <span class="pill" id="enginePill">Checking assistant configuration…</span></span>
       </div>
-      <h2>Tell AgentPay what you need. It will defend the choice.</h2>
-      <p class="sub">Describe the service in your own words, with a maximum budget. AgentPay reads the category, budget and constraints, compares every matching provider on the same published weights, and explains its recommendation — why this provider, what it costs, whether it is good value, and where it is weak. It asks rather than guesses when something is missing, and it never fakes AI: when no AI model is configured on the backend, it says so and uses the transparent local decision engine. Provider names, prices and ratings here are illustrative sample data, not live listings or real reviews.</p>
+      <h2 id="assistantHeading">Tell AgentPay what you need. It will defend the choice.</h2>
+      <p class="sub" id="assistantIntro"></p>
       <div class="cap-grid">
         <div class="cap"><span class="cap-no">01</span><b>Understands</b><span>Category, budget and constraints read from natural language.</span></div>
-        <div class="cap"><span class="cap-no">02</span><b>Compares</b><span>Every provider scored on published weights you can inspect.</span></div>
+        <div class="cap"><span class="cap-no">02</span><b>Compares</b><span id="assistantCompareCap">Every provider scored on published weights you can inspect.</span></div>
         <div class="cap"><span class="cap-no">03</span><b>Explains</b><span>Why it won, why it beats the alternatives, and its risks.</span></div>
         <div class="cap"><span class="cap-no">04</span><b>Stops at your rules</b><span>No payment without your approval and wallet signature.</span></div>
       </div>
@@ -1010,7 +1010,7 @@ html,body{overflow-x:clip}
       <div class="chat-thread" id="chatThread" aria-live="polite" aria-label="Conversation with the AgentPay assistant">
         <div class="msg agent"><span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/></svg></span>
           <div class="bubble"><div class="who">AgentPay</div>
-          I find services, compare providers and explain the decision before any money moves. Tell me what you need and your maximum budget — for example, “I need someone to transcribe a 30-minute audio recording. My maximum budget is $2.”</div></div>
+          <span id="assistantGreeting"></span></div></div>
       </div>
       <div class="composer">
         <label for="askInput">Your request</label>
@@ -1019,7 +1019,7 @@ html,body{overflow-x:clip}
           <button class="btn" id="askBtn" type="button">Compare providers</button>
           <span class="small">Spending rules and your approval still come before any payment.</span>
         </div>
-        <div class="example-chips" aria-label="Suggested example requests">
+        <div class="example-chips" id="exampleChips" aria-label="Suggested example requests">
           <button class="example-chip" type="button" data-example="I need someone to transcribe a 30-minute audio recording. My maximum budget is $2.">Transcribe a 30-minute recording · $2</button>
           <button class="example-chip" type="button" data-example="I need image generation with a commercial licence, budget $1.50">Image generation, commercial licence · $1.50</button>
           <button class="example-chip" type="button" data-example="Find a writing service under $3">Writing service · under $3</button>
@@ -1039,7 +1039,7 @@ html,body{overflow-x:clip}
     <section class="decision-receipt" id="decisionReceipt" aria-label="Printable decision receipt"></section>
     <div class="card mt-14">
       <h2>How the decision is weighted</h2>
-      <p class="sub">Every provider is scored out of 100 with the same weights, so you can see exactly what the Assistant values — and argue with it. Price is scored against your stated budget; the other factors come from the provider record (sample data in this demo).</p>
+      <p class="sub" id="weightsIntro"></p>
       <div class="weights" id="weights"></div>
     </div>
 
@@ -2023,6 +2023,54 @@ const shortAddr = a => a.slice(0,6) + "…" + a.slice(-4);
 let LIVE_PROVIDERS = []; /* real x402 services from backend discovery */
 let LIVE_META = { status:"loading", checkedAt:null, source:null, error:null };
 function modeLabel(){ return state.mode === "live" ? "LIVE" : "DEMO"; }
+
+const DEMO_EXAMPLES=[
+ ["I need someone to transcribe a 30-minute audio recording. My maximum budget is $2.","Transcribe a 30-minute recording · $2"],
+ ["I need image generation with a commercial licence, budget $1.50","Image generation, commercial licence · $1.50"],
+ ["Find a writing service under $3","Writing service · under $3"],
+ ["Transcribe my audio with timestamps, urgent. My maximum budget is $2.","Urgent transcription with timestamps · $2"]];
+const LIVE_EXAMPLES=[
+ ["Check DEX depth for XLM/USDC. My maximum budget is $0.01.","DEX depth · $0.01"],
+ ["Get a path quote for swapping XLM to USDC. My maximum budget is $0.01.","Path quote · $0.01"],
+ ["Check issuer risk for a Stellar asset. My maximum budget is $0.01.","Issuer risk · $0.01"],
+ ["Check seller quality before I pay a Stellar seller. My maximum budget is $0.01.","Seller quality · $0.01"],
+ ["Ping the x402 payment service to verify it is live. My maximum budget is $0.01.","x402 ping · $0.01"]];
+function renderAssistantMode(){
+  const live=state.mode==="live";
+  const pill=$("assistantModePill");
+  if(pill){ pill.textContent=live?"LIVE · REAL X402 SERVICES":"DEMO · SAMPLE PROVIDER DATA";
+    pill.className="pill "+(live?"ok":"sample"); }
+  if($("assistantHeading")) $("assistantHeading").textContent=live
+    ?"Ask for a live Stellar service. AgentPay will defend the choice."
+    :"Tell AgentPay what you need. It will defend the choice.";
+  if($("assistantIntro")) $("assistantIntro").innerHTML=live
+    ?"Live Mode currently offers <b>five verified ASM x402 services</b> on Stellar pubnet: DEX depth, path quote, issuer risk, seller quality and an x402 payment ping (0.001–0.005 USDC per call). AgentPay compares them on fit (70%) and real price (30%) — no quality ratings are invented — checks your spending rules, verifies the real 402 challenge, and stops for your explicit confirmation and Freighter signature before any real USDC moves. Services outside this catalogue, such as transcription or image generation, are not available in Live Mode today; Demo Mode covers those with labelled sample providers."
+    :"Describe the service in your own words, with a maximum budget. AgentPay reads the category, budget and constraints, compares every matching sample provider on the same published weights, and explains its recommendation — why this provider, what it costs, whether it is good value, and where it is weak. Provider names, prices and ratings in Demo Mode are illustrative sample data, not live listings or real reviews, and no real money moves.";
+  if($("assistantCompareCap")) $("assistantCompareCap").textContent=live
+    ?"Live services scored on fit (70%) and real price (30%). No invented ratings."
+    :"Every provider scored on published weights you can inspect.";
+  if($("assistantGreeting")) $("assistantGreeting").textContent=live
+    ?"I compare the five verified live Stellar x402 services and explain the decision before any money moves. Try: \u201cCheck DEX depth for XLM/USDC. My maximum budget is $0.01.\u201d"
+    :"I find services, compare providers and explain the decision before any money moves. Tell me what you need and your maximum budget — for example, \u201cI need someone to transcribe a 30-minute audio recording. My maximum budget is $2.\u201d";
+  if($("weightsIntro")) $("weightsIntro").textContent=live
+    ?"Live services are scored out of 100 on fit (70%) and real price (30%) from retrieved discovery data. ASM publishes no quality or reliability ratings, so AgentPay invents none."
+    :"Every sample provider is scored out of 100 with the same weights, so you can see exactly what the Assistant values — and argue with it. Price is scored against your stated budget; the other factors come from the sample provider record.";
+  const chips=$("exampleChips");
+  if(chips){
+    chips.innerHTML=(live?LIVE_EXAMPLES:DEMO_EXAMPLES).map(e=>
+      '<button class="example-chip" type="button" data-example="'+esc(e[0])+'">'+esc(e[1])+"</button>").join("");
+    chips.querySelectorAll("[data-example]").forEach(b=>b.addEventListener("click",()=>{
+      $("askInput").value=b.dataset.example; $("askInput").focus();
+    }));
+  }
+  const input=$("askInput");
+  if(input){
+    const demoDefault="Find a transcription service for my audio file. My maximum budget is $2.";
+    const liveDefault="Check DEX depth for XLM/USDC. My maximum budget is $0.01.";
+    if(live && (input.value===demoDefault || !input.value.trim())) input.value=liveDefault;
+    if(!live && input.value===liveDefault) input.value=demoDefault;
+  }
+}
 function setMode(mode, announce){
   state.mode = mode === "live" ? "live" : "demo";
   document.body.dataset.mode = state.mode;
@@ -2042,6 +2090,7 @@ function setMode(mode, announce){
       ? "Real x402 services on <b>Stellar pubnet</b>, discovered live from ASM (" + LIVE_PROVIDERS.length + " services, checked " + esc(LIVE_META.checkedAt || "just now") + "). Real prices, your rules, a verified 402 challenge, then Freighter signs the x402 authorization and the facilitator settles. Real money moves only after your explicit confirmation and wallet signature."
       : "<b>Loading live x402 services from ASM discovery…</b> Sample providers are never shown as real in Live mode.";
   }
+  renderAssistantMode();
   renderMarket();
   renderWallet();
   if (state.wallet.connected) loadUserBalances();

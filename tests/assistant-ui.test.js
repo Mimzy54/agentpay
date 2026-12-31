@@ -10,10 +10,14 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'index.html'), '
 const assistant = html.slice(html.indexOf('id="v-assistant"'), html.indexOf('id="v-market"'));
 
 test('assistant welcome explains a decision assistant, not a chatbot', () => {
-  for (const t of ['Decision assistant', 'Tell AgentPay what you need. It will defend the choice.',
-    'Understands', 'Compares', 'Explains', 'Stops at your rules',
-    'never fakes AI', 'illustrative sample data'])
+  for (const t of ['Decision assistant', 'Understands', 'Compares', 'Explains', 'Stops at your rules'])
     assert.ok(assistant.includes(t), t);
+  // Mode-specific copy is rendered by renderAssistantMode().
+  for (const t of ['Tell AgentPay what you need. It will defend the choice.',
+    'Ask for a live Stellar service. AgentPay will defend the choice.',
+    'illustrative sample data', 'five verified ASM x402 services',
+    'LIVE · REAL X402 SERVICES', 'DEMO · SAMPLE PROVIDER DATA'])
+    assert.ok(html.includes(t), t);
 });
 
 test('clean chat interface with suggested example requests', () => {
