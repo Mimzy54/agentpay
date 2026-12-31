@@ -253,6 +253,13 @@ function followUpExplanation(intent, recommendation, requestText = '') {
 }
 
 function liveNoMatchReply(parsed, catalogue, recommendation) {
+  const matched = ((recommendation && recommendation.providers) || [])
+    .find((x) => x.relevance > 0 && x.withinBudget === false);
+  if (matched && parsed.budget !== null && parsed.budget !== undefined) {
+    return `${matched.name} matches your request, but it costs ${matched.priceLabel} per call, ` +
+      `which is over your ${formatMoney(parsed.budget)} budget. I will not recommend it or send it to signing. ` +
+      `Raise the budget to at least ${matched.priceLabel} if you want that service, or choose a cheaper live service.`;
+  }
   const providers = (catalogue && catalogue.providers) || [];
   const names = providers.map((x) => `${x.name} (${x.priceLabel} per call)`).join(', ');
   const wanted = parsed.category ? parsed.category.toLowerCase().replace(/^ai /, '') : null;
