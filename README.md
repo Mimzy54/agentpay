@@ -464,7 +464,7 @@ with the extension; headless QA cannot exercise that popup.
 
 - **Sample providers.** The catalogue in `backend/catalogue.js` is illustrative demo data — prices, quality and reliability scores, availability. They are labelled as samples in every response. Live provider integrations are the next step, not a hidden feature.
 - **One catalogue, one scoring model.** `backend/catalogue.js` is the single source of truth: the decision engine scores it, approval validation checks against it, default approved-provider rules derive from it, and `GET /api/catalogue` serves it. The frontend's embedded fallback snapshot is generated from it (`node scripts/generate-frontend-catalogue.js`) and a drift test fails if the two disagree. Backend and frontend fallback use identical factors, weights (price value 30%, quality 25%, reliability 20%, availability 15%, fit 10%) and formulas, parity-tested, so a provider scores the same locally and server-side for the same budget and request. Every category compares at least three sample providers. Compatibility, security and value are display fields from the sample record; they inform the reader and the Best Value badge, not the decision score.
-- **Testnet only.** No mainnet and no real money. The proof payments above are genuine Stellar testnet transactions, which means they prove the flow and carry no monetary value.
+- **Demo is testnet; Live is pubnet.** Demo proof payments are genuine Stellar testnet transactions with no monetary value. Live Mode discovers real ASM x402 services on Stellar pubnet and can settle a real USDC payment only after explicit real-money confirmation and a Freighter wallet signature; no pubnet payment is claimed until Horizon confirms one.
 - **In-memory state.** Global rules, reservations, idempotency records and rate-limit counters live in the backend process and reset on restart or serverless cold start, so a reservation made on one Vercel instance may not be releasable from another (it expires on its own in 15 minutes). Demo rules are carried in the signed token described above and survive across instances for 24 hours when `ADMIN_TOKEN` is set; without it they are per-instance memory like the rest. Demo sessions are per-browser, capped and expiring, not per-user accounts. The persistence path is a small database (SQLite for a single instance, Postgres beyond that) holding rules, reservations with expiry, and idempotency keys with their decisions, plus per-user identity in front of the admin token. Until then this is a testnet demo backend, and it says so.
 - **Admin token is a shared secret, not user auth.** It protects global rule changes for a demo deployment; Demo-session ids are opaque browser identifiers, not identity. Real users need real accounts and per-user rules before real money.
 - **Approval is not settlement.** The backend can refuse a payment or clear it for signing. Only a wallet signature plus Horizon confirmation makes it real, and the API says so in every response.
@@ -497,3 +497,30 @@ MIT — see [LICENSE](LICENSE). Built by Miracle Chukwu.
 ## Critical stability pass (31 December 2026)
 
 Live Mode is discovery, spending-rule approval, real 402-challenge verification and Freighter authorization signing; settlement happens only after explicit real-money confirmation and wallet signature, and is verified on Horizon. Albedo cannot sign x402 authorizations. The admin-token and backend-address controls are operator-only (`?operator=1`) and hidden from the normal judge view. Safe backend reads time out instead of hanging and retry once for a cold start; payment submissions are not automatically retried. Approval and signing controls are guarded against duplicate taps and modal-close races, backend refusals are not misreported as unreachable, and failed approvals do not count as spending.
+
+## Final security and QA pass (31 December 2026)
+
+190 automated tests pass (`npm test`). This pass closed three live-payment
+races/gaps found by adversarial review: parallel Live approvals can no
+longer jointly break the daily limit (the catalogue fetch now happens
+before the idempotency check, so check-and-reserve is atomic); parallel
+`/api/live/pay` retries with one idempotency key forward upstream exactly
+once, the key is bound to the exact provider and payload (a different
+payload under the same key is a 409 conflict), and upstream calls time
+out with an honest unconfirmed-outcome message instead of hanging; and
+the discovery manifest can no longer aim the backend challenge/pay proxy
+at a foreign or non-HTTPS host (SSRF guard: endpoints must share the
+discovery origin, methods limited to GET/POST). Browser QA at 360px,
+768px and 1440px showed no horizontal overflow and no page errors across
+all five sections; the Demo journey, Decision Receipt and Live discovery
+(5 real services) were exercised end to end locally.
+
+Assistant conversation context was repaired in the same pass: follow-ups
+such as "Why did you choose that provider?", alternatives, risks and
+price now answer from the previous recommendation instead of asking for
+the service and budget again, refinements keep the previous category and
+budget, and a Live request for a service the live catalogue does not
+offer (for example transcription) now says so plainly, lists the five
+real live services, states that the budget is not the problem, and
+offers Demo Mode sample providers instead. Deterministic evidence
+answers are no longer rephrased by the configured AI model.

@@ -79,6 +79,7 @@ function mapLiveCatalogue(manifest, health, checkedAt = new Date().toISOString()
     throw new Error('Discovery manifest does not name a valid USDC contract.');
   }
   const decimals = Number.isInteger(asset.decimals) ? asset.decimals : 7;
+  if (decimals < 0 || decimals > 7) throw new Error('Discovery manifest USDC decimals are out of range.');
   if (!Array.isArray(manifest.resources) || !manifest.resources.length) {
     throw new Error('Discovery manifest lists no paid resources.');
   }
@@ -93,12 +94,24 @@ function mapLiveCatalogue(manifest, health, checkedAt = new Date().toISOString()
   const facilitator = manifest.facilitator || health.facilitator || null;
 
   const providers = [];
+  const seenIds = new Set();
   for (const resource of manifest.resources) {
     const url = resource && resource.resource;
     const accepts = resource && Array.isArray(resource.accepts) ? resource.accepts[0] : null;
     if (!url || !accepts) continue;
     let path;
-    try { path = new URL(url).pathname; } catch (e) { continue; }
+    try {
+      const endpointUrl = new URL(url);
+      const discoveryUrl = new URL(LIVE_DISCOVERY_URL);
+      // The backend proxies challenge/pay calls to these endpoints, so a
+      // manifest must never be able to aim that proxy at another host
+      // (SSRF) or a non-HTTPS target. Only the discovery origin is trusted.
+      if (endpointUrl.protocol !== 'https:' ||
+          endpointUrl.origin !== discoveryUrl.origin) continue;
+      path = endpointUrl.pathname;
+    } catch (e) { continue; }
+    const method = String(resource.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'POST') continue;
     if (accepts.scheme !== 'exact' || accepts.network !== LIVE_NETWORK) continue;
     if (accepts.asset !== asset.contract) continue;
     if (!isStellarAddress(accepts.payTo)) continue;
@@ -106,8 +119,11 @@ function mapLiveCatalogue(manifest, health, checkedAt = new Date().toISOString()
     const amountAtomic = String(accepts.amount);
     const price = Number(amountAtomic) / 10 ** decimals;
     if (!(price > 0)) continue;
+    const providerId = 'asm-' + path.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+    if (seenIds.has(providerId)) continue;
+    seenIds.add(providerId);
     providers.push({
-      id: 'asm-' + path.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase(),
+      id: providerId,
       name: NAME_BY_PATH[path] || ('ASM ' + titleFromPath(path)),
       service: String(resource.description || titleFromPath(path)).replace(/\.$/, ''),
       category: CATEGORY_BY_PATH[path] || 'data',
@@ -122,7 +138,7 @@ function mapLiveCatalogue(manifest, health, checkedAt = new Date().toISOString()
       networkLabel: 'Stellar pubnet (mainnet)',
       scheme: 'exact',
       endpoint: url,
-      method: resource.method || 'GET',
+      method,
       recipient: accepts.payTo,
       payTo: accepts.payTo,
       assetContract: asset.contract,

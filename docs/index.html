@@ -3402,7 +3402,7 @@ async function runAssistant(){
   // Follow-up to a clarifying question: merge the answer with the
   // original request instead of making the user retype everything.
   let text = rawText;
-  if (state.pendingRequest){
+  if (state.pendingRequest && !/why|alternative|cheaper|risk|disadvantage|trade|how much|next step/i.test(rawText)){
     const p = parseRequest(rawText);
     if (!p.category || p.budget === null) text = state.pendingRequest + " " + rawText;
   }
@@ -3413,14 +3413,17 @@ async function runAssistant(){
     thinkingEvaluating();
     const turn = await api("/api/ai", { method:"POST", body: JSON.stringify({
       request: text, mode: state.mode,
-      context: state.lastTurn && state.lastTurn.recommendation
-        ? { recommendation: state.lastTurn.recommendation } : null
+      context: state.assistantContext || null
     }) });
     state.backend.connected = true;
     state.backend.aiConfigured = Boolean(turn.aiConfigured); state.backend.aiKnown = true;
     setEngineLabel(turn.engineLabel || "Local decision engine");
     renderBackend();
     state.lastTurn = turn;
+    if (turn.recommendation && turn.recommendation.recommended){
+      state.assistantContext = { recommendation: turn.recommendation,
+        parsed: turn.parsed || null, request: text };
+    }
     if (turn.status === "needs_clarification"){
       thinkingDone();
       chatMessage("agent", turn.reply);
@@ -3441,11 +3444,11 @@ async function runAssistant(){
       logActivity("Live recommendation blocked", "Live discovery unavailable; sample data not shown as real.");
       return;
     }
-    if (turn.status === "trust_explanation"){
+    if (turn.status === "trust_explanation" || turn.status === "follow_up"){
       thinkingDone();
       chatMessage("agent", turn.reply);
       notice($("parsed"), "info", "<b>" + esc(turn.engineLabel) + ".</b> " + esc(turn.reply));
-      logActivity("Trust explanation", "Answered from decision-engine evidence.");
+      logActivity(turn.status === "follow_up" ? "Assistant follow-up" : "Trust explanation", "Answered from decision-engine evidence.");
       return;
     }
     if (turn.recommendation){
@@ -3717,6 +3720,18 @@ function renderBackendRecommendation(text, data, turn){
 
 function runAssistantLocal(providedText){
   const text = (providedText || $("askInput").value).trim();
+  if (/why (did you|do you).*(choose|chose|pick|select|recommend)|why (that|this) (provider|one)|alternative|cheaper|risk|disadvantage|trade.?off|how much|next step/i.test(text)
+      && state.lastDecision && state.lastDecision.recommended){
+    const d = state.lastDecision, b = d.recommended;
+    const reply = "I chose " + b.name + " at " + money(b.price) +
+      (typeof b.score === "number" ? ", scoring " + b.score + "/100 on the published weights" : "") +
+      ". " + (d.explanation || "") +
+      (d.tradeoffs ? " Accepted trade-offs: " + d.tradeoffs : "") +
+      " (Local decision engine — backend unreachable; answered from the previous recommendation in this conversation.)";
+    chatMessage("agent", reply);
+    notice($("parsed"), "info", "<b>Local decision engine — backend unreachable.</b> " + esc(reply));
+    return;
+  }
   const { category, budget } = parseRequest(text);
   if (!category || budget === null){
     state.pendingRequest = text;

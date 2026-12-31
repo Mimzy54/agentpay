@@ -172,7 +172,7 @@ test('backend live proxy: challenge forwarded, mismatch refused, pay idempotent'
         amount: '99999', asset: CONTRACT },
       payload: { transaction: 'AAAA' } })).toString('base64');
     const bad = await fetch(base + '/api/live/pay', { method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'k-bad' },
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'k-bad-1234' },
       body: JSON.stringify({ providerId: 'asm-hello', paymentSignature: badSig }) });
     assert.equal(bad.status, 400);
     assert.equal(paidCalls, 0);
@@ -182,7 +182,7 @@ test('backend live proxy: challenge forwarded, mismatch refused, pay idempotent'
       payload: { transaction: 'AAAA' } })).toString('base64');
     for (let i = 0; i < 2; i++) {
       const res = await fetch(base + '/api/live/pay', { method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'k-good' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'k-good-1234' },
         body: JSON.stringify({ providerId: 'asm-hello', paymentSignature: goodSig }) });
       assert.equal(res.status, 200);
     }

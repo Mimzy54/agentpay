@@ -78,6 +78,8 @@ const {
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_DEMO_SESSIONS = 1000;
+const MAX_LIVE_PAY_KEYS = 1000;
+const LIVE_UPSTREAM_TIMEOUT_MS = 15_000;
 const DEMO_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const RESERVATION_TTL_MS = 15 * 60 * 1000;
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
@@ -434,6 +436,16 @@ function clientKey(req, options) {
   return (req.socket && req.socket.remoteAddress) || 'unknown';
 }
 
+async function fetchLiveUpstream(fetchImpl, url, init = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), LIVE_UPSTREAM_TIMEOUT_MS);
+  try {
+    return await fetchImpl(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function healthBody(state, options) {
   const summary = reservationSummary(state);
   return {
@@ -537,6 +549,16 @@ async function handleAi(req, res, body, options) {
 
   if (!process.env.AI_API_KEY) {
     return sendJson(req, res, 200, { ...turn, aiConfigured: false, text: turn.reply }, options);
+  }
+  // Deterministic answers (follow-ups, trust, live no-match/blocked) are
+  // evidence statements, not prose to rephrase: a model rewording them
+  // produced generic replies (e.g. suggesting a bigger budget when the
+  // live catalogue simply has no such service). Return them as written.
+  if (['follow_up', 'trust_explanation', 'live_blocked'].includes(turn.status) ||
+      (mode === 'live' && turn.status === 'no_match')) {
+    return sendJson(req, res, 200, {
+      ...turn, aiConfigured: true, text: turn.reply,
+    }, options);
   }
 
   const url = process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions';
@@ -722,6 +744,13 @@ function createHandler(state = createState(), options = {}) {
 
 
       if ((path === '/api/live/challenge' || path === '/api/live/pay') && req.method === 'POST') {
+        const limited = rateCheck('approve', clientKey(req, options), limits.approve);
+        if (!limited.allowed) {
+          return sendJson(req, res, 429, {
+            error: 'rate_limited',
+            message: 'Too many live payment attempts. Wait a moment and try again.',
+          }, options, { 'Retry-After': String(limited.retryAfterSeconds) });
+        }
         // Server-side proxy for the x402 challenge + paid retry: the ASM
         // endpoints send no CORS headers, so a browser cannot read their
         // 402/PAYMENT-RESPONSE headers directly. The backend only ever
@@ -739,7 +768,18 @@ function createHandler(state = createState(), options = {}) {
         }
         const fetchImpl = options.liveFetchImpl || fetch;
         if (path === '/api/live/challenge') {
-          const upstream = await fetchImpl(provider.endpoint, { method: provider.method || 'GET' });
+          let upstream;
+          try {
+            upstream = await fetchLiveUpstream(fetchImpl, provider.endpoint,
+              { method: provider.method || 'GET' });
+          } catch (err) {
+            return sendJson(req, res, 502, {
+              error: 'live_upstream_unavailable',
+              message: err && err.name === 'AbortError'
+                ? 'The live provider did not answer in time. Nothing was signed or paid; try again.'
+                : 'The live provider could not be reached. Nothing was signed or paid; try again.',
+            }, options);
+          }
           return sendJson(req, res, 200, {
             providerId: provider.id,
             upstreamStatus: upstream.status,
@@ -747,14 +787,11 @@ function createHandler(state = createState(), options = {}) {
           }, options);
         }
         const idem = String(req.headers['idempotency-key'] || '');
-        if (!idem) {
+        if (!validIdempotencyKey(idem)) {
           return sendJson(req, res, 400, {
             error: 'idempotency_key_required',
-            message: 'Live payment submission requires an Idempotency-Key header so a retry cannot pay twice.',
+            message: 'Live payment submission requires an Idempotency-Key header (8-128 characters) so a retry cannot pay twice.',
           }, options);
-        }
-        if (state.livePayKeys.has(idem)) {
-          return sendJson(req, res, 200, state.livePayKeys.get(idem), options);
         }
         let payload;
         try {
@@ -774,19 +811,74 @@ function createHandler(state = createState(), options = {}) {
             message: 'The signed payment payload does not match the verified catalogue terms for this provider. It was not forwarded and nothing was paid.',
           }, options);
         }
-        const upstream = await fetchImpl(provider.endpoint, {
-          method: provider.method || 'GET',
-          headers: { 'PAYMENT-SIGNATURE': String(body.paymentSignature) },
-        });
-        const upstreamBody = await upstream.json().catch(() => null);
-        const result = {
+        // Bind the key to this exact provider+payload, and register the
+        // in-flight forward synchronously before awaiting upstream, so a
+        // parallel retry with the same key joins the original attempt
+        // instead of forwarding (and potentially paying) twice. The same
+        // key with different content is a conflict, never a replay of an
+        // unrelated result.
+        const fingerprint = payloadFingerprint({
           providerId: provider.id,
-          upstreamStatus: upstream.status,
-          paymentResponse: upstream.headers.get('payment-response'),
-          body: upstreamBody,
-        };
-        state.livePayKeys.set(idem, result);
-        return sendJson(req, res, 200, result, options);
+          paymentSignature: String(body.paymentSignature),
+        });
+        if (!state.livePayKeys) state.livePayKeys = new Map();
+        for (const [key, entry] of state.livePayKeys) {
+          if (Date.now() - entry.createdAt > IDEMPOTENCY_TTL_MS) {
+            state.livePayKeys.delete(key);
+          }
+        }
+        const priorLive = state.livePayKeys.get(idem);
+        if (priorLive) {
+          if (priorLive.fingerprint !== fingerprint) {
+            return sendJson(req, res, 409, {
+              error: 'idempotency_conflict',
+              message: 'That idempotency key was already used for a different live payment. It was not forwarded; use a fresh key for a new payment.',
+            }, options);
+          }
+          const replay = await priorLive.promise;
+          return sendJson(req, res, replay.status, replay.body, options);
+        }
+        while (state.livePayKeys.size >= MAX_LIVE_PAY_KEYS) {
+          state.livePayKeys.delete(state.livePayKeys.keys().next().value);
+        }
+        const forward = (async () => {
+          try {
+            const upstream = await fetchLiveUpstream(fetchImpl, provider.endpoint, {
+              method: provider.method || 'GET',
+              headers: { 'PAYMENT-SIGNATURE': String(body.paymentSignature) },
+            });
+            const upstreamBody = await upstream.json().catch(() => null);
+            return {
+              status: 200,
+              body: {
+                providerId: provider.id,
+                upstreamStatus: upstream.status,
+                paymentResponse: upstream.headers.get('payment-response'),
+                body: upstreamBody,
+              },
+            };
+          } catch (err) {
+            // Outcome unknown: the facilitator may or may not have
+            // settled. Cache this answer under the key so a retry does
+            // not forward the signed payload a second time, and say so.
+            return {
+              status: 502,
+              body: {
+                error: 'live_upstream_unavailable',
+                message: 'The live provider did not confirm the outcome in time. Do not sign again: check the transaction on Horizon/explorer first, because settlement is unconfirmed, not proven failed.',
+                providerId: provider.id,
+                upstreamStatus: null,
+                paymentResponse: null,
+                body: null,
+              },
+            };
+          }
+        })();
+        state.livePayKeys.set(idem, {
+          fingerprint, promise: forward, createdAt: Date.now(),
+        });
+        const settled = await forward;
+        return sendJson(req, res, settled.status, settled.body, options);
       }
 
       if (path === '/api/catalogue' && req.method === 'GET') {
@@ -1019,8 +1111,13 @@ function createHandler(state = createState(), options = {}) {
           }, options);
         }
 
-        // From here to the reservation there is no await: in Node's single
-        // thread, check-and-reserve is atomic against parallel approvals.
+        // Fetch the live catalogue before the idempotency check: from the
+        // check to the reservation there must be no await, or parallel
+        // live approvals could both pass and jointly break the daily
+        // limit / double-reserve under one key.
+        const liveProviders = body.mode === 'live'
+          ? (await getLiveCatalogue({ fetchImpl: options.liveFetchImpl })).providers
+          : [];
         sweepState(scope);
         const fingerprint = payloadFingerprint({
           amount: body.amount ?? null,
@@ -1072,9 +1169,6 @@ function createHandler(state = createState(), options = {}) {
           return sendJson(req, res, status, decision, options);
         };
 
-        const liveProviders = body.mode === 'live'
-          ? (await getLiveCatalogue({ fetchImpl: options.liveFetchImpl })).providers
-          : [];
         const validated = validatePaymentPayload(body, liveProviders);
         if (!validated.ok) {
           return record(validated.status, {

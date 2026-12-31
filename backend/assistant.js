@@ -152,6 +152,94 @@ function trustExplanation(recommendation) {
   return parts.join(' ');
 }
 
+
+function followUpIntent(text) {
+  const t = String(text || '').toLowerCase();
+  if (/why (did you|do you|was|is).*(choose|chose|chosen|pick|picked|select|selected|recommend)|why (that|this) (provider|one|service)|explain (that|this|the) (choice|recommendation|decision)/.test(t)) return 'why';
+  if (/alternative|other option|second (choice|best)|runner.?up|what else|anything cheaper/.test(t)) return 'alternatives';
+  if (/what.*(risk|disadvantage|trade.?off|downside|weakness)|risks? (of|with) (that|this|it)|disadvantages? of/.test(t)) return 'risk';
+  if (/how much|what.*(cost|price|charge)|price of (that|this|it)/.test(t)) return 'price';
+  if (/next step|how do i (pay|approve|proceed)|what happens next|proceed/.test(t)) return 'next';
+  return null;
+}
+
+function asText(v) {
+  if (Array.isArray(v)) return v.filter(Boolean).join(' ');
+  return typeof v === 'string' ? v : '';
+}
+
+/** Answer a follow-up from the previous recommendation in context.
+ *  Only recorded evidence is used; nothing is invented. */
+function followUpExplanation(intent, recommendation) {
+  const best = recommendation && recommendation.recommended;
+  if (!best) {
+    return 'I do not have a previous recommendation in this conversation to explain yet. ' +
+      'Tell me the service you need and your maximum budget, and I will compare providers first — then I can explain exactly why the winner won.';
+  }
+  const providers = recommendation.providers || [];
+  const runner = providers.find((x) => x.id !== best.id && x.eligible !== false) ||
+    providers.find((x) => x.id !== best.id);
+  const price = best.priceLabel || ('$' + Number(best.price).toFixed(2));
+  if (intent === 'alternatives') {
+    const alts = providers.filter((x) => x.id !== best.id).slice(0, 3);
+    if (!alts.length) return `${best.name} was the only provider evaluated, so there is no alternative to compare against.`;
+    return 'The alternatives considered were: ' + alts.map((a) =>
+      `${a.name} at ${a.priceLabel || ('$' + Number(a.price).toFixed(2))}` +
+      (typeof a.score === 'number' ? `, scoring ${a.score}/100` : '') +
+      (a.rejectedReason ? ` — ${a.rejectedReason}` : '')).join('; ') +
+      `. ${best.name} stayed ahead on the published scoring for your request and budget.`;
+  }
+  if (intent === 'risk') {
+    return `For ${best.name}, the recorded disadvantages are: ${asText(best.disadvantages) || 'none recorded'}` +
+      (best.risk ? ` Risk: ${best.risk}` : '') +
+      ' Those trade-offs were part of the decision, not hidden after it.';
+  }
+  if (intent === 'price') {
+    return `${best.name} costs ${price}${best.unit ? ' ' + best.unit : ''}` +
+      (recommendation.budget ? `, inside your $${Number(recommendation.budget).toFixed(2)} maximum budget.` : '.') +
+      ' Nothing is paid until you approve and sign in your wallet.';
+  }
+  if (intent === 'next') {
+    return `Next, review the payment for ${best.name} at ${price}. AgentPay checks your spending rules on the backend first; ` +
+      'if they pass, you sign in your own wallet. Approval alone never settles a payment.';
+  }
+  // why
+  const parts = [`I chose ${best.name} at ${price} for your previous request.`];
+  const why = asText(best.why);
+  if (why) parts.push(why);
+  if (typeof best.score === 'number') {
+    parts.push(`It scored ${best.score}/100` +
+      (best.scoreBasis ? ` (${best.scoreBasis})` : ' on the published weights (price value 30%, quality 25%, reliability 20%, availability 15%, fit 10%)') + '.');
+  }
+  if (runner) {
+    parts.push(`The runner-up was ${runner.name} at ${runner.priceLabel || ('$' + Number(runner.price).toFixed(2))}` +
+      (typeof runner.score === 'number' ? `, scoring ${runner.score}/100` : '') +
+      (runner.rejectedReason ? ` — ${runner.rejectedReason}` : '') + '.');
+  }
+  const adv = asText(best.advantages);
+  if (adv && adv !== why) parts.push('Advantages: ' + adv);
+  const dis = asText(best.disadvantages);
+  if (dis) parts.push('Accepted trade-offs: ' + dis);
+  return parts.join(' ');
+}
+
+function liveNoMatchReply(parsed, catalogue, recommendation) {
+  const providers = (catalogue && catalogue.providers) || [];
+  const names = providers.map((x) => `${x.name} (${x.priceLabel} per call)`).join(', ');
+  const wanted = parsed.category ? parsed.category.toLowerCase().replace(/^ai /, '') : null;
+  const budgetNote = parsed.budget !== null && parsed.budget !== undefined
+    ? ` Your $${Number(parsed.budget).toFixed(2)} budget is not the problem — every live service costs far less than that, so relaxing the budget would not help.`
+    : '';
+  return (wanted
+    ? `There is no ${wanted} service in Live Mode right now. `
+    : 'No live service matches that request. ') +
+    'The current live catalogue (ASM Stellar x402, Stellar pubnet) only offers: ' + names + '.' +
+    budgetNote +
+    (wanted
+      ? ` For ${wanted}, switch to Demo Mode to compare the labelled sample ${wanted} providers on Stellar testnet, or ask Live Mode for one of the services above — for example DEX depth, a path quote, issuer risk, seller quality, or the x402 ping.`
+      : ' Ask for one of those by name, or switch to Demo Mode for the labelled sample catalogue.');
+}
+
 /**
  * assist({ request, mode, context })
  * -> structured assistant turn. Status is one of:
@@ -160,6 +248,22 @@ function trustExplanation(recommendation) {
  */
 function assist({ request = '', mode = 'demo', context = null, liveCatalogue = null } = {}) {
   const text = String(request || '').trim();
+  const previousRecommendation =
+    context && typeof context === 'object' ? context.recommendation : null;
+
+  const intent = followUpIntent(text);
+  const looksLikeNewRequest = Boolean(parseRequest(text).category) &&
+    !/that|this|it\b|previous|recommendation/.test(text.toLowerCase());
+  if (intent && !looksLikeNewRequest) {
+    return {
+      status: 'follow_up',
+      engine: 'local',
+      engineLabel: LOCAL_ENGINE_LABEL,
+      reply: followUpExplanation(intent, previousRecommendation),
+      parsed: parseRequest(text),
+      recommendation: previousRecommendation || null,
+    };
+  }
 
   if (isTrustQuestion(text)) {
     const previous =
@@ -200,13 +304,32 @@ function assist({ request = '', mode = 'demo', context = null, liveCatalogue = n
       status: recommendation.recommended ? 'recommendation' : 'no_match',
       engine: 'local',
       engineLabel: LOCAL_ENGINE_LABEL,
-      reply: recommendation.explanation + budgetNote,
+      reply: recommendation.recommended
+        ? recommendation.explanation + budgetNote
+        : liveNoMatchReply(parsedLive, liveCatalogue, recommendation),
       parsed: parsedLive,
       recommendation,
     };
   }
 
   const parsed = parseRequest(text);
+  // Conversational carry-over: a refinement ("under $1 instead",
+  // "with timestamps", "make it faster") keeps the previous category
+  // and budget instead of restarting the conversation from zero.
+  const prevParsed = context && typeof context === 'object' ? context.parsed : null;
+  let carriedNote = '';
+  if (prevParsed && typeof prevParsed === 'object') {
+    if (!parsed.category && prevParsed.category) {
+      parsed.category = prevParsed.category;
+      carriedNote = `Keeping your previous request for ${String(prevParsed.category).toLowerCase()}. `;
+    }
+    if (parsed.budget === null && typeof prevParsed.budget === 'number') {
+      parsed.budget = prevParsed.budget;
+    }
+    if (prevParsed.constraints && typeof prevParsed.constraints === 'object') {
+      parsed.constraints = { ...prevParsed.constraints, ...parsed.constraints };
+    }
+  }
   const questions = [];
   if (!parsed.category) {
     questions.push(
@@ -251,7 +374,7 @@ function assist({ request = '', mode = 'demo', context = null, liveCatalogue = n
     status: recommendation.recommended ? 'recommendation' : 'no_match',
     engine: 'local',
     engineLabel: LOCAL_ENGINE_LABEL,
-    reply: understood + recommendation.explanation,
+    reply: carriedNote + understood + recommendation.explanation,
     parsed,
     recommendation,
   };
@@ -266,5 +389,8 @@ module.exports = {
   describeConstraints,
   isTrustQuestion,
   trustExplanation,
+  followUpIntent,
+  followUpExplanation,
+  liveNoMatchReply,
   assist,
 };
